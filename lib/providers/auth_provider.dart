@@ -285,7 +285,7 @@ class AuthProvider extends ChangeNotifier {
             profile.spaceId!.isNotEmpty &&
             profile.spaceId != _user!.spaceId) {
           _user = profile;
-          await LocalCacheService.setCachedUser(profile.toJson());
+          await LocalCacheService.setCachedUser(profile!.toJson());
           final spaceData = await FirebaseService.getSpace(profile.spaceId!);
           if (spaceData != null) {
             _space = spaceData;
@@ -294,7 +294,7 @@ class AuthProvider extends ChangeNotifier {
           }
         } else {
           _user = profile;
-          await LocalCacheService.setCachedUser(profile.toJson());
+          await LocalCacheService.setCachedUser(profile!.toJson());
         }
         if (profile.partnerId != null && profile.partnerId!.isNotEmpty && (_partner == null || _partner!.id != profile.partnerId)) {
           _listenToPartner(profile.partnerId!);
@@ -427,7 +427,7 @@ class AuthProvider extends ChangeNotifier {
 
       if (profile != null) {
         _user = profile;
-        await LocalCacheService.setCachedUser(profile.toJson());
+        await LocalCacheService.setCachedUser(profile!.toJson());
 
         // Automatically ensure the user has a permanent sanctuary space & invite code
         SpaceModel? spaceData;
@@ -450,7 +450,7 @@ class AuthProvider extends ChangeNotifier {
 
         _user = profile;
         _space = spaceData;
-        await LocalCacheService.setCachedUser(profile.toJson());
+        await LocalCacheService.setCachedUser(profile!.toJson());
         if (spaceData != null) {
           await LocalCacheService.setCachedSpace(spaceData.toJson());
           _listenToSpace(spaceData.id, uid);
