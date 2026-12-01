@@ -822,6 +822,8 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                 ),
               ),
             ],
+          ),
+        ),
       ),
     );
   }

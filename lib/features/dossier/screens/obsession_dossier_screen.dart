@@ -502,7 +502,7 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      color: pal.cardBg,
+                      color: cardBg,
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(color: pal.softBorder),
                     ),
