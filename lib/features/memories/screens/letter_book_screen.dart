@@ -409,14 +409,7 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
 
     final currentLetter = (!_isWriting && letters.isNotEmpty) ? letters[safeIdx] : null;
     final canEditCurrent = currentLetter != null &&
-        AuthorIdentity.isMine(
-          authorId: currentLetter.author,
-          authorName: currentLetter.authorName,
-          currentUserId: auth.user?.id,
-          currentUserName: auth.user?.nickname,
-          partnerId: auth.partner?.id,
-          partnerName: auth.partner?.nickname,
-        ) &&
+        currentLetter.isMine &&
         !(_isLetterLocked(currentLetter) && !currentLetter.isMine);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -1081,7 +1074,6 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                         id: 'letter_${letter.id}',
                         audioUrl: letter.voiceUrl!,
                         isDark: isPaperDark,
-                        title: 'Voice Note 🎙️',
                       ),
                     ],
                     const SizedBox(height: 30),
@@ -1188,21 +1180,21 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
                   decoration: BoxDecoration(
-                    color: AppColors.amber.withOpacity(0.12),
+                    color: AppColors.gold.withOpacity(0.12),
                     borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: AppColors.amber.withOpacity(0.35)),
+                    border: Border.all(color: AppColors.gold.withOpacity(0.35)),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.lock_clock_rounded, color: AppColors.amber, size: 17),
+                      const Icon(Icons.lock_clock_rounded, color: AppColors.gold, size: 17),
                       const SizedBox(width: 8),
                       Text(
                         'Unlocks on ${letter.sealedUntilDate}',
                         style: const TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.bold,
-                          color: AppColors.amber,
+                          color: AppColors.gold,
                         ),
                       ),
                     ],
