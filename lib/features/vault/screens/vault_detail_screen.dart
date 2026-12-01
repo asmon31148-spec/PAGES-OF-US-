@@ -1355,6 +1355,7 @@ class _VaultDetailScreenState extends State<VaultDetailScreen> {
                         children: [
                           CachedNetworkImage(
                             imageUrl: photoUrl,
+                            memCacheWidth: 800,
                             fit: BoxFit.cover,
                             alignment: Alignment.topCenter,
                             placeholder: (_, __) => const Center(
@@ -1490,6 +1491,7 @@ class _FullScreenPhotoGalleryState extends State<_FullScreenPhotoGallery> {
                     maxScale: 4.0,
                     child: CachedNetworkImage(
                       imageUrl: widget.urls[index],
+                      memCacheWidth: 1200,
                       fit: BoxFit.contain,
                       placeholder: (_, __) => const Center(
                         child: CircularProgressIndicator(color: Color(0xFFD4AF37)),

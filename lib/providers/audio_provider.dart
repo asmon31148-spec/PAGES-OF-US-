@@ -1582,7 +1582,17 @@ class AudioProvider extends ChangeNotifier {
     final remoteAudioUrl = payload['audioUrl'] as String?;
     final durationSec = payload['durationSeconds'] as int? ?? 180;
     final thumb = payload['thumbnailUrl'] as String?;
-    final positionSec = payload['positionSec'] as int?;
+    final rawPositionSec = (payload['positionSec'] as num?)?.toInt();
+    final sentAtMs = (payload['timestamp'] as num?)?.toInt();
+    final int? positionSec = (rawPositionSec != null &&
+            (type == 'PLAY' || type == 'SELECT') &&
+            sentAtMs != null &&
+            sentAtMs > 0)
+        ? rawPositionSec +
+            ((DateTime.now().millisecondsSinceEpoch - sentAtMs) / 1000)
+                .round()
+                .clamp(0, 8)
+        : rawPositionSec;
 
     // Handle Partner Shared Queue Insertion
     if (type == 'QUEUE_ADD') {

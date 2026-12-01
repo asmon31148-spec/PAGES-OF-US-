@@ -582,7 +582,8 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
       clipBehavior: Clip.antiAlias,
       child: Stack(
         children: [
-          FlutterMap(
+          RepaintBoundary(
+            child: FlutterMap(
             mapController: _mapController,
             options: MapOptions(
               initialCenter: defaultCenter,
@@ -710,6 +711,7 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
                 ],
               ),
             ],
+          ),
           ),
 
           // Unified Top Controls Row: Status Pill on Left, Basemap Switcher on Right

@@ -479,8 +479,8 @@ class WorldProvider extends ChangeNotifier {
     final current = _myStayPoints.lastWhere((p) => p.isCurrent, orElse: () => _myStayPoints.last);
     final distFromCurrentM = calculateDistanceKm(current.lat, current.lng, lat, lng) * 1000;
 
-    // Inside current spot (within 30m)
-    if (distFromCurrentM < 30) {
+    // Inside current spot (within 45m room-lock radius)
+    if (distFromCurrentM < 45) {
       _candidateLat = null;
       _candidateLng = null;
       _candidateArrivalTime = null;
@@ -619,6 +619,19 @@ class WorldProvider extends ChangeNotifier {
         notifyListeners();
       }
     } else if (distM >= 120) {
+      // Merge brief GPS drift bounce if returning to the previous stay within 5 minutes
+      if (_partnerStayPoints.length >= 2) {
+        final prev = _partnerStayPoints[_partnerStayPoints.length - 2];
+        final distToPrevM = calculateDistanceKm(prev.lat, prev.lng, lat, lng) * 1000;
+        final currentDurMin = now.difference(current.arrivalTime).inMinutes;
+        if (distToPrevM < 120 && currentDurMin < 5) {
+          _partnerStayPoints.removeLast();
+          prev.departureTime = null;
+          prev.isCurrent = true;
+          notifyListeners();
+          return;
+        }
+      }
       if (current.isCurrent) {
         current.departureTime = now;
         current.isCurrent = false;

@@ -122,6 +122,7 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
   LatLng? _lastCenteredCoord;
   bool _batteryOptExempt = true;
   bool _healthConnectPermitted = true;
+  bool _showUnlockLog = false;
   List<JourneyPoint>? _snappedTrail;
 
   @override
@@ -598,6 +599,33 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
         ? pLoc.placeName!
         : 'Location pending';
 
+    final telemetryDt = telemetry != null ? DateTime.tryParse(telemetry.updatedAt) : null;
+    final isStale10m = telemetryDt != null && DateTime.now().difference(telemetryDt).inMinutes >= 10;
+    final isLive2m = telemetryDt != null && DateTime.now().difference(telemetryDt).inMinutes < 2;
+    final isScreenActiveNow = !isStale10m && telemetry != null && (telemetry.isDeviceUnlocked || telemetry.isScreenOn);
+
+    // Human-first presence summary
+    final summaryParts = <String>[];
+    if (telemetry != null) {
+      if (isStale10m) {
+        summaryParts.add('Last seen ${_formatRelativeTime(telemetryDt)}');
+      } else {
+        summaryParts.add(isScreenActiveNow ? 'Active on phone' : 'Screen resting');
+      }
+      if (telemetry.batteryLevel >= 0) {
+        summaryParts.add('${telemetry.batteryLevel}%${telemetry.isCharging ? ' ⚡' : ''}');
+      }
+      if (telemetry.stepsToday != null && telemetry.stepsToday! > 0) {
+        summaryParts.add('${telemetry.stepsToday} steps');
+      }
+    }
+    if (placeLabel != 'Location pending') {
+      summaryParts.add(placeLabel);
+    }
+    final humanSummary = summaryParts.isNotEmpty
+        ? summaryParts.join(' • ')
+        : 'Waiting for partner signal...';
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -671,9 +699,7 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
                               ],
                             ),
                           )
-                        else if (telemetry != null &&
-                            DateTime.tryParse(telemetry.updatedAt) != null &&
-                            DateTime.now().difference(DateTime.parse(telemetry.updatedAt)).inMinutes < 2)
+                        else if (isLive2m)
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                             decoration: BoxDecoration(
@@ -692,32 +718,43 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                           decoration: BoxDecoration(
-                            color: (telemetry?.isDeviceUnlocked == true || telemetry?.isScreenOn == true)
-                                ? pal.softGreen.withOpacity(0.16)
-                                : pal.accent.withOpacity(0.15),
+                            color: isStale10m
+                                ? pal.softAmber.withOpacity(0.16)
+                                : (isScreenActiveNow
+                                    ? pal.softGreen.withOpacity(0.16)
+                                    : pal.accent.withOpacity(0.15)),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
                             telemetry == null
                                 ? 'STANDBY'
-                                : ((telemetry.isDeviceUnlocked || telemetry.isScreenOn)
-                                    ? 'SCREEN ON'
-                                    : 'SCREEN OFF'),
+                                : (isStale10m
+                                    ? 'OFFLINE / IDLE'
+                                    : (isScreenActiveNow ? 'SCREEN ON' : 'SCREEN OFF')),
                             style: TextStyle(
                               fontSize: 9,
                               fontWeight: FontWeight.w800,
-                              color: (telemetry?.isDeviceUnlocked == true || telemetry?.isScreenOn == true)
-                                  ? pal.softGreen
-                                  : pal.mutedInk,
+                              color: isStale10m
+                                  ? pal.softAmber
+                                  : (isScreenActiveNow ? pal.softGreen : pal.mutedInk),
                             ),
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 5),
+                    Text(
+                      humanSummary,
+                      style: TextStyle(
+                        fontSize: 12.2,
+                        color: pal.primaryInk.withValues(alpha: 0.9),
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
                     Text(
                       '📍 $placeLabel${pLoc?.accuracy != null ? ' (±${pLoc.accuracy!.toStringAsFixed(0)}m)' : ''} • Synced $lastUpdated',
-                      style: TextStyle(fontSize: 12, color: pal.mutedInk),
+                      style: TextStyle(fontSize: 11.2, color: pal.mutedInk),
                     ),
                     if (world.liveDistanceKm != null) ...[
                       const SizedBox(height: 2),
@@ -978,30 +1015,46 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'RECENT UNLOCK / LOCK LOG',
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    letterSpacing: 0.7,
-                    fontWeight: FontWeight.w700,
-                    color: pal.mutedInk,
+                InkWell(
+                  onTap: () => setState(() => _showUnlockLog = !_showUnlockLog),
+                  borderRadius: BorderRadius.circular(8),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'RECENT SCREEN ACTIVITY (${recentEvents.length})',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          letterSpacing: 0.7,
+                          fontWeight: FontWeight.w700,
+                          color: pal.mutedInk,
+                        ),
+                      ),
+                      Icon(
+                        _showUnlockLog ? Icons.expand_less_rounded : Icons.expand_more_rounded,
+                        size: 18,
+                        color: pal.mutedInk,
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 6),
-                ...recentEvents.reversed.take(4).map((ev) {
-                  final dt = DateTime.fromMillisecondsSinceEpoch(ev.timestampMs);
-                  final timeStr = _formatExactAndRelative(dt);
-                  final durStr = ev.durationSeconds != null && ev.durationSeconds! > 0
-                      ? ' (${ev.durationSeconds}s)'
-                      : '';
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 3),
-                    child: Text(
-                      '${ev.type == 'unlock' ? '🔓 Screen On • Unlocked' : '🔒 Screen Off • Locked'} at $timeStr$durStr',
-                      style: TextStyle(fontSize: 11.5, color: pal.primaryInk),
-                    ),
-                  );
-                }),
+                if (_showUnlockLog) ...[
+                  const SizedBox(height: 8),
+                  ...recentEvents.reversed.take(6).map((ev) {
+                    final dt = DateTime.fromMillisecondsSinceEpoch(ev.timestampMs);
+                    final timeStr = _formatExactAndRelative(dt);
+                    final durStr = ev.durationSeconds != null && ev.durationSeconds! > 0
+                        ? ' (${ev.durationSeconds}s)'
+                        : '';
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 3),
+                      child: Text(
+                        '${ev.type == 'unlock' ? '🔓 Screen On • Unlocked' : '🔒 Screen Off • Locked'} at $timeStr$durStr',
+                        style: TextStyle(fontSize: 11.5, color: pal.primaryInk),
+                      ),
+                    );
+                  }),
+                ],
               ],
             ),
           ),
@@ -1319,8 +1372,9 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
               borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
               child: Stack(
                 children: [
-                  FlutterMap(
-                    mapController: _mapController,
+                  RepaintBoundary(
+                    child: FlutterMap(
+                      mapController: _mapController,
                     options: MapOptions(
                       initialCenter: center,
                       initialZoom: 15.0,
@@ -1433,6 +1487,7 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
                         ],
                       ),
                     ],
+                  ),
                   ),
                   if (_mapTilesLoading && !_mapLoadFailed)
                     Positioned(

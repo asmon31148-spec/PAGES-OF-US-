@@ -555,15 +555,17 @@ class _TouchSanctuaryScreenState extends State<TouchSanctuaryScreen>
           return Stack(
             fit: StackFit.expand,
             children: [
-              CustomPaint(
-                size: padSize,
-                painter: _FullScreenThumbKissPainter(
-                  isMyThumbDown: _isMyThumbDown,
-                  myThumb: _myThumbPoint,
-                  partnerThumb: partnerPixel,
-                  isColliding: _isColliding,
-                  pulseVal: _pulseController.value,
-                  collisionVal: _collisionController.value,
+              RepaintBoundary(
+                child: CustomPaint(
+                  size: padSize,
+                  painter: _FullScreenThumbKissPainter(
+                    isMyThumbDown: _isMyThumbDown,
+                    myThumb: _myThumbPoint,
+                    partnerThumb: partnerPixel,
+                    isColliding: _isColliding,
+                    pulseVal: _pulseController.value,
+                    collisionVal: _collisionController.value,
+                  ),
                 ),
               ),
 
@@ -799,15 +801,17 @@ class _TouchSanctuaryScreenState extends State<TouchSanctuaryScreen>
               _activePoints = null;
             });
           },
-          child: CustomPaint(
-            size: padSize,
-            painter: _FullScreenGlowDrawingPainter(
-              strokes: strokes,
-              activePoints: _activePoints,
-              activeColor: _selectedColor,
-              activeWidth: _selectedWidth,
-              activeTool: _selectedTool,
-              eraserPoint: _eraserTouchPoint,
+          child: RepaintBoundary(
+            child: CustomPaint(
+              size: padSize,
+              painter: _FullScreenGlowDrawingPainter(
+                strokes: strokes,
+                activePoints: _activePoints,
+                activeColor: _selectedColor,
+                activeWidth: _selectedWidth,
+                activeTool: _selectedTool,
+                eraserPoint: _eraserTouchPoint,
+              ),
             ),
           ),
         ),
@@ -1270,10 +1274,12 @@ class _TouchSanctuaryScreenState extends State<TouchSanctuaryScreen>
           return Stack(
             fit: StackFit.expand,
             children: [
-              CustomPaint(
-                size: padSize,
-                painter: _FullScreenWaterRipplePainter(
-                  ripples: _waterRipples,
+              RepaintBoundary(
+                child: CustomPaint(
+                  size: padSize,
+                  painter: _FullScreenWaterRipplePainter(
+                    ripples: _waterRipples,
+                  ),
                 ),
               ),
 

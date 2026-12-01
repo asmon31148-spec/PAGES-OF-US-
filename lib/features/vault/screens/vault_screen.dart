@@ -680,6 +680,7 @@ class _VaultScreenState extends State<VaultScreen> {
             if (hasCoverImage)
               CachedNetworkImage(
                 imageUrl: vault.coverImageUrl!,
+                memCacheWidth: 600,
                 fit: BoxFit.cover,
                 alignment: Alignment.topCenter,
                 placeholder: (_, __) => Container(

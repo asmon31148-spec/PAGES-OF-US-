@@ -63,6 +63,7 @@ class GlassMemoryCard extends StatelessWidget {
               maxScale: 4.0,
               child: CachedNetworkImage(
                 imageUrl: url,
+                memCacheWidth: 1200,
                 fit: BoxFit.contain,
                 placeholder: (_, __) => const Center(
                   child: CircularProgressIndicator(color: AppColors.terra, strokeWidth: 2),

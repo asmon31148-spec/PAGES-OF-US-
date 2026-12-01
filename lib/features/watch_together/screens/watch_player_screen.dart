@@ -1129,12 +1129,13 @@ class _WatchPlayerScreenState extends State<WatchPlayerScreen> with WidgetsBindi
           _lastRemotePlayback!.isPlaying &&
           _lastRemotePlayback!.updatedBy != myUid) {
         final nowServer = WatchTogetherService.instance.currentServerTime;
+        final elapsedMs = (nowServer - _lastRemotePlayback!.updatedAt).clamp(0, 60000);
         final expectedMs =
-            _lastRemotePlayback!.positionMs + (nowServer - _lastRemotePlayback!.updatedAt).clamp(0, 2500);
+            _lastRemotePlayback!.positionMs + (elapsedMs * _lastRemotePlayback!.speed).round();
         final currentMs = _currentPosition.inMilliseconds;
         final diff = (currentMs - expectedMs).abs();
 
-        if (diff > 500) {
+        if (diff > 1200) {
           setState(() {
             _syncStatus = SyncStatus.syncing;
           });
