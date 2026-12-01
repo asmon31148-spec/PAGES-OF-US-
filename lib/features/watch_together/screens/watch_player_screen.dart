@@ -2325,7 +2325,13 @@ class _WatchPlayerScreenState extends State<WatchPlayerScreen> with WidgetsBindi
                 onResync: () {
                   HapticFeedback.lightImpact();
                   _catchUpInitialPlayback(myUid);
-                  _showQuickToast('Resyncing with partner ✦');
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Resyncing with partner ✦'),
+                      duration: Duration(seconds: 2),
+                      behavior: SnackBarBehavior.floating,
+                    ),
+                  );
                 },
                 onSpeedUpStart: _startSpeedUp,
                 onSpeedUpEnd: _stopSpeedUp,
