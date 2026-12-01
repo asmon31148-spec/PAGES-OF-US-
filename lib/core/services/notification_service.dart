@@ -707,8 +707,8 @@ class NotificationService {
 
     await _localNotifications.show(
       4201,
-      '$partnerNickname arrived at $placeName 📍',
-      'Reached "$placeName"$tagText just now.',
+      'Caught $partnerNickname at $placeName 👀',
+      'Look who just snuck into "$placeName"$tagText 😏📍 Tap to peek!',
       NotificationDetails(android: androidDetails),
       payload: 'dossier',
     );
@@ -735,8 +735,8 @@ class NotificationService {
 
     await _localNotifications.show(
       4201,
-      '$partnerNickname left $placeName',
-      'Stepped out of "$placeName"$tagText — live radar updated.',
+      '$partnerNickname is on the move 👣',
+      'Just slipped out of "$placeName"$tagText — where are they sneaking off to? 👀✨',
       NotificationDetails(android: androidDetails),
       payload: 'dossier',
     );

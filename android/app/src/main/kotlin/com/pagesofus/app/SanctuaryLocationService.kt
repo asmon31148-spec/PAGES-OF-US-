@@ -377,8 +377,8 @@ class SanctuaryLocationService : Service(), LocationListener, SensorEventListene
             Notification.Builder(this)
         }
 
-        builder.setContentTitle("Pages of Us • Location sharing active")
-            .setContentText("Sharing live journey quietly with your partner")
+        builder.setContentTitle("Pages of Us • 👀 Eyes on you")
+            .setContentText("Your favorite person has a tiny radar on you 😏✨")
             .setSmallIcon(applicationInfo.icon)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
