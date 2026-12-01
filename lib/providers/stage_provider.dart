@@ -414,6 +414,12 @@ class StageProvider extends ChangeNotifier {
       }
     };
 
+    NotificationService.onMarkCareDone = (careId) async {
+      if (_activeSpaceId != null && _activeSpaceId!.isNotEmpty) {
+        await toggleCareItemCompleted(_activeSpaceId!, careId, true, cachedName);
+      }
+    };
+
     // Initial telemetry check on connection (no 90s background periodic loop)
     _syncMyTelemetry(spaceId, userId);
 

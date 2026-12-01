@@ -22,7 +22,11 @@ class NotificationService {
   static final FlutterLocalNotificationsPlugin _localNotifications =
       FlutterLocalNotificationsPlugin();
 
-  // Channels
+  // Channels (Categorized so users can customize each independently without disturbance)
+  static const String callsChannelId = 'com.pagesofus.app.calls';
+  static const String callsChannelName = 'Calls & Watch/Listen Invites';
+  static const String careChannelId = 'com.pagesofus.app.care';
+  static const String careChannelName = 'Daily Care & Reminders';
   static const String vaultChannelId = 'com.pagesofus.app.vault';
   static const String vaultChannelName = 'Sanctuary Vault & Surprises';
   static const String partnerChannelId = 'com.pagesofus.app.partner';
@@ -40,7 +44,14 @@ class NotificationService {
   static final StreamController<String?> selectNotificationStream =
       StreamController<String?>.broadcast();
 
-  // Reusable Interactive Quick Actions (One-Tap Love from Status Bar / Lock Screen)
+  // Optional callback to mark a Daily Care item completed directly from notification bar
+  static Future<void> Function(String careId)? onMarkCareDone;
+
+  // Track active route/tab to avoid disturbing notifications while already on screen
+  static String? _activeRoute;
+  static void setActiveRoute(String? route) => _activeRoute = route;
+
+  // Reusable Contextual Quick Actions
   static const List<AndroidNotificationAction> _quickLoveActions = [
     AndroidNotificationAction(
       'action_send_love',
@@ -50,18 +61,84 @@ class NotificationService {
     ),
     AndroidNotificationAction(
       'action_open_sanctuary',
-      '✨ Open Sanctuary',
+      '✨ Open',
       showsUserInterface: true,
+    ),
+  ];
+
+  static const List<AndroidNotificationAction> _careActions = [
+    AndroidNotificationAction(
+      'action_care_done',
+      '✓ Mark Done',
+      showsUserInterface: false,
+      cancelNotification: true,
+    ),
+    AndroidNotificationAction(
+      'action_care_snooze',
+      '⏰ Snooze 15m',
+      showsUserInterface: false,
+      cancelNotification: true,
+    ),
+  ];
+
+  static const List<AndroidNotificationAction> _inviteActions = [
+    AndroidNotificationAction(
+      'action_join_invite',
+      '🎧 Join Now',
+      showsUserInterface: true,
+    ),
+    AndroidNotificationAction(
+      'action_send_love',
+      '❤️ Send Love',
+      showsUserInterface: false,
+      cancelNotification: true,
     ),
   ];
 
   // Keep track of recent notification triggers to avoid duplicate spam
   static final Set<String> _recentNotifiedKeys = {};
 
-  // Gentle Sanctuary Mode (Mutes intrusive alerts, non-urgent vibrations & sounds)
+  // Gentle Sanctuary Mode + Automatic Quiet Hours (11:00 PM - 07:00 AM)
   static bool _isGentleMode = false;
   static bool get isGentleMode => _isGentleMode;
   static void setGentleMode(bool enabled) => _isGentleMode = enabled;
+
+  static bool get isQuietHoursNow {
+    if (_isGentleMode) return true;
+    final h = DateTime.now().hour;
+    return h >= 23 || h < 7;
+  }
+
+  static AndroidNotificationDetails _buildDetails({
+    required String channelId,
+    required String channelName,
+    String? channelDescription,
+    Importance importance = Importance.defaultImportance,
+    Priority priority = Priority.defaultPriority,
+    Color color = _brandColor,
+    String? groupKey,
+    List<AndroidNotificationAction>? actions,
+    bool allowDuringQuietHours = false,
+  }) {
+    final quiet = !allowDuringQuietHours && isQuietHoursNow;
+    return AndroidNotificationDetails(
+      channelId,
+      channelName,
+      channelDescription: channelDescription,
+      importance: quiet ? Importance.low : importance,
+      priority: quiet ? Priority.low : priority,
+      icon: _smallIcon,
+      largeIcon: _largeAppIcon,
+      color: color,
+      playSound: !quiet,
+      enableVibration: !quiet,
+      silent: quiet,
+      onlyAlertOnce: true,
+      groupKey: groupKey,
+      styleInformation: const BigTextStyleInformation(''),
+      actions: actions,
+    );
+  }
 
   static void _configureLocalTimeZone() {
     try {
@@ -183,19 +260,53 @@ class NotificationService {
       initSettings,
       onDidReceiveNotificationResponse: (response) {
         debugPrint('Notification tapped with action: ${response.actionId}, payload: ${response.payload}');
+        final payload = response.payload ?? '';
         if (response.actionId == 'action_send_love') {
           handleQuickSendLoveAction();
-        } else if (response.payload != null && response.payload!.isNotEmpty) {
-          selectNotificationStream.add(response.payload);
+        } else if (response.actionId == 'action_care_done' && payload.startsWith('daily_care:')) {
+          final careId = payload.substring('daily_care:'.length);
+          if (careId.isNotEmpty) {
+            onMarkCareDone?.call(careId);
+            cancelDailyCareNotification(careId);
+          }
+        } else if (response.actionId == 'action_care_snooze' && payload.startsWith('daily_care:')) {
+          final careId = payload.substring('daily_care:'.length);
+          if (careId.isNotEmpty) {
+            snoozeCareNotification(careId: careId);
+          }
+        } else if (payload.isNotEmpty) {
+          selectNotificationStream.add(payload);
         }
       },
     );
 
-    // 3. Android High-Importance Channels
+    // 3. Android Categorized Channels
     final androidPlugin = _localNotifications.resolvePlatformSpecificImplementation<
         AndroidFlutterLocalNotificationsPlugin>();
 
     if (androidPlugin != null) {
+      await androidPlugin.createNotificationChannel(
+        const AndroidNotificationChannel(
+          callsChannelId,
+          callsChannelName,
+          description: 'Live Listen Together & Watch Together invites and calls',
+          importance: Importance.max,
+          enableVibration: true,
+          showBadge: true,
+        ),
+      );
+
+      await androidPlugin.createNotificationChannel(
+        const AndroidNotificationChannel(
+          careChannelId,
+          careChannelName,
+          description: 'Scheduled Daily Care routines, medicines, and sweet checkups',
+          importance: Importance.high,
+          enableVibration: true,
+          showBadge: true,
+        ),
+      );
+
       await androidPlugin.createNotificationChannel(
         const AndroidNotificationChannel(
           vaultChannelId,
@@ -211,8 +322,8 @@ class NotificationService {
         const AndroidNotificationChannel(
           partnerChannelId,
           partnerChannelName,
-          description: 'Instant alerts when partner preserves memories, plays music or sends letters',
-          importance: Importance.high,
+          description: 'Calm alerts for partner memories, letters, and random catch-ups',
+          importance: Importance.defaultImportance,
           enableVibration: true,
         ),
       );
@@ -221,9 +332,9 @@ class NotificationService {
         const AndroidNotificationChannel(
           alertChannelId,
           alertChannelName,
-          description: 'Geofenced place arrivals and unnatural weather alerts',
-          importance: Importance.high,
-          enableVibration: true,
+          description: 'Geofenced place arrivals and severe weather alerts',
+          importance: Importance.defaultImportance,
+          enableVibration: false,
         ),
       );
 
@@ -268,6 +379,53 @@ class NotificationService {
     } catch (e) {
       debugPrint('Error scheduling initial sanctuary cadence: $e');
     }
+  }
+
+  /// Returns the payload if the app was cold-started by tapping a notification.
+  static Future<String?> getInitialLaunchPayload() async {
+    try {
+      final details = await _localNotifications.getNotificationAppLaunchDetails();
+      if (details != null && details.didNotificationLaunchApp) {
+        final p = details.notificationResponse?.payload;
+        if (p != null && p.isNotEmpty) return p;
+      }
+    } catch (_) {}
+    try {
+      final msg = await FirebaseMessaging.instance.getInitialMessage();
+      final p = msg?.data['payload']?.toString();
+      if (p != null && p.isNotEmpty) return p;
+    } catch (_) {}
+    return null;
+  }
+
+  /// Snoozes a Daily Care reminder by 15 minutes from now.
+  static Future<void> snoozeCareNotification({
+    required String careId,
+    String title = '🌸 Snoozed Care Checkup',
+    String body = 'Gentle 15-minute follow-up reminder 💕',
+  }) async {
+    try {
+      _configureLocalTimeZone();
+      final when = tz.TZDateTime.now(tz.local).add(const Duration(minutes: 15));
+      final details = _buildDetails(
+        channelId: careChannelId,
+        channelName: careChannelName,
+        importance: Importance.high,
+        priority: Priority.high,
+        actions: _careActions,
+        allowDuringQuietHours: true,
+      );
+      await _localNotifications.zonedSchedule(
+        careNotificationIdFor('snooze_$careId'),
+        title,
+        body,
+        when,
+        NotificationDetails(android: details),
+        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+        payload: 'daily_care:$careId',
+      );
+    } catch (_) {}
   }
 
   /// Handle Instant "❤️ Send Love" from Android Notification Bar / Lock Screen
@@ -320,27 +478,23 @@ class NotificationService {
       await _localNotifications.cancel(80002);
       await _localNotifications.cancel(80003);
       await _localNotifications.cancel(80004);
+      await _localNotifications.cancel(80005);
 
       final morningCopy = _getMorningCopy(user, partner, dayOfYear);
       final afternoonCopy = _getAfternoonCopy(user, partner, dayOfYear);
       final eveningCopy = _getEveningCopy(user, partner, dayOfYear);
-      final nightCopy = _getNightCopy(user, partner, dayOfYear);
 
-      const androidDetails = AndroidNotificationDetails(
-        partnerChannelId,
-        partnerChannelName,
-        importance: Importance.high,
-        priority: Priority.high,
-        icon: _smallIcon,
-        largeIcon: _largeAppIcon,
-        color: _brandColor,
-        enableVibration: true,
-        styleInformation: BigTextStyleInformation(''),
+      final calmDetails = _buildDetails(
+        channelId: partnerChannelId,
+        channelName: partnerChannelName,
+        importance: Importance.defaultImportance,
+        priority: Priority.defaultPriority,
+        groupKey: 'sanctuary_catchup',
         actions: _quickLoveActions,
       );
 
-      // 1. 08:30 AM — Morning Tether & Sky (Playful & Warm)
-      var morning = tz.TZDateTime(tz.local, now.year, now.month, now.day, 8, 30);
+      // 1. 09:00 AM — Calm Morning Tether
+      var morning = tz.TZDateTime(tz.local, now.year, now.month, now.day, 9, 0);
       if (morning.isBefore(now)) morning = morning.add(const Duration(days: 1));
 
       await _localNotifications.zonedSchedule(
@@ -348,31 +502,33 @@ class NotificationService {
         morningCopy.title,
         morningCopy.body,
         morning,
-        const NotificationDetails(android: androidDetails),
+        NotificationDetails(android: calmDetails),
         androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
         uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
         matchDateTimeComponents: DateTimeComponents.time,
         payload: 'tab_0',
       );
 
-      // 2. 02:15 PM — Afternoon Intimacy Nudge (Teasing & Playful)
-      var afternoon = tz.TZDateTime(tz.local, now.year, now.month, now.day, 14, 15);
-      if (afternoon.isBefore(now)) afternoon = afternoon.add(const Duration(days: 1));
+      // 2. Random Daytime Catch-Up (between 12:30 PM and 05:30 PM, organic & non-disturbing)
+      final seed = dayOfYear * 37 + user.hashCode.abs();
+      final randomMinutesOffset = seed % 300; // 0..299 min after 12:30 PM -> 12:30 PM..05:29 PM
+      var catchUp = tz.TZDateTime(tz.local, now.year, now.month, now.day, 12, 30)
+          .add(Duration(minutes: randomMinutesOffset));
+      if (catchUp.isBefore(now)) catchUp = catchUp.add(const Duration(days: 1));
 
       await _localNotifications.zonedSchedule(
-        80002,
+        80005,
         afternoonCopy.title,
         afternoonCopy.body,
-        afternoon,
-        const NotificationDetails(android: androidDetails),
+        catchUp,
+        NotificationDetails(android: calmDetails),
         androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
         uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
-        matchDateTimeComponents: DateTimeComponents.time,
         payload: 'touch',
       );
 
-      // 3. 08:00 PM — Tonight's Daily Sync & Wax Seal (Curious & Informative)
-      var evening = tz.TZDateTime(tz.local, now.year, now.month, now.day, 20, 0);
+      // 3. 09:15 PM — Evening Daily Sync & Warm Check-in
+      var evening = tz.TZDateTime(tz.local, now.year, now.month, now.day, 21, 15);
       if (evening.isBefore(now)) evening = evening.add(const Duration(days: 1));
 
       await _localNotifications.zonedSchedule(
@@ -380,27 +536,11 @@ class NotificationService {
         eveningCopy.title,
         eveningCopy.body,
         evening,
-        const NotificationDetails(android: androidDetails),
+        NotificationDetails(android: calmDetails),
         androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
         uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
         matchDateTimeComponents: DateTimeComponents.time,
         payload: 'daily_sync',
-      );
-
-      // 4. 10:45 PM — Nightfall & Sleep Whispers (Sweet & Cozy)
-      var night = tz.TZDateTime(tz.local, now.year, now.month, now.day, 22, 45);
-      if (night.isBefore(now)) night = night.add(const Duration(days: 1));
-
-      await _localNotifications.zonedSchedule(
-        80004,
-        nightCopy.title,
-        nightCopy.body,
-        night,
-        const NotificationDetails(android: androidDetails),
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-        uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
-        matchDateTimeComponents: DateTimeComponents.time,
-        payload: 'tab_0',
       );
 
       debugPrint('[NotificationService] Scheduled all 4 Daily Living Sanctuary Tethers in local timezone ${tz.local.name}!');
@@ -554,26 +694,23 @@ class NotificationService {
     if (_recentNotifiedKeys.contains(key)) return;
     _recentNotifiedKeys.add(key);
 
-    const androidDetails = AndroidNotificationDetails(
-      alertChannelId,
-      alertChannelName,
-      importance: Importance.high,
-      priority: Priority.high,
-      icon: _smallIcon,
-      largeIcon: _largeAppIcon,
-      color: Color(0xFF6B8E23),
-      enableVibration: true,
-      styleInformation: BigTextStyleInformation(''),
+    // Replace previous place notification (ID 4201) so arrivals/departures never stack
+    final androidDetails = _buildDetails(
+      channelId: alertChannelId,
+      channelName: alertChannelName,
+      importance: Importance.defaultImportance,
+      priority: Priority.defaultPriority,
+      color: const Color(0xFF6B8E23),
     );
 
     final tagText = placeTag.isNotEmpty ? ' ($placeTag)' : '';
 
     await _localNotifications.show(
-      placeName.hashCode.abs() % 100000,
-      'Spotted: $partnerNickname near $placeName 📍',
-      'They just reached your special spot "$placeName"$tagText. Send them a cute little wave 🏡✨',
-      const NotificationDetails(android: androidDetails),
-      payload: 'tab_1',
+      4201,
+      '$partnerNickname arrived at $placeName 📍',
+      'Reached "$placeName"$tagText just now.',
+      NotificationDetails(android: androidDetails),
+      payload: 'dossier',
     );
   }
 
@@ -582,30 +719,26 @@ class NotificationService {
     required String placeName,
     required String placeTag,
   }) async {
-    final key = 'depart_${placeName}_${DateTime.now().hour}_${DateTime.now().minute ~/ 10}';
+    final key = 'depart_${placeName}_${DateTime.now().hour}_${DateTime.now().minute ~/ 15}';
     if (_recentNotifiedKeys.contains(key)) return;
     _recentNotifiedKeys.add(key);
 
-    const androidDetails = AndroidNotificationDetails(
-      alertChannelId,
-      alertChannelName,
-      importance: Importance.high,
-      priority: Priority.high,
-      icon: _smallIcon,
-      largeIcon: _largeAppIcon,
-      color: Color(0xFF9F1239),
-      enableVibration: true,
-      styleInformation: BigTextStyleInformation(''),
+    final androidDetails = _buildDetails(
+      channelId: alertChannelId,
+      channelName: alertChannelName,
+      importance: Importance.defaultImportance,
+      priority: Priority.defaultPriority,
+      color: const Color(0xFF9F1239),
     );
 
     final tagText = placeTag.isNotEmpty ? ' ($placeTag)' : '';
 
     await _localNotifications.show(
-      (placeName.hashCode.abs() + 17) % 100000,
-      '$partnerNickname just left $placeName 🥀',
+      4201,
+      '$partnerNickname left $placeName',
       'Stepped out of "$placeName"$tagText — live radar updated.',
-      const NotificationDetails(android: androidDetails),
-      payload: 'tab_1',
+      NotificationDetails(android: androidDetails),
+      payload: 'dossier',
     );
   }
 
@@ -672,36 +805,75 @@ class NotificationService {
   }
 
   // =========================================================================
-  // 5th: PARTNER LISTENING SONG / QUICK CALL TO LISTEN TOGETHER
+  // 5th: PARTNER INVITES (LISTEN TOGETHER & WATCH TOGETHER)
   // =========================================================================
   static Future<void> showListenTogetherInviteNotification({
     required String partnerNickname,
     required String songTitle,
     required String artist,
   }) async {
+    if (_activeRoute == 'listen_together') return;
     final key = 'listen_${songTitle}_${DateTime.now().minute}';
     if (_recentNotifiedKeys.contains(key)) return;
     _recentNotifiedKeys.add(key);
 
-    const androidDetails = AndroidNotificationDetails(
-      partnerChannelId,
-      partnerChannelName,
-      importance: Importance.high,
+    final androidDetails = _buildDetails(
+      channelId: callsChannelId,
+      channelName: callsChannelName,
+      importance: Importance.max,
       priority: Priority.high,
-      icon: _smallIcon,
-      largeIcon: _largeAppIcon,
-      color: Color(0xFF9D84B7),
-      enableVibration: true,
-      styleInformation: BigTextStyleInformation(''),
-      actions: _quickLoveActions,
+      color: const Color(0xFF9D84B7),
+      actions: _inviteActions,
+      allowDuringQuietHours: true,
     );
 
     await _localNotifications.show(
       90005,
-      'DJ $partnerNickname is on aux 🎶',
-      'They\'re jamming to "$songTitle". Hop on the shared frequency before they skip your song 🎧💃',
-      const NotificationDetails(android: androidDetails),
+      '$partnerNickname invited you to Listen Together 🎶',
+      'Playing "$songTitle"${artist.isNotEmpty ? ' by $artist' : ''}. Tap Join Now to sync audio 🎧',
+      NotificationDetails(android: androidDetails),
       payload: 'listen_together',
+    );
+  }
+
+  static Future<void> showWatchTogetherInviteNotification({
+    required String partnerNickname,
+    required String movieTitle,
+    required String roomCode,
+  }) async {
+    if (_activeRoute == 'watch_together') return;
+    final key = 'watch_${roomCode}_${DateTime.now().minute}';
+    if (_recentNotifiedKeys.contains(key)) return;
+    _recentNotifiedKeys.add(key);
+
+    final androidDetails = _buildDetails(
+      channelId: callsChannelId,
+      channelName: callsChannelName,
+      importance: Importance.max,
+      priority: Priority.high,
+      color: const Color(0xFFE07A5F),
+      actions: const [
+        AndroidNotificationAction(
+          'action_join_invite',
+          '🎬 Join Room',
+          showsUserInterface: true,
+        ),
+        AndroidNotificationAction(
+          'action_send_love',
+          '❤️ Send Love',
+          showsUserInterface: false,
+          cancelNotification: true,
+        ),
+      ],
+      allowDuringQuietHours: true,
+    );
+
+    await _localNotifications.show(
+      90006,
+      '$partnerNickname invited you to Watch Together 🍿',
+      'Now screening "$movieTitle". Tap Join Room to watch in sync ✨',
+      NotificationDetails(android: androidDetails),
+      payload: 'watch_together:$roomCode',
     );
   }
 
@@ -1107,18 +1279,14 @@ class NotificationService {
             ? item.caringNote.trim()
             : '$effectivePartner lovingly scheduled this care checkup for you 💕';
 
-        const androidDetails = AndroidNotificationDetails(
-          partnerChannelId,
-          partnerChannelName,
+        final androidDetails = _buildDetails(
+          channelId: careChannelId,
+          channelName: careChannelName,
           channelDescription: 'Daily care routines, medicines, water, and sweet partner checkups',
-          importance: Importance.max,
+          importance: Importance.high,
           priority: Priority.high,
-          icon: _smallIcon,
-          largeIcon: _largeAppIcon,
-          color: _brandColor,
-          enableVibration: true,
-          styleInformation: BigTextStyleInformation(''),
-          actions: _quickLoveActions,
+          actions: _careActions,
+          allowDuringQuietHours: true,
         );
 
         activeNotifIds.add(notifId);
@@ -1129,12 +1297,12 @@ class NotificationService {
             title,
             body,
             scheduledDate,
-            const NotificationDetails(android: androidDetails),
+            NotificationDetails(android: androidDetails),
             androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
             uiLocalNotificationDateInterpretation:
                 UILocalNotificationDateInterpretation.absoluteTime,
             matchDateTimeComponents: DateTimeComponents.time,
-            payload: 'daily_care',
+            payload: 'daily_care:${item.id}',
           );
         } catch (_) {
           // Graceful fallback if OS exact-alarm toggle was revoked
@@ -1143,12 +1311,12 @@ class NotificationService {
             title,
             body,
             scheduledDate,
-            const NotificationDetails(android: androidDetails),
+            NotificationDetails(android: androidDetails),
             androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
             uiLocalNotificationDateInterpretation:
                 UILocalNotificationDateInterpretation.absoluteTime,
             matchDateTimeComponents: DateTimeComponents.time,
-            payload: 'daily_care',
+            payload: 'daily_care:${item.id}',
           );
         }
 
@@ -1177,22 +1345,18 @@ class NotificationService {
   }) async {
     try {
       final name = (partnerName != null && partnerName.trim().isNotEmpty) ? partnerName.trim() : 'Your partner';
-      const androidDetails = AndroidNotificationDetails(
-        partnerChannelId,
-        partnerChannelName,
+      final androidDetails = _buildDetails(
+        channelId: careChannelId,
+        channelName: careChannelName,
         importance: Importance.high,
         priority: Priority.high,
-        icon: _smallIcon,
-        largeIcon: _largeAppIcon,
-        color: _brandColor,
-        enableVibration: true,
         actions: _quickLoveActions,
       );
       await _localNotifications.show(
         80010,
         '💖 New Care Checkup from $name',
         '$name added "$careTitle" scheduled for ${formatWithAmPm(scheduledTime)} ✨',
-        const NotificationDetails(android: androidDetails),
+        NotificationDetails(android: androidDetails),
         payload: 'daily_care',
       );
     } catch (e) {
@@ -1207,22 +1371,19 @@ class NotificationService {
   }) async {
     try {
       final name = (partnerName != null && partnerName.trim().isNotEmpty) ? partnerName.trim() : 'Your partner';
-      const androidDetails = AndroidNotificationDetails(
-        partnerChannelId,
-        partnerChannelName,
+      final androidDetails = _buildDetails(
+        channelId: careChannelId,
+        channelName: careChannelName,
         importance: Importance.high,
         priority: Priority.high,
-        icon: _smallIcon,
-        largeIcon: _largeAppIcon,
-        color: _brandColor,
-        enableVibration: true,
-        actions: _quickLoveActions,
+        actions: _careActions,
+        allowDuringQuietHours: true,
       );
       await _localNotifications.show(
         80011,
         '🌸 Gentle Care Nudge from $name',
         '$name is lovingly reminding you: "$careTitle" 💕',
-        const NotificationDetails(android: androidDetails),
+        NotificationDetails(android: androidDetails),
         payload: 'daily_care',
       );
     } catch (e) {

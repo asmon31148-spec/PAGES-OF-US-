@@ -30,6 +30,8 @@ import 'features/vault/screens/vault_screen.dart';
 import 'features/splash/screens/splash_screen.dart';
 import 'features/music/screens/listen_together_screen.dart';
 import 'features/stage/screens/daily_care_screen.dart';
+import 'features/dossier/screens/obsession_dossier_screen.dart';
+import 'features/watch_together/screens/watch_lobby_screen.dart';
 import 'widgets/custom_bottom_nav.dart';
 import 'core/services/update_service.dart';
 import 'core/widgets/liquid_glass/shared_living_theme_background.dart';
@@ -222,50 +224,70 @@ class _MainNavigationScaffoldState extends State<MainNavigationScaffold> with Wi
       });
     });
 
-    // Deep-linking from notification taps
+    // Deep-linking from notification taps (both warm and cold start)
     _notifSub = NotificationService.selectNotificationStream.stream.listen((payload) {
       if (!mounted || payload == null) return;
-      if (payload == 'tab_0' || payload == 'daily_sync' || payload == 'pairing_success' || payload == 'couple_goals') {
-        setState(() {
-          _currentIndex = 0;
-          _loadedTabs.add(0);
-        });
-      } else if (payload == 'daily_care') {
-        setState(() {
-          _currentIndex = 0;
-          _loadedTabs.add(0);
-        });
-        DailyCareScreen.show(context);
-      } else if (payload == 'tab_1' || payload == 'partner_weather') {
-        setState(() {
-          _currentIndex = 1;
-          _loadedTabs.add(1);
-        });
-      } else if (payload == 'tab_2' || payload.startsWith('memory_') || payload.startsWith('letter_')) {
-        setState(() {
-          _currentIndex = 2;
-          _loadedTabs.add(2);
-        });
-      } else if (payload == 'tab_3' || payload.startsWith('vault_')) {
-        setState(() {
-          _currentIndex = 3;
-          _loadedTabs.add(3);
-        });
-      } else if (payload == 'listen_together') {
-        Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const ListenTogetherScreen()),
-        );
-      }
+      _handleNotificationPayload(payload);
     });
 
-    // Check for updates automatically when entering main app
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final launchPayload = await NotificationService.getInitialLaunchPayload();
+      if (mounted && launchPayload != null && launchPayload.isNotEmpty) {
+        _handleNotificationPayload(launchPayload);
+      }
       Future.delayed(const Duration(milliseconds: 2000), () {
         if (mounted) {
           UpdateService.checkAndPrompt(context);
         }
       });
     });
+  }
+
+  void _handleNotificationPayload(String payload) {
+    if (!mounted) return;
+    if (payload == 'tab_0' || payload == 'daily_sync' || payload == 'pairing_success' || payload == 'couple_goals' || payload == 'touch') {
+      setState(() {
+        _currentIndex = 0;
+        _loadedTabs.add(0);
+      });
+    } else if (payload == 'daily_care' || payload.startsWith('daily_care:')) {
+      setState(() {
+        _currentIndex = 0;
+        _loadedTabs.add(0);
+      });
+      DailyCareScreen.show(context);
+    } else if (payload == 'dossier') {
+      setState(() {
+        _currentIndex = 1;
+        _loadedTabs.add(1);
+      });
+      Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const ObsessionDossierScreen()),
+      );
+    } else if (payload == 'tab_1' || payload == 'partner_weather') {
+      setState(() {
+        _currentIndex = 1;
+        _loadedTabs.add(1);
+      });
+    } else if (payload == 'tab_2' || payload.startsWith('memory_') || payload.startsWith('letter_')) {
+      setState(() {
+        _currentIndex = 2;
+        _loadedTabs.add(2);
+      });
+    } else if (payload == 'tab_3' || payload.startsWith('vault_')) {
+      setState(() {
+        _currentIndex = 3;
+        _loadedTabs.add(3);
+      });
+    } else if (payload == 'listen_together') {
+      Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const ListenTogetherScreen()),
+      );
+    } else if (payload.startsWith('watch_together')) {
+      Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const WatchLobbyScreen()),
+      );
+    }
   }
 
   @override
