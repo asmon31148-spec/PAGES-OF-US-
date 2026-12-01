@@ -20,6 +20,7 @@ class _AuthScreenState extends State<AuthScreen> {
   final TextEditingController _nicknameController = TextEditingController();
   bool _isLoading = false;
   bool _isGoogleLoading = false;
+  bool _isFacebookLoading = false;
   bool _obscurePassword = true;
   String? _error;
 
@@ -69,6 +70,36 @@ class _AuthScreenState extends State<AuthScreen> {
       if (mounted) {
         setState(() {
           _isGoogleLoading = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _handleFacebookSignIn() async {
+    setState(() {
+      _isFacebookLoading = true;
+      _error = null;
+    });
+
+    try {
+      final authProvider = context.read<AuthProvider>();
+      final launched = await authProvider.signInWithFacebook();
+      if (!launched && mounted) {
+        setState(() {
+          _error = authProvider.errorMessage ??
+              'Could not open Facebook Sign-In. Please check your internet connection.';
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _error = e.toString().replaceFirst('Exception: ', '');
+        });
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isFacebookLoading = false;
         });
       }
     }
@@ -521,7 +552,7 @@ class _AuthScreenState extends State<AuthScreen> {
                       SizedBox(
                         width: double.infinity,
                         child: OutlinedButton(
-                          onPressed: (_isLoading || _isGoogleLoading)
+                          onPressed: (_isLoading || _isGoogleLoading || _isFacebookLoading)
                               ? null
                               : _handleGoogleSignIn,
                           style: OutlinedButton.styleFrom(
@@ -550,6 +581,58 @@ class _AuthScreenState extends State<AuthScreen> {
                                     const Text('G ', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                                     Text(
                                       'Continue with Google',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: isDark
+                                            ? AppColors.darkInk
+                                            : AppColors.lightInk,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+
+                      // Facebook Sign-In Button
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton(
+                          onPressed: (_isLoading || _isGoogleLoading || _isFacebookLoading)
+                              ? null
+                              : _handleFacebookSignIn,
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            side: BorderSide(
+                              color: isDark
+                                  ? AppColors.darkBorder
+                                  : AppColors.lightBorder,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                          ),
+                          child: _isFacebookLoading
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Color(0xFF1877F2),
+                                  ),
+                                )
+                              : Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    const Icon(
+                                      Icons.facebook_rounded,
+                                      size: 18,
+                                      color: Color(0xFF1877F2),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      'Continue with Facebook',
                                       style: TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w600,

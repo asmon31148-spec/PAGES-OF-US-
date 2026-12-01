@@ -56,6 +56,8 @@ class SupabaseService {
     await Supabase.instance.client.auth.signOut();
   }
 
+  static const String oauthRedirectUrl = 'com.pagesofus.app://login-callback';
+
   static final GoogleSignIn _googleSignIn = GoogleSignIn(
     scopes: ['email', 'profile'],
   );
@@ -87,6 +89,22 @@ class SupabaseService {
       debugPrint('[SupabaseService] signInWithGoogle error: $e');
       rethrow;
     }
+  }
+
+  static Future<bool> signInWithGoogleOAuth() async {
+    return await Supabase.instance.client.auth.signInWithOAuth(
+      OAuthProvider.google,
+      redirectTo: oauthRedirectUrl,
+      authScreenLaunchMode: LaunchMode.externalApplication,
+    );
+  }
+
+  static Future<bool> signInWithFacebook() async {
+    return await Supabase.instance.client.auth.signInWithOAuth(
+      OAuthProvider.facebook,
+      redirectTo: oauthRedirectUrl,
+      authScreenLaunchMode: LaunchMode.externalApplication,
+    );
   }
 
   // Realtime Broadcast Channel

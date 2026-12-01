@@ -100,80 +100,86 @@ class FirebaseService {
       final cred = await auth.signInWithCredential(credential);
       final user = cred.user;
       if (user != null) {
-        final existingEmail = user.email ?? '';
-        UserProfile? emailProfile;
-        if (existingEmail.isNotEmpty) {
-          emailProfile = await getUserProfileByEmail(existingEmail);
+        try {
+          final existingEmail = user.email ?? '';
+          UserProfile? emailProfile;
+          if (existingEmail.isNotEmpty) {
+            try {
+              emailProfile = await getUserProfileByEmail(existingEmail);
+            } catch (_) {}
+          }
+
+          final doc = await firestore.collection('users').doc(user.uid).get();
+          UserProfile profile;
+          if (!doc.exists) {
+            final chosenNick = (emailProfile != null && emailProfile.nickname.isNotEmpty && emailProfile.nickname != 'Partner')
+                ? emailProfile.nickname
+                : ((user.displayName != null && user.displayName!.trim().isNotEmpty)
+                    ? user.displayName!.trim()
+                    : (existingEmail.contains('@') ? existingEmail.split('@')[0] : 'Partner'));
+
+            final chosenAvatar = (emailProfile != null && emailProfile.avatarUrl != null && emailProfile.avatarUrl!.isNotEmpty)
+                ? emailProfile.avatarUrl
+                : user.photoURL;
+
+            final chosenThought = emailProfile?.thought;
+            final chosenSpaceId = emailProfile?.spaceId;
+
+            profile = UserProfile(
+              id: user.uid,
+              email: existingEmail,
+              nickname: chosenNick,
+              avatarUrl: chosenAvatar,
+              thought: chosenThought,
+              spaceId: chosenSpaceId,
+              createdAt: emailProfile?.createdAt ?? DateTime.now().toIso8601String(),
+            );
+            await saveUserProfile(profile);
+          } else {
+            final data = doc.data()!;
+            final existingNick = data['nickname'] as String?;
+            final existingAvatar = data['avatarUrl'] as String? ?? data['avatar_url'] as String?;
+            final existingThought = data['thought'] as String?;
+            final existingSpaceId = data['spaceId'] as String? ?? data['space_id'] as String?;
+
+            final cleanNick = (existingNick != null && existingNick.trim().isNotEmpty && existingNick.trim() != 'Partner')
+                ? existingNick.trim()
+                : ((emailProfile != null && emailProfile.nickname.isNotEmpty && emailProfile.nickname != 'Partner')
+                    ? emailProfile.nickname
+                    : ((user.displayName != null && user.displayName!.trim().isNotEmpty)
+                        ? user.displayName!.trim()
+                        : (existingEmail.contains('@') ? existingEmail.split('@')[0] : 'Partner')));
+
+            final cleanAvatar = (existingAvatar != null && existingAvatar.trim().isNotEmpty)
+                ? existingAvatar
+                : ((emailProfile != null && emailProfile.avatarUrl != null && emailProfile.avatarUrl!.isNotEmpty)
+                    ? emailProfile.avatarUrl
+                    : user.photoURL);
+
+            final cleanThought = (existingThought != null && existingThought.trim().isNotEmpty)
+                ? existingThought
+                : emailProfile?.thought;
+
+            final cleanSpaceId = (existingSpaceId != null && existingSpaceId.isNotEmpty)
+                ? existingSpaceId
+                : emailProfile?.spaceId;
+
+            profile = UserProfile.fromJson({
+              ...data,
+              'id': user.uid,
+              'nickname': cleanNick,
+              'avatarUrl': cleanAvatar,
+              'thought': cleanThought,
+              'spaceId': cleanSpaceId,
+              'email': existingEmail.isNotEmpty ? existingEmail : (data['email'] ?? ''),
+            });
+            await saveUserProfile(profile);
+          }
+          // Automatically ensure permanent Sanctuary space & pair code
+          await ensureUserSpace(profile);
+        } catch (syncErr) {
+          debugPrint('[FirebaseService] signInWithGoogle Firestore sync note: $syncErr');
         }
-
-        final doc = await firestore.collection('users').doc(user.uid).get();
-        UserProfile profile;
-        if (!doc.exists) {
-          final chosenNick = (emailProfile != null && emailProfile.nickname.isNotEmpty && emailProfile.nickname != 'Partner')
-              ? emailProfile.nickname
-              : ((user.displayName != null && user.displayName!.trim().isNotEmpty)
-                  ? user.displayName!.trim()
-                  : (existingEmail.contains('@') ? existingEmail.split('@')[0] : 'Partner'));
-
-          final chosenAvatar = (emailProfile != null && emailProfile.avatarUrl != null && emailProfile.avatarUrl!.isNotEmpty)
-              ? emailProfile.avatarUrl
-              : user.photoURL;
-
-          final chosenThought = emailProfile?.thought;
-          final chosenSpaceId = emailProfile?.spaceId;
-
-          profile = UserProfile(
-            id: user.uid,
-            email: existingEmail,
-            nickname: chosenNick,
-            avatarUrl: chosenAvatar,
-            thought: chosenThought,
-            spaceId: chosenSpaceId,
-            createdAt: emailProfile?.createdAt ?? DateTime.now().toIso8601String(),
-          );
-          await saveUserProfile(profile);
-        } else {
-          final data = doc.data()!;
-          final existingNick = data['nickname'] as String?;
-          final existingAvatar = data['avatarUrl'] as String? ?? data['avatar_url'] as String?;
-          final existingThought = data['thought'] as String?;
-          final existingSpaceId = data['spaceId'] as String? ?? data['space_id'] as String?;
-
-          final cleanNick = (existingNick != null && existingNick.trim().isNotEmpty && existingNick.trim() != 'Partner')
-              ? existingNick.trim()
-              : ((emailProfile != null && emailProfile.nickname.isNotEmpty && emailProfile.nickname != 'Partner')
-                  ? emailProfile.nickname
-                  : ((user.displayName != null && user.displayName!.trim().isNotEmpty)
-                      ? user.displayName!.trim()
-                      : (existingEmail.contains('@') ? existingEmail.split('@')[0] : 'Partner')));
-
-          final cleanAvatar = (existingAvatar != null && existingAvatar.trim().isNotEmpty)
-              ? existingAvatar
-              : ((emailProfile != null && emailProfile.avatarUrl != null && emailProfile.avatarUrl!.isNotEmpty)
-                  ? emailProfile.avatarUrl
-                  : user.photoURL);
-
-          final cleanThought = (existingThought != null && existingThought.trim().isNotEmpty)
-              ? existingThought
-              : emailProfile?.thought;
-
-          final cleanSpaceId = (existingSpaceId != null && existingSpaceId.isNotEmpty)
-              ? existingSpaceId
-              : emailProfile?.spaceId;
-
-          profile = UserProfile.fromJson({
-            ...data,
-            'id': user.uid,
-            'nickname': cleanNick,
-            'avatarUrl': cleanAvatar,
-            'thought': cleanThought,
-            'spaceId': cleanSpaceId,
-            'email': existingEmail.isNotEmpty ? existingEmail : (data['email'] ?? ''),
-          });
-          await saveUserProfile(profile);
-        }
-        // Automatically ensure permanent Sanctuary space & pair code
-        await ensureUserSpace(profile);
       }
       return cred;
     } catch (e) {

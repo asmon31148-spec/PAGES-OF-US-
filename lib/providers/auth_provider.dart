@@ -327,7 +327,12 @@ class AuthProvider extends ChangeNotifier {
     _lastSyncedUid = uid;
     try {
       NotificationService.syncDeviceToken(uid);
-      var profile = await FirebaseService.getUserProfile(uid);
+      UserProfile? profile;
+      try {
+        profile = await FirebaseService.getUserProfile(uid);
+      } catch (e) {
+        debugPrint('[AuthProvider] getUserProfile note: $e');
+      }
 
       final supaUser = SupabaseService.currentAuthUser;
       final fbUser = FirebaseService.currentUser;
@@ -335,11 +340,17 @@ class AuthProvider extends ChangeNotifier {
 
       // If profile not found by UID, search by email to recover past profile
       if (profile == null && effectiveEmail.isNotEmpty) {
-        profile = await FirebaseService.getUserProfileByEmail(effectiveEmail);
-        if (profile != null) {
-          // Re-key profile to current session uid
-          profile = profile.copyWith(id: uid);
-          await FirebaseService.saveUserProfile(profile);
+        try {
+          profile = await FirebaseService.getUserProfileByEmail(effectiveEmail);
+          if (profile != null) {
+            // Re-key profile to current session uid
+            profile = profile.copyWith(id: uid);
+            try {
+              await FirebaseService.saveUserProfile(profile);
+            } catch (_) {}
+          }
+        } catch (e) {
+          debugPrint('[AuthProvider] getUserProfileByEmail note: $e');
         }
       }
 
@@ -347,9 +358,13 @@ class AuthProvider extends ChangeNotifier {
       if (profile == null) {
         final metadata = supaUser?.userMetadata ?? {};
         final nickname = metadata['nickname']?.toString() ??
+            metadata['full_name']?.toString() ??
+            metadata['name']?.toString() ??
+            fbUser?.displayName ??
             (effectiveEmail.isNotEmpty ? effectiveEmail.split('@').first : 'Partner');
         final avatarUrl = metadata['avatarUrl']?.toString() ??
             metadata['avatar_url']?.toString() ??
+            metadata['picture']?.toString() ??
             fbUser?.photoURL;
         final thought = metadata['thought']?.toString();
 
@@ -404,35 +419,50 @@ class AuthProvider extends ChangeNotifier {
             avatarUrl: healedAvatar,
             thought: healedThought,
           );
-          await FirebaseService.saveUserProfile(profile);
+          try {
+            await FirebaseService.saveUserProfile(profile);
+          } catch (_) {}
         }
       }
 
       if (profile != null) {
+        _user = profile;
+        await LocalCacheService.setCachedUser(profile.toJson());
+
         // Automatically ensure the user has a permanent sanctuary space & invite code
         SpaceModel? spaceData;
         if (profile.spaceId != null && profile.spaceId!.isNotEmpty) {
-          spaceData = await FirebaseService.getSpace(profile.spaceId!);
+          try {
+            spaceData = await FirebaseService.getSpace(profile.spaceId!);
+          } catch (e) {
+            debugPrint('[AuthProvider] getSpace note: $e');
+          }
         }
 
         if (spaceData == null) {
-          spaceData = await FirebaseService.ensureUserSpace(profile);
-          profile = profile.copyWith(spaceId: spaceData.id);
+          try {
+            spaceData = await FirebaseService.ensureUserSpace(profile);
+            profile = profile.copyWith(spaceId: spaceData.id);
+          } catch (e) {
+            debugPrint('[AuthProvider] ensureUserSpace note: $e');
+          }
         }
 
         _user = profile;
         _space = spaceData;
         await LocalCacheService.setCachedUser(profile.toJson());
-        await LocalCacheService.setCachedSpace(spaceData.toJson());
-        _listenToSpace(spaceData.id, uid);
-        _listenToUser(uid);
+        if (spaceData != null) {
+          await LocalCacheService.setCachedSpace(spaceData.toJson());
+          _listenToSpace(spaceData.id, uid);
+          _listenToUser(uid);
 
-        // Fetch partner if present
-        final partnerId = spaceData.members.firstWhere(
-          (m) => m != uid,
-          orElse: () => '',
-        );
-        _listenToPartner(partnerId);
+          // Fetch partner if present
+          final partnerId = spaceData.members.firstWhere(
+            (m) => m != uid,
+            orElse: () => '',
+          );
+          _listenToPartner(partnerId);
+        }
 
         NotificationService.scheduleDailyLivingSanctuaryCadence(
           userNickname: _user?.nickname,
@@ -561,25 +591,58 @@ class AuthProvider extends ChangeNotifier {
     _errorMessage = null;
     notifyListeners();
     try {
-      // Natively sign in via Google Play Services and Firebase Auth credential
-      final cred = await FirebaseService.signInWithGoogle();
-      if (cred == null) {
-        // User dismissed the Google account picker
+      // 1. Try Supabase native Google Sign-In (signInWithIdToken)
+      try {
+        final res = await SupabaseService.signInWithGoogle();
+        if (res == null) {
+          // User dismissed the Google account picker
+          _isLoading = false;
+          notifyListeners();
+          return false;
+        }
+        if (res.user != null) {
+          try {
+            if (FirebaseAuth.instance.currentUser == null) {
+              await FirebaseAuth.instance.signInAnonymously();
+            }
+          } catch (_) {}
+          await refreshUserData(res.user!.id);
+          _isLoading = false;
+          notifyListeners();
+          return true;
+        }
+      } catch (e) {
+        debugPrint('[AuthProvider] Supabase native Google Sign-In fallback to OAuth: $e');
+        // 2. Fallback to Supabase browser OAuth using the Client ID & Secret configured in Supabase
+        final launched = await SupabaseService.signInWithGoogleOAuth();
         _isLoading = false;
         notifyListeners();
-        return false;
+        return launched;
       }
-      if (cred.user != null) {
-        await refreshUserData(cred.user!.uid);
-        _isLoading = false;
-        notifyListeners();
-        return true;
-      }
+
       _isLoading = false;
       notifyListeners();
       return false;
     } catch (e) {
       debugPrint('[AuthProvider] Google Sign-In error: $e');
+      _errorMessage = e.toString().replaceFirst('Exception: ', '');
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> signInWithFacebook() async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+    try {
+      final launched = await SupabaseService.signInWithFacebook();
+      _isLoading = false;
+      notifyListeners();
+      return launched;
+    } catch (e) {
+      debugPrint('[AuthProvider] Facebook Sign-In error: $e');
       _errorMessage = e.toString().replaceFirst('Exception: ', '');
       _isLoading = false;
       notifyListeners();
