@@ -311,6 +311,7 @@ class _MainNavigationScaffoldState extends State<MainNavigationScaffold> with Wi
       context.read<MemoriesProvider>().refreshAll();
       context.read<VaultProvider>().refreshVaults();
       context.read<StageProvider>().refreshSharedStageData();
+      UpdateService.checkAndPrompt(context);
     } else if (state == AppLifecycleState.paused || state == AppLifecycleState.detached) {
       DeviceStatusService.recordAppLifecycleForeground(false);
       if (mounted) {

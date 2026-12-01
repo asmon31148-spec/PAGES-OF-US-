@@ -268,8 +268,16 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
           duration: const Duration(seconds: 2),
         ),
       );
-    } catch (_) {
-      if (mounted) setState(() => _isSaving = false);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isSaving = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Saved locally, but cloud sync failed: $e'),
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 3),
+        ),
+      );
     }
   }
 

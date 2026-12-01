@@ -1034,7 +1034,10 @@ class MemoriesProvider extends ChangeNotifier {
           );
         } catch (_) {}
       }
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[MemoriesProvider] sendLetter sync error: $e');
+      rethrow;
+    }
   }
 
   Future<void> markLetterAsRead(String spaceId, String letterId) async {
@@ -1108,7 +1111,10 @@ class MemoriesProvider extends ChangeNotifier {
           'sealed_until_date': sealedUntilDate,
         }).eq('id', letterId);
       }
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[MemoriesProvider] updateLetter sync error: $e');
+      rethrow;
+    }
   }
 
   Future<bool> deleteLetter(String spaceId, String letterId) async {

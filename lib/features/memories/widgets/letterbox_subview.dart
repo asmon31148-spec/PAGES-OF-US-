@@ -495,7 +495,9 @@ class _LetterboxSubviewState extends State<LetterboxSubview> {
                                     userId: userId,
                                     userNickname: myNick,
                                   ),
-                                );
+                                ).catchError((e) {
+                                  debugPrint('sendLetter error: $e');
+                                });
                             Navigator.pop(ctx);
                           }
                         },

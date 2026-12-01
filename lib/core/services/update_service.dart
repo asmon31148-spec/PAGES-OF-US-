@@ -115,39 +115,6 @@ class UpdateService {
       debugPrint('Check GitHub API error: $e');
     }
 
-    // 3. Third Priority Fallback: Direct Raw Repository Metadata with Cache-Busting
-    // Cache-busting query parameter (?_t=...) prevents CDN caching from serving stale versions
-    try {
-      final rawUrl = Uri.parse(
-        'https://raw.githubusercontent.com/$githubRepo/master/pubspec.yaml?_t=${DateTime.now().millisecondsSinceEpoch}',
-      );
-      final rawRes = await http.get(
-        rawUrl,
-        headers: {
-          'User-Agent': 'PagesOfUs-App/1.0',
-          'Cache-Control': 'no-cache, no-store, must-revalidate',
-          'Pragma': 'no-cache',
-        },
-      ).timeout(const Duration(seconds: 6));
-
-      if (rawRes.statusCode == 200) {
-        final match = RegExp(r'version:\s*([0-9]+\.[0-9]+\.[0-9]+)').firstMatch(rawRes.body);
-        if (match != null) {
-          final latestVersion = match.group(1)!;
-          if (_isNewerVersion(latestVersion, currentVersion)) {
-            return UpdateInfo(
-              version: 'v$latestVersion',
-              changelog: 'A new update (v$latestVersion) is available with UI improvements and bug fixes.',
-              apkDownloadUrl: 'https://github.com/$githubRepo/releases/download/v$latestVersion/PagesOfUs.apk',
-              apkSizeBytes: 98000000,
-            );
-          }
-        }
-      }
-    } catch (e) {
-      debugPrint('Check raw update fallback error: $e');
-    }
-
     return null;
   }
 
@@ -238,16 +205,22 @@ class UpdateService {
     }
   }
 
-  static bool _hasPromptedThisSession = false;
+  static DateTime? _lastSessionPromptAt;
+  static bool _isDialogOpen = false;
 
   /// Prompts the user with the update popup if a newer version is available.
   /// Intelligently checks per-version dismissal so a NEW version will always prompt
   /// on both phones immediately, while not nagging for the same dismissed version repeatedly.
   static Future<void> checkAndPrompt(BuildContext context, {bool force = false}) async {
-    if (!force && _hasPromptedThisSession) return;
+    if (_isDialogOpen) return;
+    if (!force &&
+        _lastSessionPromptAt != null &&
+        DateTime.now().difference(_lastSessionPromptAt!) < const Duration(minutes: 10)) {
+      return;
+    }
 
     final update = await checkLatestRelease();
-    if (update == null || !context.mounted) return;
+    if (update == null || !context.mounted || _isDialogOpen) return;
 
     if (!force) {
       try {
@@ -263,16 +236,18 @@ class UpdateService {
       } catch (_) {}
     }
 
-    _hasPromptedThisSession = true;
+    _lastSessionPromptAt = DateTime.now();
+    _isDialogOpen = true;
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setInt('last_update_prompt_timestamp', DateTime.now().millisecondsSinceEpoch);
     } catch (_) {}
 
-    showDialog(
+    await showDialog(
       context: context,
       barrierDismissible: false,
       builder: (_) => UpdateDialog(updateInfo: update),
     );
+    _isDialogOpen = false;
   }
 }
