@@ -13,6 +13,11 @@ import android.content.IntentFilter
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import android.location.Geocoder
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
@@ -45,7 +50,7 @@ import java.util.TimeZone
  * Employs adaptive sampling, stationary anchor hysteresis (45m threshold)
  * to reject indoor GPS drift, and batched uploads to Supabase.
  */
-class SanctuaryLocationService : Service(), LocationListener {
+class SanctuaryLocationService : Service(), LocationListener, SensorEventListener {
 
     companion object {
         const val CHANNEL_ID = "sanctuary_location_channel"
@@ -116,6 +121,11 @@ class SanctuaryLocationService : Service(), LocationListener {
     private var isGpsRegistered = false
     private var isNetworkRegistered = false
     private var stateReceiver: BroadcastReceiver? = null
+    private var sensorManager: SensorManager? = null
+    private var stepListenerRegistered = false
+    private var lastGeocodedGridKey = ""
+    private var cachedPlaceName = ""
+    private var cachedCity = ""
 
     private val periodicSyncRunnable = object : Runnable {
         override fun run() {
@@ -131,6 +141,7 @@ class SanctuaryLocationService : Service(), LocationListener {
         locationManager = getSystemService(Context.LOCATION_SERVICE) as? LocationManager
         registerLocationListeners()
         registerStateReceiver()
+        registerStepSensor()
         mainHandler.postDelayed(periodicSyncRunnable, MIN_UPLOAD_INTERVAL_MS)
     }
 
@@ -138,6 +149,7 @@ class SanctuaryLocationService : Service(), LocationListener {
         if (intent?.action == ACTION_STOP) {
             stopLocationUpdates()
             unregisterStateReceiver()
+            unregisterStepSensor()
             mainHandler.removeCallbacks(periodicSyncRunnable)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
                 stopForeground(STOP_FOREGROUND_REMOVE)
@@ -152,16 +164,54 @@ class SanctuaryLocationService : Service(), LocationListener {
         startForegroundNotification()
         registerLocationListeners()
         registerStateReceiver()
+        registerStepSensor()
         return START_STICKY
     }
 
     override fun onDestroy() {
         stopLocationUpdates()
         unregisterStateReceiver()
+        unregisterStepSensor()
         mainHandler.removeCallbacks(periodicSyncRunnable)
         scope.cancel()
         super.onDestroy()
     }
+
+    // ── Hardware Step Sensor (Survives Recents Swipe) ─────────────────────────
+
+    private fun registerStepSensor() {
+        if (stepListenerRegistered) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val perm = ContextCompat.checkSelfPermission(this, Manifest.permission.ACTIVITY_RECOGNITION)
+            if (perm != PackageManager.PERMISSION_GRANTED) return
+        }
+        try {
+            val sm = (sensorManager ?: getSystemService(Context.SENSOR_SERVICE) as? SensorManager).also {
+                sensorManager = it
+            } ?: return
+            val stepSensor = sm.getDefaultSensor(Sensor.TYPE_STEP_COUNTER) ?: return
+            stepListenerRegistered = sm.registerListener(this, stepSensor, SensorManager.SENSOR_DELAY_NORMAL)
+        } catch (_: Exception) {}
+    }
+
+    private fun unregisterStepSensor() {
+        if (!stepListenerRegistered) return
+        try {
+            sensorManager?.unregisterListener(this)
+        } catch (_: Exception) {}
+        stepListenerRegistered = false
+    }
+
+    override fun onSensorChanged(event: SensorEvent?) {
+        if (event?.sensor?.type == Sensor.TYPE_STEP_COUNTER && event.values.isNotEmpty()) {
+            val raw = event.values[0].toInt()
+            if (raw >= 0) {
+                SanctuaryTelemetryStore.recordStepRawValue(this, raw)
+            }
+        }
+    }
+
+    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
 
     private fun registerStateReceiver() {
         if (stateReceiver != null) return
@@ -358,7 +408,7 @@ class SanctuaryLocationService : Service(), LocationListener {
         val lat = location.latitude
         val lng = location.longitude
         val accuracy = location.accuracy.toDouble()
-        val speed = if (location.hasSpeed()) location.speed.toDouble() else 0.0
+        var speed = if (location.hasSpeed()) location.speed.toDouble() else 0.0
         val nowMs = System.currentTimeMillis()
 
         // 1. Accuracy Filter
@@ -377,6 +427,7 @@ class SanctuaryLocationService : Service(), LocationListener {
 
         val lastLat = prefs.getFloat(KEY_LAST_LAT, 0.0f).toDouble()
         val lastLng = prefs.getFloat(KEY_LAST_LNG, 0.0f).toDouble()
+        val lastTsMs = prefs.getLong(KEY_LAST_TIMESTAMP_MS, 0L)
         var anchorLat = prefs.getFloat(KEY_ANCHOR_LAT, 0.0f).toDouble()
         var anchorLng = prefs.getFloat(KEY_ANCHOR_LNG, 0.0f).toDouble()
 
@@ -389,6 +440,17 @@ class SanctuaryLocationService : Service(), LocationListener {
             // 2. Duplicate Coordinate Check
             if (displacement < DUPLICATE_COORDINATE_METERS) {
                 return
+            }
+
+            // Derive genuine speed if hardware sensor didn't populate it
+            if (speed <= 0.1 && lastTsMs > 0L && accuracy <= 35.0) {
+                val elapsedSec = (nowMs - lastTsMs) / 1000.0
+                if (elapsedSec in 3.0..120.0 && displacement >= 12.0) {
+                    val derived = displacement / elapsedSec
+                    if (derived <= 45.0) { // Cap at ~162 km/h to reject glitches
+                        speed = derived
+                    }
+                }
             }
         }
 
@@ -408,7 +470,8 @@ class SanctuaryLocationService : Service(), LocationListener {
             isGenuineMovement = true
             anchorLat = lat
             anchorLng = lng
-            if (displacement > 0.0 && displacement < 2000.0) { // Reject teleport anomalies > 2km in 15s
+            // Only accumulate distance on accurate fixes (<= 32m) so indoor network drift never inflates km
+            if (accuracy <= 32.0 && displacement > 0.0 && displacement < 2000.0) {
                 todayDistanceMeters += displacement
             }
         }
@@ -510,6 +573,29 @@ class SanctuaryLocationService : Service(), LocationListener {
                 }
                 SanctuaryTelemetryStore.postSupabaseUpsert(urlBase, anonKey, bearer, journeyPayload)
 
+                // Best-effort reverse geocode cached by ~110m grid cell
+                val gridKey = String.format(Locale.US, "%.3f,%.3f", lat, lng)
+                if (gridKey != lastGeocodedGridKey || cachedPlaceName.isEmpty()) {
+                    try {
+                        @Suppress("DEPRECATION")
+                        val addresses = Geocoder(this@SanctuaryLocationService, Locale.getDefault())
+                            .getFromLocation(lat, lng, 1)
+                        val addr = addresses?.firstOrNull()
+                        if (addr != null) {
+                            val area = addr.subLocality ?: addr.thoroughfare ?: addr.featureName ?: ""
+                            val city = addr.locality ?: addr.subAdminArea ?: ""
+                            val formatted = listOf(area, city).filter { it.isNotBlank() }.distinct().joinToString(", ")
+                            if (formatted.isNotBlank()) {
+                                cachedPlaceName = formatted
+                                cachedCity = city
+                                lastGeocodedGridKey = gridKey
+                            }
+                        }
+                    } catch (_: Exception) {}
+                }
+
+                val stepsToday = SanctuaryTelemetryStore.getEffectiveStepsToday(this@SanctuaryLocationService)
+
                 // 2. Update location_${spaceId}
                 val userLocationJson = JSONObject().apply {
                     put("userId", userId)
@@ -520,6 +606,9 @@ class SanctuaryLocationService : Service(), LocationListener {
                     put("speedMps", speed)
                     put("isSharingEnabled", true)
                     put("journeyKmToday", distanceKm)
+                    if (cachedPlaceName.isNotEmpty()) put("placeName", cachedPlaceName)
+                    if (cachedCity.isNotEmpty()) put("city", cachedCity)
+                    if (stepsToday != null) put("stepsToday", stepsToday)
                     put("updatedAt", isoNow)
                 }
 

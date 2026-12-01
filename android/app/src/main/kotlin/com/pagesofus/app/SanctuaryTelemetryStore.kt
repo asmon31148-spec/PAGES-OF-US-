@@ -598,6 +598,13 @@ object SanctuaryTelemetryStore {
         }
     }
 
+    fun getEffectiveStepsToday(context: Context): Int? {
+        synchronized(lock) {
+            val s = computeEffectiveStepsLocked(prefs(context))
+            return if (s >= 0) s else null
+        }
+    }
+
     fun getSupabaseConfig(context: Context): Map<String, String> {
         synchronized(lock) {
             val p = prefs(context)

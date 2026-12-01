@@ -896,13 +896,20 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
         ? (isScreenActive ? lockCount + 1 : lockCount)
         : unlockCount;
 
+    final activeSessionMins = (isScreenActive && telemetry?.lastUnlockedAt != null)
+        ? DateTime.now().difference(telemetry!.lastUnlockedAt!.toLocal()).inMinutes.clamp(0, 720)
+        : 0;
+    final screenTotalLabel = screenMins >= 60
+        ? '${screenMins ~/ 60}h ${screenMins % 60}m'
+        : '${screenMins}m';
+
     final unlockSub = telemetry == null
         ? 'Needs partner app active'
         : (isScreenActive
-            ? 'Active now • Screen on ${screenMins}m today • $effectiveUnlocks unlocks today'
+            ? '${activeSessionMins > 0 ? 'On for ${activeSessionMins}m now • ' : 'Active now • '}$screenTotalLabel today • $effectiveUnlocks unlocks'
             : (telemetry.lastLockedAt != null
-                ? 'Screen turned off ${_formatExactAndRelative(telemetry.lastLockedAt)}\n$effectiveUnlocks unlocks today • Screen ${screenMins}m today'
-                : 'Screen resting • $effectiveUnlocks unlocks today • Screen ${screenMins}m today'));
+                ? 'Screen turned off ${_formatExactAndRelative(telemetry.lastLockedAt)}\n$effectiveUnlocks unlocks today • Screen $screenTotalLabel today'
+                : 'Screen resting • $effectiveUnlocks unlocks today • Screen $screenTotalLabel today'));
 
     final netAge = TelemetryMath.formatAgeLabel(telemetry?.networkUpdatedAt);
     final netStale = TelemetryMath.isTimestampStale(telemetry?.networkUpdatedAt);
@@ -932,7 +939,13 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
 
     final moveLabel = movementState ?? 'Awaiting GPS speed';
     final gpsAccSub = pLoc?.accuracy != null
-        ? 'GPS accuracy ±${pLoc!.accuracy!.round()} meters'
+        ? () {
+            final acc = pLoc!.accuracy!.round();
+            final quality = acc <= 12
+                ? 'Strong GPS'
+                : (acc <= 25 ? 'Good GPS' : (acc <= 45 ? 'Fair Signal' : 'Weak Signal'));
+            return '$quality • ±$acc meters';
+          }()
         : 'Waiting for GPS fix';
 
     final musicLabel = telemetry?.nowPlayingTitle?.isNotEmpty == true
@@ -1154,6 +1167,34 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
           Divider(color: pal.softBorder, height: 1),
           const SizedBox(height: 10),
           _detailRow(Icons.flag_outlined, 'Started Today At', origin, pal),
+          if (world.partnerStayPointsToday.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            () {
+              final currentStay = world.partnerStayPointsToday.lastWhere(
+                (s) => s.isCurrent,
+                orElse: () => world.partnerStayPointsToday.last,
+              );
+              final stayMins = DateTime.now().difference(currentStay.arrivalTime).inMinutes.clamp(0, 1440);
+              final stayText = stayMins >= 60
+                  ? '${stayMins ~/ 60}h ${stayMins % 60}m'
+                  : '${stayMins}m';
+              return _detailRow(
+                Icons.timelapse_rounded,
+                'Current Stay Duration',
+                '${currentStay.placeName} • Since ${DateFormat('h:mm a').format(currentStay.arrivalTime.toLocal())} ($stayText)',
+                pal,
+              );
+            }(),
+          ],
+          if (metrics.stepsToday != null && metrics.stepsToday! > 0) ...[
+            const SizedBox(height: 6),
+            _detailRow(
+              Icons.local_fire_department_outlined,
+              'Step Activity Estimate',
+              '~${(metrics.stepsToday! * 0.04).round()} kcal burned • ~${(metrics.stepsToday! * 0.00075).toStringAsFixed(2)} km stride',
+              pal,
+            ),
+          ],
           const SizedBox(height: 6),
           _detailRow(
             Icons.wb_cloudy_outlined,
