@@ -299,7 +299,9 @@ class _ListenTogetherScreenState extends State<ListenTogetherScreen> {
                                           ),
                                           const SizedBox(width: 6),
                                           Text(
-                                            isPlaying ? 'STREAMING' : 'SYNCED',
+                                            partner == null
+                                                ? 'SOLO MODE'
+                                                : (isPlaying ? 'STREAMING' : 'SYNCED'),
                                             style: const TextStyle(
                                               color: Colors.white,
                                               fontSize: 10,

@@ -1556,8 +1556,12 @@ class WorldProvider extends ChangeNotifier {
           if (hwSteps != null) {
             _hardwareStepsToday = hwSteps;
           }
-          // Mode A: Start continuous native background location foreground service
-          await DeviceStatusService.startLocationService();
+          // Mode A: Only run continuous "Eyes on you" background radar service when paired
+          if (_partnerId != null && _partnerId!.isNotEmpty) {
+            await DeviceStatusService.startLocationService();
+          } else {
+            await DeviceStatusService.stopLocationService();
+          }
         } catch (_) {}
       }
 
@@ -2317,7 +2321,7 @@ class WorldProvider extends ChangeNotifier {
 
     _isSharing = !_isSharing;
     if (defaultTargetPlatform == TargetPlatform.android) {
-      if (_isSharing) {
+      if (_isSharing && _partnerId != null && _partnerId!.isNotEmpty) {
         DeviceStatusService.startLocationService();
       } else {
         DeviceStatusService.stopLocationService();

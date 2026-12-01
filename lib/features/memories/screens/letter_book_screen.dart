@@ -423,16 +423,15 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
-        statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+        statusBarIconBrightness: isPaperDark ? Brightness.light : Brightness.dark,
         systemNavigationBarColor: paperBg,
         systemNavigationBarIconBrightness: isPaperDark ? Brightness.light : Brightness.dark,
       ),
       child: Scaffold(
-        backgroundColor: Colors.transparent,
-        body: LiquidGlassBackground(
-          child: SafeArea(
-            child: Column(
-              children: [
+        backgroundColor: paperBg,
+        body: SafeArea(
+          child: Column(
+            children: [
                 // 1. Top Novel Bar
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
@@ -487,7 +486,7 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                               style: TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w600,
-                                color: isDark ? Colors.white70 : const Color(0xFF52525B),
+                                color: subtextColor,
                               ),
                             ),
                           ],
@@ -503,7 +502,7 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
-                              color: isDark ? Colors.white70 : const Color(0xFF3F3F46),
+                              color: textColor.withOpacity(0.85),
                             ),
                           ),
                         ),
@@ -516,7 +515,7 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                             style: TextStyle(
                               fontSize: 13.5,
                               fontWeight: FontWeight.bold,
-                              color: isDark ? Colors.white70 : const Color(0xFF3F3F46),
+                              color: textColor.withOpacity(0.85),
                             ),
                           ),
                         ),
@@ -527,7 +526,7 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                           icon: Icon(
                             Icons.palette_outlined,
                             size: 18,
-                            color: isDark ? Colors.white70 : const Color(0xFF3F3F46),
+                            color: textColor.withOpacity(0.85),
                           ),
                         ),
                         if (letters.isNotEmpty)
@@ -538,7 +537,7 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                             icon: Icon(
                               Icons.menu_book_rounded,
                               size: 18,
-                              color: isDark ? Colors.white70 : const Color(0xFF3F3F46),
+                              color: textColor.withOpacity(0.85),
                             ),
                           ),
                         if (canEditCurrent)
@@ -616,21 +615,14 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                                 ],
                               ),
                             )
-                          : PageView.builder(
-                              controller: _pageController,
-                              physics: const BouncingScrollPhysics(),
-                              itemCount: letters.length,
-                              onPageChanged: (index) {
-                                HapticFeedback.selectionClick();
-                                setState(() => _currentIndex = index);
-                              },
-                              itemBuilder: (context, index) {
-                                final letter = letters[index];
+                          : Builder(
+                              builder: (context) {
+                                final letter = letters[safeIdx];
                                 final isLocked = _isLetterLocked(letter) && !letter.isMine;
                                 if (isLocked) {
                                   return _buildLockedLetterPage(
                                     letter: letter,
-                                    chapterNum: index + 1,
+                                    chapterNum: safeIdx + 1,
                                     isPaperDark: isPaperDark,
                                     paperBg: paperBg,
                                     textColor: textColor,
@@ -639,7 +631,7 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                                 }
                                 return _buildOpenLetterPage(
                                   letter: letter,
-                                  chapterNum: index + 1,
+                                  chapterNum: safeIdx + 1,
                                   isPaperDark: isPaperDark,
                                   paperBg: paperBg,
                                   textColor: textColor,
@@ -648,90 +640,9 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                               },
                             )),
                 ),
-
-                // 3. Bottom Flip Navigation Bar
-                if (!_isWriting && letters.length > 1)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        GestureDetector(
-                          onTap: safeIdx > 0
-                              ? () => _pageController.previousPage(
-                                    duration: const Duration(milliseconds: 320),
-                                    curve: Curves.easeInOut,
-                                  )
-                              : null,
-                          child: AnimatedOpacity(
-                            duration: const Duration(milliseconds: 200),
-                            opacity: safeIdx > 0 ? 1.0 : 0.25,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                              decoration: BoxDecoration(
-                                color: isDark ? Colors.white.withOpacity(0.06) : Colors.black.withOpacity(0.05),
-                                borderRadius: BorderRadius.circular(16),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(Icons.arrow_back_rounded, size: 14, color: isDark ? Colors.white : Colors.black87),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    'Prev Page',
-                                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: isDark ? Colors.white : Colors.black87),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                        Text(
-                          '${safeIdx + 1} / ${letters.length}',
-                          style: TextStyle(
-                            fontFamily: 'Georgia',
-                            fontSize: 12,
-                            fontStyle: FontStyle.italic,
-                            color: isDark ? Colors.white60 : Colors.black54,
-                          ),
-                        ),
-                        GestureDetector(
-                          onTap: safeIdx < letters.length - 1
-                              ? () => _pageController.nextPage(
-                                    duration: const Duration(milliseconds: 320),
-                                    curve: Curves.easeInOut,
-                                  )
-                              : null,
-                          child: AnimatedOpacity(
-                            duration: const Duration(milliseconds: 200),
-                            opacity: safeIdx < letters.length - 1 ? 1.0 : 0.25,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                              decoration: BoxDecoration(
-                                color: isDark ? Colors.white.withOpacity(0.06) : Colors.black.withOpacity(0.05),
-                                borderRadius: BorderRadius.circular(16),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    'Next Page',
-                                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: isDark ? Colors.white : Colors.black87),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Icon(Icons.arrow_forward_rounded, size: 14, color: isDark ? Colors.white : Colors.black87),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
               ],
             ),
           ),
-        ),
       ),
     );
   }
@@ -911,8 +822,6 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                 ),
               ),
             ],
-          ),
-        ),
       ),
     );
   }
@@ -932,49 +841,32 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
     final firstChar = hasDropCap ? cleanBody.substring(0, 1) : '';
     final restBody = hasDropCap ? cleanBody.substring(1) : cleanBody;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      child: Container(
-        decoration: BoxDecoration(
-          color: paperBg,
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(
-            color: isPaperDark ? Colors.white.withOpacity(0.12) : Colors.black.withOpacity(0.09),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(isPaperDark ? 0.38 : 0.09),
-              blurRadius: 18,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(24),
-          child: Stack(
-            children: [
-              Positioned(
-                top: 0,
-                bottom: 0,
-                left: 0,
-                width: 20,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        Colors.black.withOpacity(isPaperDark ? 0.38 : 0.08),
-                        Colors.transparent,
-                      ],
-                    ),
-                  ),
+    return Container(
+      color: paperBg,
+      child: Stack(
+        children: [
+          Positioned(
+            top: 0,
+            bottom: 0,
+            left: 0,
+            width: 14,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    Colors.black.withOpacity(isPaperDark ? 0.30 : 0.06),
+                    Colors.transparent,
+                  ],
                 ),
               ),
-              SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(28, 28, 24, 32),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+            ),
+          ),
+          SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(28, 18, 26, 44),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -1115,8 +1007,6 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                 ),
               ),
             ],
-          ),
-        ),
       ),
     );
   }

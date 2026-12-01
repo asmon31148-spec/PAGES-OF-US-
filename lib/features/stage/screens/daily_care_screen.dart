@@ -736,12 +736,12 @@ class _DailyCareScreenState extends State<DailyCareScreen> with SingleTickerProv
               ),
             ],
 
-            // Action footer for partner routine (Care Nudge & Delete)
-            if (isManagingForPartner) ...[
-              const SizedBox(height: 10),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
+            // Action footer (Care Nudge for partner + Delete for any care item)
+            const SizedBox(height: 10),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                if (isManagingForPartner)
                   // Gentle Care Nudge Button
                   ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
@@ -779,20 +779,21 @@ class _DailyCareScreenState extends State<DailyCareScreen> with SingleTickerProv
                         ),
                       );
                     },
-                  ),
+                  )
+                else
+                  const SizedBox.shrink(),
 
-                  // Delete / remove option
-                  IconButton(
-                    icon: const Icon(Icons.delete_outline_rounded, size: 16),
-                    color: Colors.redAccent.withOpacity(0.7),
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
-                    tooltip: 'Delete Checkup',
-                    onPressed: () => _confirmDelete(context, spaceId, item),
-                  ),
-                ],
-              ),
-            ],
+                // Delete / remove option (available for every care item)
+                IconButton(
+                  icon: const Icon(Icons.delete_outline_rounded, size: 16),
+                  color: Colors.redAccent.withOpacity(0.75),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                  tooltip: 'Delete Checkup',
+                  onPressed: () => _confirmDelete(context, spaceId, item),
+                ),
+              ],
+            ),
           ],
         ),
       ),

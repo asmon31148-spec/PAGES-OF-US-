@@ -488,8 +488,8 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
                 _buildPartnerHeroCard(
                   partner: partner,
                   partnerName: partnerName,
-                  telemetry: telemetry,
-                  pLoc: pLoc,
+                  telemetry: partner != null ? telemetry : null,
+                  pLoc: partner != null ? pLoc : null,
                   stage: stage,
                   world: world,
                   pal: pal,
@@ -497,68 +497,100 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
 
                 const SizedBox(height: 16),
 
-                // 2. 100% Real Hardware Telemetry Cards (Zero Cut-off Text)
-                _sectionTitle('REAL-TIME HARDWARE & DEVICE PULSE', pal),
-                const SizedBox(height: 8),
-                _buildTelemetrySection(
-                  telemetry: telemetry,
-                  movementState: movementState,
-                  pLoc: pLoc,
-                  pal: pal,
-                ),
+                if (partner == null)
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: pal.cardBg,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: pal.softBorder),
+                    ),
+                    child: Column(
+                      children: [
+                        Icon(Icons.favorite_border_rounded, size: 32, color: pal.accent),
+                        const SizedBox(height: 10),
+                        Text(
+                          'Waiting for Partner',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            color: pal.primaryInk,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Live battery, screen activity, steps, and GPS radar appear only when you are paired with your partner.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 12, color: pal.mutedInk, height: 1.4),
+                        ),
+                      ],
+                    ),
+                  )
+                else ...[
+                  // 2. 100% Real Hardware Telemetry Cards (Zero Cut-off Text)
+                  _sectionTitle('REAL-TIME HARDWARE & DEVICE PULSE', pal),
+                  const SizedBox(height: 8),
+                  _buildTelemetrySection(
+                    telemetry: telemetry,
+                    movementState: movementState,
+                    pLoc: pLoc,
+                    pal: pal,
+                  ),
 
-                const SizedBox(height: 16),
+                  const SizedBox(height: 16),
 
-                // 3. Detailed Movement & Distance Analytics (100% Real GPS Metrics)
-                _sectionTitle('MOVEMENT & ACTIVITY ANALYTICS', pal),
-                const SizedBox(height: 8),
-                _buildMovementAnalyticsSection(
-                  world: world,
-                  stage: stage,
-                  weather: weather,
-                  partnerName: partnerName,
-                  stayPointCount: stayPoints.length,
-                  pal: pal,
-                ),
+                  // 3. Detailed Movement & Distance Analytics (100% Real GPS Metrics)
+                  _sectionTitle('MOVEMENT & ACTIVITY ANALYTICS', pal),
+                  const SizedBox(height: 8),
+                  _buildMovementAnalyticsSection(
+                    world: world,
+                    stage: stage,
+                    weather: weather,
+                    partnerName: partnerName,
+                    stayPointCount: stayPoints.length,
+                    pal: pal,
+                  ),
 
-                const SizedBox(height: 16),
+                  const SizedBox(height: 16),
 
-                // 4. Interactive Full-Detail Route Breadcrumb Map (Google Dark / Satellite — Zero Watermark)
-                _sectionTitle('LIVE ROUTE & ZONE RADAR MAP', pal),
-                const SizedBox(height: 8),
-                _buildBreadcrumbTrailMap(
-                  pLoc: pLoc,
-                  journeyPoints: (_snappedTrail != null && _snappedTrail!.length >= 2)
-                      ? _snappedTrail!
-                      : journeyPoints,
-                  pinnedPlaces: world.pinnedPlaces,
-                  partnerName: partnerName,
-                  isDark: useDarkMapTint,
-                  pal: pal,
-                ),
+                  // 4. Interactive Full-Detail Route Breadcrumb Map (Google Dark / Satellite — Zero Watermark)
+                  _sectionTitle('LIVE ROUTE & ZONE RADAR MAP', pal),
+                  const SizedBox(height: 8),
+                  _buildBreadcrumbTrailMap(
+                    pLoc: pLoc,
+                    journeyPoints: (_snappedTrail != null && _snappedTrail!.length >= 2)
+                        ? _snappedTrail!
+                        : journeyPoints,
+                    pinnedPlaces: world.pinnedPlaces,
+                    partnerName: partnerName,
+                    isDark: useDarkMapTint,
+                    pal: pal,
+                  ),
 
-                const SizedBox(height: 16),
+                  const SizedBox(height: 16),
 
-                // 5. Geofence Arrival/Departure Radar + Stay Points Log
-                _sectionTitle('ARRIVAL, DEPARTURE & STOPS LOG', pal),
-                const SizedBox(height: 8),
-                _buildTimelineLog(
-                  geoEvents: geoEvents,
-                  stayPoints: stayPoints,
-                  pal: pal,
-                ),
+                  // 5. Geofence Arrival/Departure Radar + Stay Points Log
+                  _sectionTitle('ARRIVAL, DEPARTURE & STOPS LOG', pal),
+                  const SizedBox(height: 8),
+                  _buildTimelineLog(
+                    geoEvents: geoEvents,
+                    stayPoints: stayPoints,
+                    pal: pal,
+                  ),
 
-                const SizedBox(height: 16),
+                  const SizedBox(height: 16),
 
-                // 6. Burn-After-Reading Secret Whispers
-                _sectionTitle('BURN-AFTER-READING WHISPERS', pal),
-                const SizedBox(height: 8),
-                _buildWhispersSection(
-                  stage: stage,
-                  userId: user?.id ?? '',
-                  spaceId: spaceId,
-                  pal: pal,
-                ),
+                  // 6. Burn-After-Reading Secret Whispers
+                  _sectionTitle('BURN-AFTER-READING WHISPERS', pal),
+                  const SizedBox(height: 8),
+                  _buildWhispersSection(
+                    stage: stage,
+                    userId: user?.id ?? '',
+                    spaceId: spaceId,
+                    pal: pal,
+                  ),
+                ],
               ],
             ),
           ),

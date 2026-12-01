@@ -343,16 +343,15 @@ class AuthProvider extends ChangeNotifier {
       final fbUser = FirebaseService.currentUser;
       final effectiveEmail = supaUser?.email ?? fbUser?.email ?? profile?.email ?? '';
 
-      // If profile not found by UID, search by email to recover past profile
+      // If profile not found by UID, search by email to recover past canonical profile & pairing
+      String canonicalUid = uid;
       if (profile == null && effectiveEmail.isNotEmpty) {
         try {
           profile = await FirebaseService.getUserProfileByEmail(effectiveEmail);
-          if (profile != null) {
-            // Re-key profile to current session uid
-            profile = profile.copyWith(id: uid);
-            try {
-              await FirebaseService.saveUserProfile(profile);
-            } catch (_) {}
+          if (profile != null && profile.id.isNotEmpty) {
+            canonicalUid = profile.id;
+            _lastSyncedUid = canonicalUid;
+            NotificationService.syncDeviceToken(canonicalUid);
           }
         } catch (e) {
           debugPrint('[AuthProvider] getUserProfileByEmail note: $e');
@@ -458,12 +457,12 @@ class AuthProvider extends ChangeNotifier {
         await LocalCacheService.setCachedUser(profile!.toJson());
         if (spaceData != null) {
           await LocalCacheService.setCachedSpace(spaceData.toJson());
-          _listenToSpace(spaceData.id, uid);
-          _listenToUser(uid);
+          _listenToSpace(spaceData.id, canonicalUid);
+          _listenToUser(canonicalUid);
 
           // Fetch partner if present
           final partnerId = spaceData.members.firstWhere(
-            (m) => m != uid,
+            (m) => m != canonicalUid,
             orElse: () => '',
           );
           _listenToPartner(partnerId);

@@ -50,7 +50,7 @@ class LetterItem {
       partnerNickname: partnerNickname,
       myLegacyUids: myLegacyUids,
       partnerLegacyUids: partnerLegacyUids,
-      explicitIsMine: json['is_mine'] == true,
+      explicitIsMine: false,
     );
     final authorStr = identity.rawAuthor;
     final isMine = identity.isMine;
