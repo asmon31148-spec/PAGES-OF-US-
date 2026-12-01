@@ -261,34 +261,56 @@ class _ListenTogetherScreenState extends State<ListenTogetherScreen> {
                                 children: [
                                   _buildAvatarCircle(user?.avatarUrl, myInitial, const Color(0xFF86EFAC)),
                                   const SizedBox(width: 14),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                    decoration: BoxDecoration(
-                                      color: Colors.white.withOpacity(0.08),
-                                      borderRadius: BorderRadius.circular(16),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Container(
-                                          width: 7,
-                                          height: 7,
-                                          decoration: BoxDecoration(
-                                            shape: BoxShape.circle,
-                                            color: isPlaying ? GlassTokens.accent : const Color(0xFF86EFAC),
+                                  GestureDetector(
+                                    onTap: () {
+                                      HapticFeedback.lightImpact();
+                                      final space = context.read<AuthProvider>().space;
+                                      if (space != null) {
+                                        audioProvider.startListenTogether(
+                                          space.id,
+                                          userId: user?.id,
+                                          nickname: user?.nickname,
+                                        );
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          SnackBar(
+                                            content: Text('Syncing room with $partnerName ✦'),
+                                            duration: const Duration(seconds: 2),
+                                            behavior: SnackBarBehavior.floating,
                                           ),
-                                        ),
-                                        const SizedBox(width: 6),
-                                        Text(
-                                          isPlaying ? 'STREAMING' : 'SYNCED',
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.bold,
-                                            letterSpacing: 1.2,
+                                        );
+                                      }
+                                    },
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white.withOpacity(0.08),
+                                        borderRadius: BorderRadius.circular(16),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Container(
+                                            width: 7,
+                                            height: 7,
+                                            decoration: BoxDecoration(
+                                              shape: BoxShape.circle,
+                                              color: isPlaying ? GlassTokens.accent : const Color(0xFF86EFAC),
+                                            ),
                                           ),
-                                        ),
-                                      ],
+                                          const SizedBox(width: 6),
+                                          Text(
+                                            isPlaying ? 'STREAMING' : 'SYNCED',
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.bold,
+                                              letterSpacing: 1.2,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 4),
+                                          const Icon(Icons.sync_rounded, size: 11, color: Colors.white70),
+                                        ],
+                                      ),
                                     ),
                                   ),
                                   const SizedBox(width: 14),

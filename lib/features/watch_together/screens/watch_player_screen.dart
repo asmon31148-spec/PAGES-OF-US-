@@ -2322,6 +2322,11 @@ class _WatchPlayerScreenState extends State<WatchPlayerScreen> with WidgetsBindi
                 aspectRatioLabel: _aspectRatioLabel,
                 qualityLabel: widget.videoType == 'local' ? null : _qualityLabel,
                 onSelectQuality: widget.videoType == 'local' ? null : _openQualityPicker,
+                onResync: () {
+                  HapticFeedback.lightImpact();
+                  _catchUpInitialPlayback(myUid);
+                  _showQuickToast('Resyncing with partner ✦');
+                },
                 onSpeedUpStart: _startSpeedUp,
                 onSpeedUpEnd: _stopSpeedUp,
                 onStartCall: () {

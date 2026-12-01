@@ -91,7 +91,7 @@ class _DailyCareScreenState extends State<DailyCareScreen> with SingleTickerProv
                 _buildTopBar(context, isDark, spaceId, user?.id, userName, partner?.id, partnerName),
 
                 // 2. Today's Care Summary Card
-                _buildSummaryBanner(isDark, completedCount, totalCount, hasPartner, partnerName),
+                _buildSummaryBanner(isDark, completedCount, totalCount, hasPartner, partnerName, forMeItems),
 
                 // 3. Segmented Tab Selector
                 _buildTabBar(isDark, partnerName, hasPartner),
@@ -262,9 +262,14 @@ class _DailyCareScreenState extends State<DailyCareScreen> with SingleTickerProv
     int total,
     bool hasPartner,
     String partnerName,
+    List<DailyCareItem> forMeItems,
   ) {
     final progress = total > 0 ? (completed / total).clamp(0.0, 1.0) : 0.0;
     final percent = (progress * 100).round();
+    final pendingForMe = forMeItems.where((i) => !i.isCompletedForDate(_todayKey)).toList();
+    final nextReminderText = pendingForMe.isEmpty
+        ? (forMeItems.isEmpty ? null : 'All your care checkups done today ✓')
+        : 'Next up: ${pendingForMe.first.icon} ${pendingForMe.first.title} • ${pendingForMe.first.scheduledTime}';
 
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 12, 16, 8),
@@ -348,6 +353,27 @@ class _DailyCareScreenState extends State<DailyCareScreen> with SingleTickerProv
               valueColor: const AlwaysStoppedAnimation<Color>(AppColors.sage),
             ),
           ),
+          if (nextReminderText != null) ...[
+            const SizedBox(height: 10),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: isDark ? Colors.white.withOpacity(0.06) : Colors.white.withOpacity(0.72),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                nextReminderText,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11.2,
+                  fontWeight: FontWeight.w600,
+                  color: isDark ? Colors.white.withOpacity(0.88) : AppColors.lightInk,
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );

@@ -36,6 +36,7 @@ class WatchControlsOverlay extends StatefulWidget {
   final VoidCallback? onToggleWebTouchThrough;
   final String? qualityLabel;
   final VoidCallback? onSelectQuality;
+  final VoidCallback? onResync;
 
   const WatchControlsOverlay({
     super.key,
@@ -65,6 +66,7 @@ class WatchControlsOverlay extends StatefulWidget {
     this.onToggleWebTouchThrough,
     this.qualityLabel,
     this.onSelectQuality,
+    this.onResync,
   });
 
   @override
@@ -657,34 +659,41 @@ class WatchControlsOverlayState extends State<WatchControlsOverlay> {
         break;
     }
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: Colors.black.withOpacity(0.6),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withOpacity(0.15)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 7,
-            height: 7,
-            decoration: BoxDecoration(
-              color: dotColor,
-              shape: BoxShape.circle,
+    return GestureDetector(
+      onTap: widget.onResync,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          color: Colors.black.withOpacity(0.6),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.white.withOpacity(0.15)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 7,
+              height: 7,
+              decoration: BoxDecoration(
+                color: dotColor,
+                shape: BoxShape.circle,
+              ),
             ),
-          ),
-          const SizedBox(width: 5),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.w600,
-              color: dotColor,
+            const SizedBox(width: 5),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+                color: dotColor,
+              ),
             ),
-          ),
-        ],
+            if (widget.onResync != null) ...[
+              const SizedBox(width: 4),
+              Icon(Icons.sync_rounded, size: 11, color: dotColor),
+            ],
+          ],
+        ),
       ),
     );
   }
