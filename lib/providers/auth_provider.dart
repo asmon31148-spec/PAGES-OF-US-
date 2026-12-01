@@ -8,6 +8,7 @@ import '../data/services/firebase_service.dart';
 import '../data/services/supabase_service.dart';
 import '../core/services/local_cache_service.dart';
 import '../core/services/notification_service.dart';
+import '../core/services/device_status_service.dart';
 
 class PairingResult {
   final bool isSuccess;
@@ -816,6 +817,9 @@ class AuthProvider extends ChangeNotifier {
     _user = null;
     _space = null;
     _partner = null;
+    try {
+      await DeviceStatusService.stopLocationService();
+    } catch (_) {}
     await runSignOutHooks();
     await LocalCacheService.clearAll();
     notifyListeners();
