@@ -21,6 +21,7 @@ import android.location.Geocoder
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
+import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -67,6 +68,7 @@ class SanctuaryLocationService : Service(), LocationListener, SensorEventListene
         private const val KEY_LAST_LNG = "last_recorded_lng"
         private const val KEY_LAST_ACCURACY = "last_recorded_accuracy"
         private const val KEY_LAST_SPEED = "last_recorded_speed"
+        private const val KEY_LAST_ALTITUDE = "last_recorded_altitude"
         private const val KEY_LAST_TIMESTAMP_MS = "last_recorded_timestamp_ms"
         private const val KEY_ANCHOR_LAT = "stationary_anchor_lat"
         private const val KEY_ANCHOR_LNG = "stationary_anchor_lng"
@@ -126,6 +128,9 @@ class SanctuaryLocationService : Service(), LocationListener, SensorEventListene
     private var lastGeocodedGridKey = ""
     private var cachedPlaceName = ""
     private var cachedCity = ""
+    private var lastLightLux = -1f
+    private var lastProximityNear = false
+    private var lastAmbientSavedMs = 0L
 
     private val periodicSyncRunnable = object : Runnable {
         override fun run() {
@@ -189,8 +194,16 @@ class SanctuaryLocationService : Service(), LocationListener, SensorEventListene
             val sm = (sensorManager ?: getSystemService(Context.SENSOR_SERVICE) as? SensorManager).also {
                 sensorManager = it
             } ?: return
-            val stepSensor = sm.getDefaultSensor(Sensor.TYPE_STEP_COUNTER) ?: return
-            stepListenerRegistered = sm.registerListener(this, stepSensor, SensorManager.SENSOR_DELAY_NORMAL)
+            val stepSensor = sm.getDefaultSensor(Sensor.TYPE_STEP_COUNTER)
+            if (stepSensor != null) {
+                stepListenerRegistered = sm.registerListener(this, stepSensor, SensorManager.SENSOR_DELAY_NORMAL)
+            }
+            sm.getDefaultSensor(Sensor.TYPE_LIGHT)?.let {
+                sm.registerListener(this, it, SensorManager.SENSOR_DELAY_NORMAL)
+            }
+            sm.getDefaultSensor(Sensor.TYPE_PROXIMITY)?.let {
+                sm.registerListener(this, it, SensorManager.SENSOR_DELAY_NORMAL)
+            }
         } catch (_: Exception) {}
     }
 
@@ -203,12 +216,40 @@ class SanctuaryLocationService : Service(), LocationListener, SensorEventListene
     }
 
     override fun onSensorChanged(event: SensorEvent?) {
-        if (event?.sensor?.type == Sensor.TYPE_STEP_COUNTER && event.values.isNotEmpty()) {
-            val raw = event.values[0].toInt()
-            if (raw >= 0) {
-                SanctuaryTelemetryStore.recordStepRawValue(this, raw)
+        val type = event?.sensor?.type ?: return
+        if (event.values.isEmpty()) return
+        when (type) {
+            Sensor.TYPE_STEP_COUNTER -> {
+                val raw = event.values[0].toInt()
+                if (raw >= 0) {
+                    SanctuaryTelemetryStore.recordStepRawValue(this, raw)
+                    SanctuaryTelemetryStore.recordPhysicalActivity(this)
+                }
+            }
+            Sensor.TYPE_LIGHT -> {
+                lastLightLux = event.values[0]
+                updateAmbientIfThrottled()
+            }
+            Sensor.TYPE_PROXIMITY -> {
+                val maxRange = event.sensor.maximumRange
+                lastProximityNear = event.values[0] < kotlin.math.min(maxRange, 3.0f)
+                updateAmbientIfThrottled()
             }
         }
+    }
+
+    private fun updateAmbientIfThrottled() {
+        val nowMs = System.currentTimeMillis()
+        if (nowMs - lastAmbientSavedMs < 15_000L) return
+        lastAmbientSavedMs = nowMs
+        val label = when {
+            lastProximityNear -> "in_pocket"
+            lastLightLux in 0f..9.9f -> "dark_room"
+            lastLightLux in 10f..299.9f -> "indoors"
+            lastLightLux >= 300f -> "outdoors"
+            else -> "unknown"
+        }
+        SanctuaryTelemetryStore.recordAmbientContext(this, label, nowMs)
     }
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
@@ -220,6 +261,10 @@ class SanctuaryLocationService : Service(), LocationListener, SensorEventListene
             addAction(Intent.ACTION_SCREEN_ON)
             addAction(Intent.ACTION_SCREEN_OFF)
             addAction(Intent.ACTION_BATTERY_CHANGED)
+            addAction(Intent.ACTION_POWER_CONNECTED)
+            addAction(Intent.ACTION_POWER_DISCONNECTED)
+            addAction(AudioManager.RINGER_MODE_CHANGED_ACTION)
+            addAction(Intent.ACTION_HEADSET_PLUG)
         }
         stateReceiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
@@ -228,6 +273,7 @@ class SanctuaryLocationService : Service(), LocationListener, SensorEventListene
                 when (action) {
                     Intent.ACTION_USER_PRESENT -> {
                         SanctuaryTelemetryStore.recordUserPresentUnlock(ctx, incrementCount = true)
+                        SanctuaryTelemetryStore.recordPhysicalActivity(ctx)
                         scope.launch {
                             SanctuaryTelemetryStore.uploadSnapshotAndPendingSummaries(ctx)
                         }
@@ -236,6 +282,7 @@ class SanctuaryLocationService : Service(), LocationListener, SensorEventListene
                         if (SanctuaryTelemetryStore.isCurrentlyUnlocked(ctx)) {
                             SanctuaryTelemetryStore.recordUserPresentUnlock(ctx, incrementCount = false)
                         }
+                        SanctuaryTelemetryStore.recordPhysicalActivity(ctx)
                         scope.launch {
                             SanctuaryTelemetryStore.uploadSnapshotAndPendingSummaries(ctx)
                         }
@@ -248,6 +295,14 @@ class SanctuaryLocationService : Service(), LocationListener, SensorEventListene
                     }
                     Intent.ACTION_BATTERY_CHANGED -> {
                         SanctuaryTelemetryStore.readAndRecordBattery(ctx, intent)
+                    }
+                    Intent.ACTION_POWER_CONNECTED,
+                    Intent.ACTION_POWER_DISCONNECTED,
+                    AudioManager.RINGER_MODE_CHANGED_ACTION,
+                    Intent.ACTION_HEADSET_PLUG -> {
+                        scope.launch {
+                            SanctuaryTelemetryStore.uploadSnapshotAndPendingSummaries(ctx)
+                        }
                     }
                 }
             }
@@ -501,6 +556,7 @@ class SanctuaryLocationService : Service(), LocationListener, SensorEventListene
             trailArray
         }
 
+        val altM = if (location.hasAltitude()) location.altitude.toFloat() else -9999f
         // Persist to local SharedPreferences
         prefs.edit()
             .putString(KEY_TODAY_DATE, todayKey)
@@ -509,6 +565,7 @@ class SanctuaryLocationService : Service(), LocationListener, SensorEventListene
             .putFloat(KEY_LAST_LNG, lng.toFloat())
             .putFloat(KEY_LAST_ACCURACY, accuracy.toFloat())
             .putFloat(KEY_LAST_SPEED, speed.toFloat())
+            .putFloat(KEY_LAST_ALTITUDE, altM)
             .putLong(KEY_LAST_TIMESTAMP_MS, nowMs)
             .putFloat(KEY_ANCHOR_LAT, anchorLat.toFloat())
             .putFloat(KEY_ANCHOR_LNG, anchorLng.toFloat())
@@ -595,6 +652,7 @@ class SanctuaryLocationService : Service(), LocationListener, SensorEventListene
                 }
 
                 val stepsToday = SanctuaryTelemetryStore.getEffectiveStepsToday(this@SanctuaryLocationService)
+                val altM = prefs.getFloat(KEY_LAST_ALTITUDE, -9999f).toDouble()
 
                 // 2. Update location_${spaceId}
                 val userLocationJson = JSONObject().apply {
@@ -604,6 +662,7 @@ class SanctuaryLocationService : Service(), LocationListener, SensorEventListene
                     put("lng", lng)
                     put("accuracy", accuracy)
                     put("speedMps", speed)
+                    if (altM > -9000.0) put("altitudeM", altM)
                     put("isSharingEnabled", true)
                     put("journeyKmToday", distanceKm)
                     if (cachedPlaceName.isNotEmpty()) put("placeName", cachedPlaceName)

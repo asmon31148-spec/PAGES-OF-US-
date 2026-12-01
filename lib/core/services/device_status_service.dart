@@ -59,6 +59,24 @@ class DeviceTelemetry {
   final int? timeZoneOffsetMinutes;
   final bool? isIgnoringBatteryOptimizations;
   final String? healthConnectStatus;
+  final String chargingSource; // 'ac', 'usb', 'wireless', 'none'
+  final double? batteryTempC;
+  final bool isPowerSaveMode;
+  final String? wifiSsid;
+  final int? networkSignalBars;
+  final String ringerMode; // 'normal', 'vibrate', 'silent', 'unknown'
+  final bool isDndOn;
+  final String audioOutput; // 'bluetooth', 'wired', 'speaker'
+  final String callState; // 'in_call', 'ringing', 'idle'
+  final DateTime? soundUpdatedAt;
+  final String ambientContext; // 'in_pocket', 'dark_room', 'indoors', 'outdoors', 'unknown'
+  final DateTime? ambientUpdatedAt;
+  final DateTime? lastActivityAt;
+  final String? extNowPlayingTitle;
+  final String? extNowPlayingArtist;
+  final String? extNowPlayingApp;
+  final String? foregroundApp;
+  final List<Map<String, dynamic>> topAppsToday;
   final String updatedAt;
 
   const DeviceTelemetry({
@@ -90,6 +108,24 @@ class DeviceTelemetry {
     this.timeZoneOffsetMinutes,
     this.isIgnoringBatteryOptimizations,
     this.healthConnectStatus,
+    this.chargingSource = 'none',
+    this.batteryTempC,
+    this.isPowerSaveMode = false,
+    this.wifiSsid,
+    this.networkSignalBars,
+    this.ringerMode = 'unknown',
+    this.isDndOn = false,
+    this.audioOutput = 'speaker',
+    this.callState = 'idle',
+    this.soundUpdatedAt,
+    this.ambientContext = 'unknown',
+    this.ambientUpdatedAt,
+    this.lastActivityAt,
+    this.extNowPlayingTitle,
+    this.extNowPlayingArtist,
+    this.extNowPlayingApp,
+    this.foregroundApp,
+    this.topAppsToday = const [],
     required this.updatedAt,
   });
 
@@ -157,8 +193,56 @@ class DeviceTelemetry {
       timeZoneOffsetMinutes: (json['timeZoneOffsetMinutes'] as num?)?.toInt(),
       isIgnoringBatteryOptimizations: json['isIgnoringBatteryOptimizations'] as bool?,
       healthConnectStatus: json['healthConnectStatus']?.toString(),
+      chargingSource: json['chargingSource']?.toString() ?? 'none',
+      batteryTempC: (json['batteryTempC'] as num?) != null && (json['batteryTempC'] as num).toDouble() > 0
+          ? (json['batteryTempC'] as num).toDouble()
+          : null,
+      isPowerSaveMode: json['isPowerSaveMode'] == true,
+      wifiSsid: (json['wifiSsid']?.toString().trim().isNotEmpty == true)
+          ? json['wifiSsid'].toString().trim()
+          : null,
+      networkSignalBars: (json['networkSignalBars'] as num?) != null && (json['networkSignalBars'] as num).toInt() >= 0
+          ? (json['networkSignalBars'] as num).toInt()
+          : null,
+      ringerMode: json['ringerMode']?.toString() ?? 'unknown',
+      isDndOn: json['isDndOn'] == true,
+      audioOutput: json['audioOutput']?.toString() ?? 'speaker',
+      callState: json['callState']?.toString() ?? 'idle',
+      soundUpdatedAt: _parseTimestamp(json['soundUpdatedAtMs'], json['soundUpdatedAt']),
+      ambientContext: json['ambientContext']?.toString() ?? 'unknown',
+      ambientUpdatedAt: _parseTimestamp(json['ambientUpdatedAtMs'], json['ambientUpdatedAt']),
+      lastActivityAt: _parseTimestamp(json['lastActivityAtMs'], json['lastActivityAt']),
+      extNowPlayingTitle: (json['extNowPlayingTitle']?.toString().trim().isNotEmpty == true)
+          ? json['extNowPlayingTitle'].toString().trim()
+          : null,
+      extNowPlayingArtist: (json['extNowPlayingArtist']?.toString().trim().isNotEmpty == true)
+          ? json['extNowPlayingArtist'].toString().trim()
+          : null,
+      extNowPlayingApp: (json['extNowPlayingApp']?.toString().trim().isNotEmpty == true)
+          ? json['extNowPlayingApp'].toString().trim()
+          : null,
+      foregroundApp: (json['foregroundApp']?.toString().trim().isNotEmpty == true)
+          ? json['foregroundApp'].toString().trim()
+          : null,
+      topAppsToday: _parseTopApps(json['topAppsToday'] ?? json['topAppsTodayJson']),
       updatedAt: json['updatedAt']?.toString() ?? '',
     );
+  }
+
+  static List<Map<String, dynamic>> _parseTopApps(dynamic raw) {
+    List<dynamic> list = const [];
+    if (raw is List) {
+      list = raw;
+    } else if (raw is String && raw.isNotEmpty) {
+      try {
+        final d = jsonDecode(raw);
+        if (d is List) list = d;
+      } catch (_) {}
+    }
+    return list
+        .whereType<Map>()
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList();
   }
 
   Map<String, dynamic> toJson() => {
@@ -195,6 +279,24 @@ class DeviceTelemetry {
         if (isIgnoringBatteryOptimizations != null)
           'isIgnoringBatteryOptimizations': isIgnoringBatteryOptimizations,
         if (healthConnectStatus != null) 'healthConnectStatus': healthConnectStatus,
+        'chargingSource': chargingSource,
+        if (batteryTempC != null) 'batteryTempC': batteryTempC,
+        'isPowerSaveMode': isPowerSaveMode,
+        if (wifiSsid != null) 'wifiSsid': wifiSsid,
+        if (networkSignalBars != null) 'networkSignalBars': networkSignalBars,
+        'ringerMode': ringerMode,
+        'isDndOn': isDndOn,
+        'audioOutput': audioOutput,
+        'callState': callState,
+        if (soundUpdatedAt != null) 'soundUpdatedAtMs': soundUpdatedAt!.millisecondsSinceEpoch,
+        'ambientContext': ambientContext,
+        if (ambientUpdatedAt != null) 'ambientUpdatedAtMs': ambientUpdatedAt!.millisecondsSinceEpoch,
+        if (lastActivityAt != null) 'lastActivityAtMs': lastActivityAt!.millisecondsSinceEpoch,
+        if (extNowPlayingTitle != null) 'extNowPlayingTitle': extNowPlayingTitle,
+        if (extNowPlayingArtist != null) 'extNowPlayingArtist': extNowPlayingArtist,
+        if (extNowPlayingApp != null) 'extNowPlayingApp': extNowPlayingApp,
+        if (foregroundApp != null) 'foregroundApp': foregroundApp,
+        if (topAppsToday.isNotEmpty) 'topAppsToday': topAppsToday,
         'updatedAt': updatedAt,
       };
 
@@ -232,6 +334,24 @@ class DeviceTelemetry {
       timeZoneOffsetMinutes: timeZoneOffsetMinutes,
       isIgnoringBatteryOptimizations: isIgnoringBatteryOptimizations,
       healthConnectStatus: healthConnectStatus,
+      chargingSource: chargingSource,
+      batteryTempC: batteryTempC,
+      isPowerSaveMode: isPowerSaveMode,
+      wifiSsid: wifiSsid,
+      networkSignalBars: networkSignalBars,
+      ringerMode: ringerMode,
+      isDndOn: isDndOn,
+      audioOutput: audioOutput,
+      callState: callState,
+      soundUpdatedAt: soundUpdatedAt,
+      ambientContext: ambientContext,
+      ambientUpdatedAt: ambientUpdatedAt,
+      lastActivityAt: lastActivityAt,
+      extNowPlayingTitle: extNowPlayingTitle,
+      extNowPlayingArtist: extNowPlayingArtist,
+      extNowPlayingApp: extNowPlayingApp,
+      foregroundApp: foregroundApp,
+      topAppsToday: topAppsToday,
       updatedAt: updatedAt,
     );
   }
@@ -447,6 +567,38 @@ class DeviceStatusService {
     try {
       final ok = await _channel.invokeMethod<bool>('collectLiveTelemetryNow');
       return ok == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<bool> hasUsageStatsPermission() async {
+    try {
+      return (await _channel.invokeMethod<bool>('hasUsageStatsPermission')) == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<bool> openUsageStatsSettings() async {
+    try {
+      return (await _channel.invokeMethod<bool>('openUsageStatsSettings')) == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<bool> hasMediaListenerPermission() async {
+    try {
+      return (await _channel.invokeMethod<bool>('hasMediaListenerPermission')) == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<bool> openMediaListenerSettings() async {
+    try {
+      return (await _channel.invokeMethod<bool>('openMediaListenerSettings')) == true;
     } catch (_) {
       return false;
     }

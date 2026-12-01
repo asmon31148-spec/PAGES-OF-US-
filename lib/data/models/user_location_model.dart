@@ -17,6 +17,7 @@ class UserLocationData {
   final String? departurePlace;
   final int? timeZoneOffsetMinutes;
   final double? speedMps;
+  final double? altitudeM;
   final List<Map<String, dynamic>>? stayPoints;
 
   UserLocationData({
@@ -38,6 +39,7 @@ class UserLocationData {
     this.departurePlace,
     this.timeZoneOffsetMinutes,
     this.speedMps,
+    this.altitudeM,
     this.stayPoints,
   });
 
@@ -61,6 +63,7 @@ class UserLocationData {
       departurePlace: json['departurePlace']?.toString(),
       timeZoneOffsetMinutes: (json['timeZoneOffsetMinutes'] as num?)?.toInt(),
       speedMps: (json['speedMps'] as num?)?.toDouble(),
+      altitudeM: (json['altitudeM'] as num?)?.toDouble(),
       stayPoints: (json['stayPoints'] as List?)
           ?.map((e) => Map<String, dynamic>.from(e as Map))
           .toList(),
@@ -87,6 +90,7 @@ class UserLocationData {
       if (departurePlace != null) 'departurePlace': departurePlace,
       if (timeZoneOffsetMinutes != null) 'timeZoneOffsetMinutes': timeZoneOffsetMinutes,
       if (speedMps != null) 'speedMps': speedMps,
+      if (altitudeM != null) 'altitudeM': altitudeM,
       if (stayPoints != null) 'stayPoints': stayPoints,
     };
   }

@@ -1,14 +1,23 @@
 package com.pagesofus.app
 
+import android.app.AppOpsManager
 import android.app.KeyguardManager
+import android.app.NotificationManager
+import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import android.net.wifi.WifiManager
 import android.os.BatteryManager
 import android.os.Build
 import android.os.PowerManager
+import android.os.Process
+import androidx.core.content.ContextCompat
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.OutputStreamWriter
@@ -60,8 +69,27 @@ object SanctuaryTelemetryStore {
     private const val KEY_BATTERY_LEVEL = "battery_level_cached"
     private const val KEY_BATTERY_CHARGING = "battery_charging_cached"
     private const val KEY_BATTERY_UPDATED_AT = "battery_updated_at_ms"
+    private const val KEY_CHARGING_SOURCE = "battery_charging_source"
+    private const val KEY_BATTERY_TEMP_C = "battery_temp_c"
+    private const val KEY_POWER_SAVE_MODE = "battery_power_save"
     private const val KEY_NETWORK_TYPE = "network_type_cached"
+    private const val KEY_WIFI_SSID = "network_wifi_ssid"
+    private const val KEY_SIGNAL_BARS = "network_signal_bars"
     private const val KEY_NETWORK_UPDATED_AT = "network_updated_at_ms"
+
+    // Sound, Call, Ambient, Stillness & External Media
+    private const val KEY_RINGER_MODE = "sound_ringer_mode"
+    private const val KEY_DND_ON = "sound_dnd_on"
+    private const val KEY_AUDIO_OUTPUT = "sound_audio_output"
+    private const val KEY_CALL_STATE = "sound_call_state"
+    private const val KEY_SOUND_UPDATED_AT = "sound_updated_at_ms"
+    private const val KEY_AMBIENT_CONTEXT = "ambient_context"
+    private const val KEY_AMBIENT_UPDATED_AT = "ambient_updated_at_ms"
+    private const val KEY_LAST_ACTIVITY_AT = "last_physical_activity_ms"
+    private const val KEY_EXT_MEDIA_TITLE = "ext_media_title"
+    private const val KEY_EXT_MEDIA_ARTIST = "ext_media_artist"
+    private const val KEY_EXT_MEDIA_APP = "ext_media_app"
+    private const val KEY_EXT_MEDIA_UPDATED_AT = "ext_media_updated_at_ms"
 
     // Daily rollover archives
     private const val KEY_COMPLETED_SUMMARY_JSON = "completed_daily_summary_json"
@@ -420,11 +448,28 @@ object SanctuaryTelemetryStore {
             levelPercent = bm?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: -1
         }
 
+        val plugged = statusIntent?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0
+        val chargingSource = when {
+            !isCharging -> "none"
+            plugged == BatteryManager.BATTERY_PLUGGED_AC -> "ac"
+            plugged == BatteryManager.BATTERY_PLUGGED_USB -> "usb"
+            plugged == BatteryManager.BATTERY_PLUGGED_WIRELESS -> "wireless"
+            else -> "ac"
+        }
+        val rawTemp = statusIntent?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, -1) ?: -1
+        val tempC = if (rawTemp > 0) rawTemp / 10.0f else -1f
+        val isPowerSave = try {
+            (context.applicationContext.getSystemService(Context.POWER_SERVICE) as? PowerManager)?.isPowerSaveMode == true
+        } catch (_: Exception) { false }
+
         if (levelPercent in 0..100) {
             synchronized(lock) {
                 prefs(context).edit()
                     .putInt(KEY_BATTERY_LEVEL, levelPercent)
                     .putBoolean(KEY_BATTERY_CHARGING, isCharging)
+                    .putString(KEY_CHARGING_SOURCE, chargingSource)
+                    .putFloat(KEY_BATTERY_TEMP_C, tempC)
+                    .putBoolean(KEY_POWER_SAVE_MODE, isPowerSave)
                     .putLong(KEY_BATTERY_UPDATED_AT, nowMs)
                     .apply()
             }
@@ -451,13 +496,193 @@ object SanctuaryTelemetryStore {
             "unknown"
         }
 
+        var wifiSsid = ""
+        var signalBars = -1
+        if (type == "wifi") {
+            try {
+                val hasFine = ContextCompat.checkSelfPermission(context, android.Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                if (hasFine) {
+                    val wm = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
+                    @Suppress("DEPRECATION")
+                    val info = wm?.connectionInfo
+                    if (info != null) {
+                        val rawSsid = (info.ssid ?: "").trim().trim('"')
+                        if (rawSsid.isNotEmpty() && !rawSsid.equals("<unknown ssid>", ignoreCase = true)) {
+                            wifiSsid = rawSsid
+                        }
+                        val rssi = info.rssi
+                        if (rssi in -120..-1) {
+                            @Suppress("DEPRECATION")
+                            signalBars = WifiManager.calculateSignalLevel(rssi, 5)
+                        }
+                    }
+                }
+            } catch (_: Exception) {}
+        }
+
         synchronized(lock) {
             prefs(context).edit()
                 .putString(KEY_NETWORK_TYPE, type)
+                .putString(KEY_WIFI_SSID, wifiSsid)
+                .putInt(KEY_SIGNAL_BARS, signalBars)
                 .putLong(KEY_NETWORK_UPDATED_AT, nowMs)
                 .apply()
         }
         return type
+    }
+
+    fun readAndRecordSoundAndCall(context: Context, nowMs: Long = System.currentTimeMillis()) {
+        try {
+            val am = context.applicationContext.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+            val nm = context.applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+
+            val ringerMode = when (am?.ringerMode) {
+                AudioManager.RINGER_MODE_SILENT -> "silent"
+                AudioManager.RINGER_MODE_VIBRATE -> "vibrate"
+                AudioManager.RINGER_MODE_NORMAL -> "normal"
+                else -> "unknown"
+            }
+
+            val isDndOn = try {
+                val f = nm?.currentInterruptionFilter ?: NotificationManager.INTERRUPTION_FILTER_ALL
+                f != NotificationManager.INTERRUPTION_FILTER_ALL && f != NotificationManager.INTERRUPTION_FILTER_UNKNOWN
+            } catch (_: Exception) { false }
+
+            val callState = when (am?.mode) {
+                AudioManager.MODE_IN_CALL, AudioManager.MODE_IN_COMMUNICATION -> "in_call"
+                AudioManager.MODE_RINGTONE -> "ringing"
+                else -> "idle"
+            }
+
+            var audioOut = "speaker"
+            try {
+                val devices = am?.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+                if (devices != null) {
+                    val hasBt = devices.any {
+                        it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
+                            it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
+                            (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && it.type == AudioDeviceInfo.TYPE_BLE_HEADSET)
+                    }
+                    val hasWired = devices.any {
+                        it.type == AudioDeviceInfo.TYPE_WIRED_HEADSET ||
+                            it.type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES ||
+                            it.type == AudioDeviceInfo.TYPE_USB_HEADSET
+                    }
+                    audioOut = when {
+                        hasBt -> "bluetooth"
+                        hasWired -> "wired"
+                        else -> "speaker"
+                    }
+                }
+            } catch (_: Exception) {}
+
+            synchronized(lock) {
+                prefs(context).edit()
+                    .putString(KEY_RINGER_MODE, ringerMode)
+                    .putBoolean(KEY_DND_ON, isDndOn)
+                    .putString(KEY_CALL_STATE, callState)
+                    .putString(KEY_AUDIO_OUTPUT, audioOut)
+                    .putLong(KEY_SOUND_UPDATED_AT, nowMs)
+                    .apply()
+            }
+        } catch (_: Exception) {}
+    }
+
+    fun recordAmbientContext(context: Context, ctxLabel: String, nowMs: Long = System.currentTimeMillis()) {
+        synchronized(lock) {
+            prefs(context).edit()
+                .putString(KEY_AMBIENT_CONTEXT, ctxLabel)
+                .putLong(KEY_AMBIENT_UPDATED_AT, nowMs)
+                .apply()
+        }
+    }
+
+    fun recordPhysicalActivity(context: Context, nowMs: Long = System.currentTimeMillis()) {
+        synchronized(lock) {
+            prefs(context).edit().putLong(KEY_LAST_ACTIVITY_AT, nowMs).apply()
+        }
+    }
+
+    fun recordExternalMedia(context: Context, title: String, artist: String, appName: String, nowMs: Long = System.currentTimeMillis()) {
+        synchronized(lock) {
+            prefs(context).edit()
+                .putString(KEY_EXT_MEDIA_TITLE, title)
+                .putString(KEY_EXT_MEDIA_ARTIST, artist)
+                .putString(KEY_EXT_MEDIA_APP, appName)
+                .putLong(KEY_EXT_MEDIA_UPDATED_AT, nowMs)
+                .apply()
+        }
+    }
+
+    fun clearExternalMediaIfStale(context: Context, nowMs: Long = System.currentTimeMillis()) {
+        synchronized(lock) {
+            val p = prefs(context)
+            val updated = p.getLong(KEY_EXT_MEDIA_UPDATED_AT, 0L)
+            if (updated > 0L && (nowMs - updated) > 120_000L) {
+                p.edit()
+                    .remove(KEY_EXT_MEDIA_TITLE)
+                    .remove(KEY_EXT_MEDIA_ARTIST)
+                    .remove(KEY_EXT_MEDIA_APP)
+                    .apply()
+            }
+        }
+    }
+
+    fun hasUsageStatsPermission(context: Context): Boolean {
+        return try {
+            val appOps = context.getSystemService(Context.APP_OPS_SERVICE) as? AppOpsManager ?: return false
+            val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                appOps.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), context.packageName)
+            } else {
+                @Suppress("DEPRECATION")
+                appOps.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), context.packageName)
+            }
+            mode == AppOpsManager.MODE_ALLOWED
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    fun readTopUsedAppsToday(context: Context, nowMs: Long = System.currentTimeMillis()): Pair<String, JSONArray> {
+        if (!hasUsageStatsPermission(context)) return Pair("", JSONArray())
+        return try {
+            val usm = context.getSystemService(Context.USAGE_STATS_SERVICE) as? UsageStatsManager ?: return Pair("", JSONArray())
+            val cal = Calendar.getInstance().apply {
+                timeInMillis = nowMs
+                set(Calendar.HOUR_OF_DAY, 0)
+                set(Calendar.MINUTE, 0)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }
+            val startMs = cal.timeInMillis
+            val stats = usm.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, startMs, nowMs) ?: return Pair("", JSONArray())
+            val pm = context.packageManager
+            val recentFg = stats.filter { it.lastTimeUsed > (nowMs - 10 * 60_000L) && it.packageName != context.packageName }
+                .maxByOrNull { it.lastTimeUsed }
+            var fgLabel = ""
+            if (recentFg != null) {
+                fgLabel = try {
+                    pm.getApplicationLabel(pm.getApplicationInfo(recentFg.packageName, 0)).toString()
+                } catch (_: Exception) { "" }
+            }
+
+            val topList = stats.filter { it.totalTimeInForeground >= 60_000L && it.packageName != context.packageName }
+                .sortedByDescending { it.totalTimeInForeground }
+                .take(4)
+            val arr = JSONArray()
+            for (u in topList) {
+                val label = try {
+                    pm.getApplicationLabel(pm.getApplicationInfo(u.packageName, 0)).toString()
+                } catch (_: Exception) { continue }
+                arr.put(JSONObject().apply {
+                    put("app", label)
+                    put("minutes", (u.totalTimeInForeground / 60_000L).toInt())
+                })
+            }
+            Pair(fgLabel, arr)
+        } catch (_: Exception) {
+            Pair("", JSONArray())
+        }
     }
 
     fun configureCloudUpload(
@@ -537,15 +762,43 @@ object SanctuaryTelemetryStore {
                 lastUnlockedMs = nowMs
             }
 
+            val lastActivityMs = kotlin.math.max(
+                p.getLong(KEY_LAST_ACTIVITY_AT, 0L),
+                kotlin.math.max(
+                    kotlin.math.max(lastUnlockedMs, lastLockedMs),
+                    p.getLong(KEY_LAST_STEP_BURST_MS, 0L)
+                )
+            )
+            val (fgApp, topAppsArr) = readTopUsedAppsToday(context, nowMs)
+
             return mapOf(
                 "dateKey" to (p.getString(KEY_ACTIVE_DATE, todayDateKey(nowMs)) ?: todayDateKey(nowMs)),
                 "timeZoneOffsetMinutes" to timezoneOffsetMinutes(nowMs),
                 "level" to batteryLevel,
                 "batteryLevel" to batteryLevel,
                 "isCharging" to isCharging,
+                "chargingSource" to (p.getString(KEY_CHARGING_SOURCE, "none") ?: "none"),
+                "batteryTempC" to p.getFloat(KEY_BATTERY_TEMP_C, -1f).toDouble(),
+                "isPowerSaveMode" to p.getBoolean(KEY_POWER_SAVE_MODE, false),
                 "batteryUpdatedAtMs" to p.getLong(KEY_BATTERY_UPDATED_AT, nowMs),
                 "networkType" to networkType,
+                "wifiSsid" to (p.getString(KEY_WIFI_SSID, "") ?: ""),
+                "networkSignalBars" to p.getInt(KEY_SIGNAL_BARS, -1),
                 "networkUpdatedAtMs" to p.getLong(KEY_NETWORK_UPDATED_AT, nowMs),
+                "ringerMode" to (p.getString(KEY_RINGER_MODE, "unknown") ?: "unknown"),
+                "isDndOn" to p.getBoolean(KEY_DND_ON, false),
+                "audioOutput" to (p.getString(KEY_AUDIO_OUTPUT, "speaker") ?: "speaker"),
+                "callState" to (p.getString(KEY_CALL_STATE, "idle") ?: "idle"),
+                "soundUpdatedAtMs" to p.getLong(KEY_SOUND_UPDATED_AT, nowMs),
+                "ambientContext" to (p.getString(KEY_AMBIENT_CONTEXT, "unknown") ?: "unknown"),
+                "ambientUpdatedAtMs" to p.getLong(KEY_AMBIENT_UPDATED_AT, 0L),
+                "lastActivityAtMs" to lastActivityMs,
+                "extNowPlayingTitle" to (p.getString(KEY_EXT_MEDIA_TITLE, "") ?: ""),
+                "extNowPlayingArtist" to (p.getString(KEY_EXT_MEDIA_ARTIST, "") ?: ""),
+                "extNowPlayingApp" to (p.getString(KEY_EXT_MEDIA_APP, "") ?: ""),
+                "extNowPlayingUpdatedAtMs" to p.getLong(KEY_EXT_MEDIA_UPDATED_AT, 0L),
+                "foregroundApp" to fgApp,
+                "topAppsTodayJson" to topAppsArr.toString(),
                 "lastUnlockedAtMs" to lastUnlockedMs,
                 "firstUnlockedAtMs" to p.getLong(KEY_FIRST_UNLOCKED, 0L),
                 "lastLockedAtMs" to lastLockedMs,
@@ -621,8 +874,10 @@ object SanctuaryTelemetryStore {
 
     fun syncLiveHardwareState(context: Context, nowMs: Long = System.currentTimeMillis()) {
         ensureDayAndArchiveIfNeeded(context, nowMs)
-        readAndRecordBattery(context)
-        readAndRecordNetwork(context)
+        readAndRecordBattery(context, nowMs = nowMs)
+        readAndRecordNetwork(context, nowMs = nowMs)
+        readAndRecordSoundAndCall(context, nowMs = nowMs)
+        SanctuaryMediaListenerService.refreshActiveMedia(context)
 
         val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
         val km = context.getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
@@ -699,11 +954,33 @@ object SanctuaryTelemetryStore {
                 put("level", snap["batteryLevel"])
                 put("batteryLevel", snap["batteryLevel"])
                 put("isCharging", snap["isCharging"])
+                put("chargingSource", snap["chargingSource"])
+                put("batteryTempC", snap["batteryTempC"])
+                put("isPowerSaveMode", snap["isPowerSaveMode"])
                 put("batteryUpdatedAtMs", snap["batteryUpdatedAtMs"])
                 put("batteryUpdatedAt", formatIsoOrNull(snap["batteryUpdatedAtMs"] as? Long, isoFormatter))
                 put("networkType", snap["networkType"])
+                put("wifiSsid", snap["wifiSsid"])
+                put("networkSignalBars", snap["networkSignalBars"])
                 put("networkUpdatedAtMs", snap["networkUpdatedAtMs"])
                 put("networkUpdatedAt", formatIsoOrNull(snap["networkUpdatedAtMs"] as? Long, isoFormatter))
+                put("ringerMode", snap["ringerMode"])
+                put("isDndOn", snap["isDndOn"])
+                put("audioOutput", snap["audioOutput"])
+                put("callState", snap["callState"])
+                put("soundUpdatedAtMs", snap["soundUpdatedAtMs"])
+                put("soundUpdatedAt", formatIsoOrNull(snap["soundUpdatedAtMs"] as? Long, isoFormatter))
+                put("ambientContext", snap["ambientContext"])
+                put("ambientUpdatedAtMs", snap["ambientUpdatedAtMs"])
+                put("ambientUpdatedAt", formatIsoOrNull(snap["ambientUpdatedAtMs"] as? Long, isoFormatter))
+                put("lastActivityAtMs", snap["lastActivityAtMs"])
+                put("lastActivityAt", formatIsoOrNull(snap["lastActivityAtMs"] as? Long, isoFormatter))
+                put("extNowPlayingTitle", snap["extNowPlayingTitle"])
+                put("extNowPlayingArtist", snap["extNowPlayingArtist"])
+                put("extNowPlayingApp", snap["extNowPlayingApp"])
+                put("extNowPlayingUpdatedAtMs", snap["extNowPlayingUpdatedAtMs"])
+                put("foregroundApp", snap["foregroundApp"])
+                put("topAppsToday", try { JSONArray(snap["topAppsTodayJson"] as? String ?: "[]") } catch (_: Exception) { JSONArray() })
                 put("isScreenOn", snap["isScreenOn"])
                 put("isDeviceUnlocked", snap["isDeviceUnlocked"])
                 put("lastUnlockedAtMs", snap["lastUnlockedAtMs"])

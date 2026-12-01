@@ -364,6 +364,34 @@ class MainActivity : AudioServiceActivity() {
                         }
                     }
                 }
+                "hasUsageStatsPermission" -> {
+                    result.success(SanctuaryTelemetryStore.hasUsageStatsPermission(applicationContext))
+                }
+                "openUsageStatsSettings" -> {
+                    try {
+                        val i = Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        startActivity(i)
+                        result.success(true)
+                    } catch (_: Exception) {
+                        result.success(false)
+                    }
+                }
+                "hasMediaListenerPermission" -> {
+                    result.success(SanctuaryMediaListenerService.isEnabled(applicationContext))
+                }
+                "openMediaListenerSettings" -> {
+                    try {
+                        val i = Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        startActivity(i)
+                        result.success(true)
+                    } catch (_: Exception) {
+                        result.success(false)
+                    }
+                }
                 else -> result.notImplemented()
             }
         }

@@ -122,6 +122,8 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
   LatLng? _lastCenteredCoord;
   bool _batteryOptExempt = true;
   bool _healthConnectPermitted = true;
+  bool _usageStatsPermitted = true;
+  bool _mediaListenerPermitted = true;
   bool _showUnlockLog = false;
   List<JourneyPoint>? _snappedTrail;
 
@@ -155,11 +157,15 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
 
     final exempt = await DeviceStatusService.isIgnoringBatteryOptimizations();
     final hc = await DeviceStatusService.hasHealthConnectPermissions();
+    final usageOk = await DeviceStatusService.hasUsageStatsPermission();
+    final mediaOk = await DeviceStatusService.hasMediaListenerPermission();
     final snapped = await world.getRoadSnappedPartnerTrail();
     if (!mounted) return;
     setState(() {
       _batteryOptExempt = exempt;
       _healthConnectPermitted = hc;
+      _usageStatsPermitted = usageOk;
+      _mediaListenerPermitted = mediaOk;
       _snappedTrail = snapped;
     });
   }
@@ -795,7 +801,7 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
               ],
             ),
           ),
-          if (!_batteryOptExempt || !_healthConnectPermitted) ...[
+          if (!_batteryOptExempt || !_healthConnectPermitted || !_usageStatsPermitted || !_mediaListenerPermitted) ...[
             const SizedBox(height: 10),
             Container(
               width: double.infinity,
@@ -848,6 +854,44 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
                         ),
                         child: Text(
                           'Connect Health Steps',
+                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: pal.primaryInk),
+                        ),
+                      ),
+                    ),
+                  if (!_usageStatsPermitted)
+                    InkWell(
+                      onTap: () async {
+                        await DeviceStatusService.openUsageStatsSettings();
+                        await _loadPermissionsAndSnapTrail();
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: pal.softBlue.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: pal.softBlue.withValues(alpha: 0.5), width: 1.0),
+                        ),
+                        child: Text(
+                          'Enable App Usage',
+                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: pal.primaryInk),
+                        ),
+                      ),
+                    ),
+                  if (!_mediaListenerPermitted)
+                    InkWell(
+                      onTap: () async {
+                        await DeviceStatusService.openMediaListenerSettings();
+                        await _loadPermissionsAndSnapTrail();
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: pal.softViolet.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: pal.softViolet.withValues(alpha: 0.5), width: 1.0),
+                        ),
+                        child: Text(
+                          'Sync Spotify/Music',
                           style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: pal.primaryInk),
                         ),
                       ),
@@ -916,44 +960,114 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
     final netLabel = telemetry == null
         ? 'Awaiting signal'
         : switch (telemetry.networkType) {
-            'wifi' => 'Wi-Fi Connected',
+            'wifi' => telemetry.wifiSsid != null
+                ? 'Wi-Fi • ${telemetry.wifiSsid}'
+                : 'Wi-Fi Connected',
             'mobile' => 'Mobile Data',
             'offline' => 'Offline',
             'online' => 'Online',
             _ => 'Unknown',
           };
+    final sigStr = (telemetry?.networkType == 'wifi' && telemetry?.networkSignalBars != null)
+        ? ' • ${telemetry!.networkSignalBars}/4 bars'
+        : '';
     final netSub = telemetry == null
         ? 'Awaiting status'
-        : (netStale ? 'Last updated $netAge' : 'Updated $netAge');
+        : (netStale ? 'Last updated $netAge' : 'Updated $netAge$sigStr');
 
     final batAge = TelemetryMath.formatAgeLabel(telemetry?.batteryUpdatedAt);
     final batStale = TelemetryMath.isTimestampStale(telemetry?.batteryUpdatedAt);
     final batLabel = telemetry != null && telemetry.batteryLevel >= 0
         ? '${telemetry.batteryLevel}%${telemetry.isCharging ? ' ⚡ Charging' : ''}'
         : 'Unknown';
+    final chargeSrc = switch (telemetry?.chargingSource) {
+      'ac' => 'Fast/AC',
+      'usb' => 'USB',
+      'wireless' => 'Wireless',
+      _ => 'Plugged in',
+    };
+    final tempStr = (telemetry?.batteryTempC != null)
+        ? ' • ${telemetry!.batteryTempC!.toStringAsFixed(1)}°C'
+        : '';
+    final saverStr = telemetry?.isPowerSaveMode == true ? ' • Saver ON' : '';
     final batSub = telemetry == null
         ? 'Awaiting signal'
         : (batStale
             ? 'Last updated $batAge'
-            : '${telemetry.isCharging ? 'Plugged in' : 'Hardware level'} • $batAge');
+            : '${telemetry.isCharging ? chargeSrc : 'On battery'}$tempStr$saverStr • $batAge');
 
     final moveLabel = movementState ?? 'Awaiting GPS speed';
+    final altStr = (pLoc?.altitudeM != null) ? ' • Alt ${pLoc!.altitudeM!.round()}m' : '';
     final gpsAccSub = pLoc?.accuracy != null
         ? () {
             final acc = pLoc!.accuracy!.round();
             final quality = acc <= 12
                 ? 'Strong GPS'
                 : (acc <= 25 ? 'Good GPS' : (acc <= 45 ? 'Fair Signal' : 'Weak Signal'));
-            return '$quality • ±$acc meters';
+            return '$quality • ±$acc meters$altStr';
           }()
         : 'Waiting for GPS fix';
 
-    final musicLabel = telemetry?.nowPlayingTitle?.isNotEmpty == true
+    final hasInAppMusic = telemetry?.nowPlayingTitle?.isNotEmpty == true;
+    final hasExtMusic = telemetry?.extNowPlayingTitle?.isNotEmpty == true;
+    final musicLabel = hasInAppMusic
         ? telemetry!.nowPlayingTitle!
-        : 'Silent / Idle';
-    final musicSub = telemetry?.nowPlayingArtist?.isNotEmpty == true
-        ? 'By ${telemetry!.nowPlayingArtist!} • Playing in Sanctuary'
-        : 'Sanctuary Music Player';
+        : (hasExtMusic ? telemetry!.extNowPlayingTitle! : 'Silent / Idle');
+    final musicSub = hasInAppMusic
+        ? 'By ${telemetry!.nowPlayingArtist ?? 'Artist'} • Playing in Sanctuary'
+        : (hasExtMusic
+            ? '${telemetry!.extNowPlayingArtist ?? ''} • Playing on ${telemetry.extNowPlayingApp ?? 'Music App'}'
+            : 'No active media detected');
+
+    // Sound, Call & Audio Output
+    final soundAge = TelemetryMath.formatAgeLabel(telemetry?.soundUpdatedAt);
+    final soundLabel = telemetry == null
+        ? 'Awaiting signal'
+        : (telemetry.callState == 'in_call'
+            ? '📞 In a Call'
+            : (telemetry.callState == 'ringing'
+                ? '📲 Ringing'
+                : (telemetry.isDndOn
+                    ? '🌙 Do Not Disturb'
+                    : switch (telemetry.ringerMode) {
+                        'silent' => '🔕 Silent',
+                        'vibrate' => '📳 Vibrate',
+                        'normal' => '🔔 Ring On',
+                        _ => 'Unknown',
+                      })));
+    final audioOutStr = switch (telemetry?.audioOutput) {
+      'bluetooth' => '🎧 Bluetooth Audio',
+      'wired' => '🎧 Wired Earphones',
+      _ => '🔊 Phone Speaker',
+    };
+    final soundSub = telemetry == null
+        ? 'Awaiting status'
+        : '$audioOutStr • $soundAge';
+
+    // Stillness & Ambient Context
+    final ambientLabel = telemetry == null
+        ? 'Awaiting signal'
+        : switch (telemetry.ambientContext) {
+            'in_pocket' => '👖 In Pocket / Bag',
+            'dark_room' => '🌑 Dark Room',
+            'indoors' => '🏠 Indoors',
+            'outdoors' => '☀️ Outdoors',
+            _ => isScreenActive ? '📱 Active' : '💤 Resting',
+          };
+    final untouchedMins = (!isScreenActive && telemetry?.lastActivityAt != null)
+        ? DateTime.now().difference(telemetry!.lastActivityAt!.toLocal()).inMinutes.clamp(0, 1440)
+        : 0;
+    final untouchedText = untouchedMins >= 60
+        ? '${untouchedMins ~/ 60}h ${untouchedMins % 60}m'
+        : '${untouchedMins}m';
+    final ambientAge = TelemetryMath.formatAgeLabel(telemetry?.ambientUpdatedAt ?? telemetry?.soundUpdatedAt);
+    final ambientSub = telemetry == null
+        ? 'Awaiting status'
+        : (isScreenActive
+            ? 'In hand / active • $ambientAge'
+            : (untouchedMins > 0
+                ? 'Untouched for $untouchedText • $ambientAge'
+                : 'Resting • $ambientAge'));
 
     final recentEvents = isTelemetryToday
         ? (telemetry?.recentScreenEvents ?? const <ScreenEvent>[])
@@ -1000,6 +1114,35 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
                 accent: batStale
                     ? pal.softAmber
                     : (telemetry?.isCharging == true ? pal.softGreen : pal.softBlue),
+                pal: pal,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: _metricTile(
+                icon: telemetry?.callState == 'in_call'
+                    ? Icons.call_rounded
+                    : Icons.volume_up_rounded,
+                title: 'SOUND & CALLS',
+                value: soundLabel,
+                subtitle: soundSub,
+                accent: telemetry?.callState == 'in_call' ? pal.softGreen : pal.softViolet,
+                pal: pal,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _metricTile(
+                icon: Icons.wb_twilight_rounded,
+                title: 'STILLNESS & AMBIENT',
+                value: ambientLabel,
+                subtitle: ambientSub,
+                accent: pal.softAmber,
                 pal: pal,
               ),
             ),
@@ -1075,13 +1218,27 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
         const SizedBox(height: 10),
         _metricTile(
           icon: Icons.headphones_rounded,
-          title: 'NOW LISTENING IN SANCTUARY',
+          title: 'NOW LISTENING',
           value: musicLabel,
           subtitle: musicSub,
           accent: pal.softViolet,
           pal: pal,
           fullWidth: true,
         ),
+        if (telemetry != null && (telemetry.foregroundApp != null || telemetry.topAppsToday.isNotEmpty)) ...[
+          const SizedBox(height: 10),
+          _metricTile(
+            icon: Icons.apps_rounded,
+            title: 'APP ACTIVITY TODAY',
+            value: telemetry.foregroundApp ?? 'Recent Apps',
+            subtitle: telemetry.topAppsToday
+                .map((a) => '${a['app']}: ${a['minutes']}m')
+                .join(' • '),
+            accent: pal.softBlue,
+            pal: pal,
+            fullWidth: true,
+          ),
+        ],
       ],
     );
   }
