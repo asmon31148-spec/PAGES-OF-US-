@@ -252,9 +252,13 @@ class AuthProvider extends ChangeNotifier {
     if (partnerId.isEmpty) {
       _partnerSub?.cancel();
       _partnerSub = null;
-      if (_partner != null) {
+      final hadPartner = _partner != null;
+      if (hadPartner) {
         _partner = null;
         LocalCacheService.setCachedPartner(null);
+      }
+      unawaited(runDisconnectHooks());
+      if (hadPartner) {
         notifyListeners();
       }
       return;

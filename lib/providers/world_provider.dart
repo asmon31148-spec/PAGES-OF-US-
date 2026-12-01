@@ -206,6 +206,12 @@ class WorldProvider extends ChangeNotifier {
     return null;
   }
 
+  bool _isAllowedWhenUnpaired(String ownerId) {
+    if (_partnerId != null && _partnerId!.isNotEmpty) return true;
+    if (_currentUserId == null || _currentUserId!.isEmpty) return false;
+    return ownerId == _currentUserId;
+  }
+
   void clearPartner() {
     _locations.removeWhere((key, _) => _currentUserId == null || key != _currentUserId);
     _partnerId = null;
@@ -214,6 +220,8 @@ class WorldProvider extends ChangeNotifier {
     _partnerStayPoints.clear();
     _partnerInsideZoneIds.clear();
     _partnerFirstPlaceToday = null;
+    _pinnedPlaces.removeWhere((p) => !_isAllowedWhenUnpaired(p.createdById));
+    _bucketList.removeWhere((b) => !_isAllowedWhenUnpaired(b.addedById));
     notifyListeners();
   }
 
@@ -1220,6 +1228,7 @@ class WorldProvider extends ChangeNotifier {
           final list = List<dynamic>.from(data['places'] as List);
           _pinnedPlaces = list
               .map((e) => PinnedPlace.fromJson(Map<String, dynamic>.from(e as Map)))
+              .where((p) => _isAllowedWhenUnpaired(p.createdById))
               .toList();
           notifyListeners();
         }
@@ -1316,6 +1325,7 @@ class WorldProvider extends ChangeNotifier {
         final list = List<dynamic>.from(placesRes['content'] as List);
         _pinnedPlaces = list
             .map((e) => PinnedPlace.fromJson(Map<String, dynamic>.from(e as Map)))
+            .where((p) => _isAllowedWhenUnpaired(p.createdById))
             .toList();
         notifyListeners();
       }
@@ -1336,7 +1346,7 @@ class WorldProvider extends ChangeNotifier {
         if (list != null) {
           _bucketList = list
               .map((e) => BucketPlace.fromJson(Map<String, dynamic>.from(e as Map)))
-              .where((b) => !tombstones.contains(b.id))
+              .where((b) => !tombstones.contains(b.id) && _isAllowedWhenUnpaired(b.addedById))
               .toList();
           notifyListeners();
         }
@@ -1350,7 +1360,7 @@ class WorldProvider extends ChangeNotifier {
       if (list != null) {
         _bucketList = list
             .map((e) => BucketPlace.fromJson(Map<String, dynamic>.from(e as Map)))
-            .where((b) => !tombstones.contains(b.id))
+            .where((b) => !tombstones.contains(b.id) && _isAllowedWhenUnpaired(b.addedById))
             .toList();
         notifyListeners();
       }

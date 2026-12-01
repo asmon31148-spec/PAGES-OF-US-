@@ -8,6 +8,7 @@ class CoupleGoalItem {
   final String? note;
   final bool isCompleted;
   final String? completedBy;
+  final String? createdById;
 
   CoupleGoalItem({
     required this.id,
@@ -19,6 +20,7 @@ class CoupleGoalItem {
     this.note,
     this.isCompleted = false,
     this.completedBy,
+    this.createdById,
   });
 
   factory CoupleGoalItem.fromJson(Map<String, dynamic> json) {
@@ -32,6 +34,7 @@ class CoupleGoalItem {
       note: json['note']?.toString(),
       isCompleted: json['isCompleted'] == true,
       completedBy: json['completedBy']?.toString(),
+      createdById: json['createdById']?.toString(),
     );
   }
 
@@ -46,6 +49,7 @@ class CoupleGoalItem {
       'note': note,
       'isCompleted': isCompleted,
       'completedBy': completedBy,
+      'createdById': createdById,
     };
   }
 
@@ -59,6 +63,7 @@ class CoupleGoalItem {
     String? note,
     bool? isCompleted,
     String? completedBy,
+    String? createdById,
   }) {
     return CoupleGoalItem(
       id: id ?? this.id,
@@ -70,6 +75,7 @@ class CoupleGoalItem {
       note: note ?? this.note,
       isCompleted: isCompleted ?? this.isCompleted,
       completedBy: completedBy ?? this.completedBy,
+      createdById: createdById ?? this.createdById,
     );
   }
 }

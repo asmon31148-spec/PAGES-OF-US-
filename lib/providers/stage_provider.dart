@@ -149,7 +149,10 @@ class StageProvider extends ChangeNotifier {
     if (cachedMyMood != null) {
       _myMood = MoodAura.fromJson(cachedMyMood);
     }
-    final cachedPartnerMood = LocalCacheService.getCachedPartnerMood();
+    final cachedPartner = LocalCacheService.getCachedPartner();
+    final hasCachedPartner = cachedPartner != null && (cachedPartner['id']?.toString().isNotEmpty ?? false);
+    final cachedMyUserId = LocalCacheService.getCachedUser()?['id']?.toString();
+    final cachedPartnerMood = hasCachedPartner ? LocalCacheService.getCachedPartnerMood() : null;
     if (cachedPartnerMood != null) {
       _partnerMood = MoodAura.fromJson(cachedPartnerMood);
     }
@@ -162,6 +165,11 @@ class StageProvider extends ChangeNotifier {
       _pinnedNotes = cachedNotes.map(
         (k, v) => MapEntry(k, PinnedNote.fromJson(Map<String, dynamic>.from(v as Map))),
       );
+      if (!hasCachedPartner && cachedMyUserId != null && cachedMyUserId.isNotEmpty) {
+        _pinnedNotes.removeWhere((k, _) => k != cachedMyUserId);
+      } else if (!hasCachedPartner) {
+        _pinnedNotes.clear();
+      }
     }
     _loadTouchMetrics();
     _syncWidget(null);
@@ -238,13 +246,33 @@ class StageProvider extends ChangeNotifier {
     _partnerDailySummaries = [];
     if (_activeUserId != null && _activeUserId!.isNotEmpty) {
       _pinnedNotes.removeWhere((k, _) => k != _activeUserId);
+      _dailyCareItems = _dailyCareItems.where((c) {
+        final keep = c.createdById == _activeUserId;
+        if (!keep) {
+          NotificationService.cancelDailyCareNotification(c.id);
+        }
+        return keep;
+      }).toList();
+      _goals = _goals.where((g) => _isAllowedGoalWhenUnpaired(g)).toList();
     } else {
       _pinnedNotes.clear();
+      _dailyCareItems = [];
+      _goals = [];
     }
     _activePartnerId = null;
     LocalCacheService.setCachedPartner(null);
     LocalCacheService.setCachedPartnerMood(null);
+    LocalCacheService.setCachedPinnedNotes(
+      _pinnedNotes.map((k, v) => MapEntry(k, v.toJson())),
+    );
     notifyListeners();
+  }
+
+  bool _isAllowedGoalWhenUnpaired(CoupleGoalItem g) {
+    if (_activePartnerId != null && _activePartnerId!.isNotEmpty) return true;
+    if (g.id.startsWith('preset_')) return true;
+    if (g.createdById == null || g.createdById!.isEmpty) return true;
+    return _activeUserId != null && g.createdById == _activeUserId;
   }
 
   void _loadTouchMetrics() {
@@ -1312,6 +1340,15 @@ class StageProvider extends ChangeNotifier {
   }) {
     bool changed = false;
     final updated = Map<String, PinnedNote>.from(_pinnedNotes);
+    final disallowedKeys = updated.keys
+        .where((k) => !_isAllowedNoteKey(k, userId: userId, partnerId: partnerId, spaceId: spaceId))
+        .toList();
+    if (disallowedKeys.isNotEmpty) {
+      for (final k in disallowedKeys) {
+        updated.remove(k);
+      }
+      changed = true;
+    }
     rawNotes.forEach((k, v) {
       if (v is Map &&
           _isAllowedNoteKey(k, userId: userId, partnerId: partnerId, spaceId: spaceId)) {
@@ -1599,7 +1636,9 @@ class StageProvider extends ChangeNotifier {
       }
     }
     for (final g in incoming) {
-      if (!_deletedGoalIds.contains(g.id) && !tombstones.contains(g.id)) {
+      if (!_deletedGoalIds.contains(g.id) &&
+          !tombstones.contains(g.id) &&
+          _isAllowedGoalWhenUnpaired(g)) {
         final existing = mergedMap[g.id];
         // Prefer completed version if either side marked it complete
         if (existing != null && existing.isCompleted && !g.isCompleted) {
@@ -1676,8 +1715,11 @@ class StageProvider extends ChangeNotifier {
   }
 
   Future<void> addGoal(String spaceId, CoupleGoalItem goal) async {
-    _deletedGoalIds.remove(goal.id);
-    _goals.add(goal);
+    final ownedGoal = (goal.createdById == null || goal.createdById!.isEmpty) && _activeUserId != null
+        ? goal.copyWith(createdById: _activeUserId)
+        : goal;
+    _deletedGoalIds.remove(ownedGoal.id);
+    _goals.add(ownedGoal);
     notifyListeners();
     _syncGoalsToCloud(spaceId);
   }
@@ -1838,8 +1880,13 @@ class StageProvider extends ChangeNotifier {
         }
       }
     }
+    final uid = currentUserId ?? _activeUserId;
+    final isPaired = _activePartnerId != null && _activePartnerId!.isNotEmpty;
     for (final c in incoming) {
       if (!allDeleted.contains(c.id)) {
+        if (!isPaired && uid != null && uid.isNotEmpty && c.createdById != uid) {
+          continue;
+        }
         mergedMap[c.id] = c;
       }
     }
