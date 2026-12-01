@@ -122,8 +122,6 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
   LatLng? _lastCenteredCoord;
   bool _batteryOptExempt = true;
   bool _healthConnectPermitted = true;
-  bool _usageStatsPermitted = true;
-  bool _mediaListenerPermitted = true;
   bool _showUnlockLog = false;
   List<JourneyPoint>? _snappedTrail;
 
@@ -157,15 +155,11 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
 
     final exempt = await DeviceStatusService.isIgnoringBatteryOptimizations();
     final hc = await DeviceStatusService.hasHealthConnectPermissions();
-    final usageOk = await DeviceStatusService.hasUsageStatsPermission();
-    final mediaOk = await DeviceStatusService.hasMediaListenerPermission();
     final snapped = await world.getRoadSnappedPartnerTrail();
     if (!mounted) return;
     setState(() {
       _batteryOptExempt = exempt;
       _healthConnectPermitted = hc;
-      _usageStatsPermitted = usageOk;
-      _mediaListenerPermitted = mediaOk;
       _snappedTrail = snapped;
     });
   }
@@ -801,7 +795,7 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
               ],
             ),
           ),
-          if (!_batteryOptExempt || !_healthConnectPermitted || !_usageStatsPermitted || !_mediaListenerPermitted) ...[
+          if (!_batteryOptExempt || !_healthConnectPermitted) ...[
             const SizedBox(height: 10),
             Container(
               width: double.infinity,
@@ -854,44 +848,6 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
                         ),
                         child: Text(
                           'Connect Health Steps',
-                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: pal.primaryInk),
-                        ),
-                      ),
-                    ),
-                  if (!_usageStatsPermitted)
-                    InkWell(
-                      onTap: () async {
-                        await DeviceStatusService.openUsageStatsSettings();
-                        await _loadPermissionsAndSnapTrail();
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: pal.softBlue.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: pal.softBlue.withValues(alpha: 0.5), width: 1.0),
-                        ),
-                        child: Text(
-                          'Enable App Usage',
-                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: pal.primaryInk),
-                        ),
-                      ),
-                    ),
-                  if (!_mediaListenerPermitted)
-                    InkWell(
-                      onTap: () async {
-                        await DeviceStatusService.openMediaListenerSettings();
-                        await _loadPermissionsAndSnapTrail();
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: pal.softViolet.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: pal.softViolet.withValues(alpha: 0.5), width: 1.0),
-                        ),
-                        child: Text(
-                          'Sync Spotify/Music',
                           style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: pal.primaryInk),
                         ),
                       ),
