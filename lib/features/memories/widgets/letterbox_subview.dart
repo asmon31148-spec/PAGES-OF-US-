@@ -67,7 +67,17 @@ class _LetterboxSubviewState extends State<LetterboxSubview> {
                 label: 'Write Letter',
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                 radius: 18,
-                onPressed: () => _showWriteLetterModal(context, spaceId, user?.id),
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => LetterBookScreen(
+                        letters: letters,
+                        spaceId: spaceId,
+                        startInWriteMode: true,
+                      ),
+                    ),
+                  );
+                },
               ),
             ],
           ),

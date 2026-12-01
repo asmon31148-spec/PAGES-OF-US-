@@ -1,22 +1,30 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/author_identity.dart';
 import '../../../core/widgets/liquid_glass/liquid_glass_background.dart';
 import '../../../providers/theme_provider.dart';
+import '../../../providers/auth_provider.dart';
+import '../../../providers/memories_provider.dart';
 import '../../../data/models/letter_item.dart';
 import '../../../widgets/sanctuary_voice_player.dart';
+
+enum _BookPaperTint { ivory, sepia, midnight }
 
 class LetterBookScreen extends StatefulWidget {
   final List<LetterItem> letters;
   final int initialIndex;
   final String spaceId;
+  final bool startInWriteMode;
 
   const LetterBookScreen({
     super.key,
     required this.letters,
     this.initialIndex = 0,
     required this.spaceId,
+    this.startInWriteMode = false,
   });
 
   @override
@@ -27,16 +35,103 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
   late PageController _pageController;
   late int _currentIndex;
 
+  // Reader preferences
+  double _fontSize = 16.0;
+  _BookPaperTint _paperTint = _BookPaperTint.ivory;
+
+  // On-screen Compose / Edit state
+  bool _isWriting = false;
+  String? _editingLetterId;
+  final TextEditingController _titleCtrl = TextEditingController();
+  final TextEditingController _bodyCtrl = TextEditingController();
+  String _selectedSeal = 'terra';
+  String _selectedCategory = 'Sweet Note';
+  DateTime? _sealedUntilDate;
+  bool _isSaving = false;
+
+  static const _prefFontSize = 'letter_book_font_size';
+  static const _prefPaperTint = 'letter_book_paper_tint';
+  static const _prefDraftTitle = 'letter_book_draft_title';
+  static const _prefDraftBody = 'letter_book_draft_body';
+
   @override
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex.clamp(0, widget.letters.isNotEmpty ? widget.letters.length - 1 : 0);
     _pageController = PageController(initialPage: _currentIndex);
+    _isWriting = widget.startInWriteMode;
+    _loadReaderPrefs();
+    _titleCtrl.addListener(_saveDraftQuietly);
+    _bodyCtrl.addListener(_saveDraftQuietly);
+  }
+
+  Future<void> _loadReaderPrefs() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final isDark = mounted ? context.read<ThemeProvider>().isDark : false;
+      final savedSize = prefs.getDouble(_prefFontSize);
+      final savedTintIdx = prefs.getInt(_prefPaperTint);
+      final draftTitle = prefs.getString(_prefDraftTitle) ?? '';
+      final draftBody = prefs.getString(_prefDraftBody) ?? '';
+
+      if (!mounted) return;
+      setState(() {
+        if (savedSize != null) _fontSize = savedSize.clamp(13.0, 22.0);
+        if (savedTintIdx != null && savedTintIdx >= 0 && savedTintIdx < _BookPaperTint.values.length) {
+          _paperTint = _BookPaperTint.values[savedTintIdx];
+        } else {
+          _paperTint = isDark ? _BookPaperTint.midnight : _BookPaperTint.ivory;
+        }
+        if (_isWriting && _editingLetterId == null && (draftTitle.isNotEmpty || draftBody.isNotEmpty)) {
+          _titleCtrl.text = draftTitle;
+          _bodyCtrl.text = draftBody;
+        }
+      });
+    } catch (_) {}
+  }
+
+  Future<void> _saveDraftQuietly() async {
+    if (!_isWriting || _editingLetterId != null) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_prefDraftTitle, _titleCtrl.text);
+      await prefs.setString(_prefDraftBody, _bodyCtrl.text);
+    } catch (_) {}
+  }
+
+  Future<void> _clearDraft() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_prefDraftTitle);
+      await prefs.remove(_prefDraftBody);
+    } catch (_) {}
+  }
+
+  Future<void> _setFontSize(double next) async {
+    final clamped = next.clamp(13.0, 22.0);
+    setState(() => _fontSize = clamped);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setDouble(_prefFontSize, clamped);
+    } catch (_) {}
+  }
+
+  Future<void> _cyclePaperTint() async {
+    HapticFeedback.selectionClick();
+    final nextIdx = (_paperTint.index + 1) % _BookPaperTint.values.length;
+    final next = _BookPaperTint.values[nextIdx];
+    setState(() => _paperTint = next);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt(_prefPaperTint, nextIdx);
+    } catch (_) {}
   }
 
   @override
   void dispose() {
     _pageController.dispose();
+    _titleCtrl.dispose();
+    _bodyCtrl.dispose();
     super.dispose();
   }
 
@@ -60,416 +155,578 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
     return todayStr.compareTo(letter.sealedUntilDate!) < 0;
   }
 
+  String _toRoman(int n) {
+    if (n <= 0) return 'I';
+    const vals = [100, 90, 50, 40, 10, 9, 5, 4, 1];
+    const syms = ['C', 'XC', 'L', 'XL', 'X', 'IX', 'V', 'IV', 'I'];
+    var rem = n;
+    final buf = StringBuffer();
+    for (int i = 0; i < vals.length; i++) {
+      while (rem >= vals[i]) {
+        buf.write(syms[i]);
+        rem -= vals[i];
+      }
+    }
+    return buf.toString();
+  }
+
+  void _enterWriteNewMode() async {
+    HapticFeedback.lightImpact();
+    String draftTitle = '';
+    String draftBody = '';
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      draftTitle = prefs.getString(_prefDraftTitle) ?? '';
+      draftBody = prefs.getString(_prefDraftBody) ?? '';
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() {
+      _editingLetterId = null;
+      _titleCtrl.text = draftTitle;
+      _bodyCtrl.text = draftBody;
+      _selectedSeal = 'terra';
+      _selectedCategory = 'Sweet Note';
+      _sealedUntilDate = null;
+      _isWriting = true;
+    });
+  }
+
+  void _enterEditMode(LetterItem letter) {
+    HapticFeedback.lightImpact();
+    setState(() {
+      _editingLetterId = letter.id;
+      _titleCtrl.text = letter.title;
+      _bodyCtrl.text = letter.body;
+      _selectedSeal = letter.sealType;
+      _selectedCategory = letter.category.isNotEmpty ? letter.category : 'Sweet Note';
+      _sealedUntilDate = letter.sealedUntilDate != null ? DateTime.tryParse(letter.sealedUntilDate!) : null;
+      _isWriting = true;
+    });
+  }
+
+  Future<void> _saveLetter() async {
+    final title = _titleCtrl.text.trim();
+    final body = _bodyCtrl.text.trim();
+    if (title.isEmpty || body.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please write both a title and your letter first ✍️'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
+    setState(() => _isSaving = true);
+    HapticFeedback.mediumImpact();
+
+    final auth = context.read<AuthProvider>();
+    final mem = context.read<MemoriesProvider>();
+    final spaceId = widget.spaceId.isNotEmpty ? widget.spaceId : (auth.effectiveSpaceId ?? '');
+    final userId = auth.user?.id ?? 'me';
+    final sealDateStr = _sealedUntilDate?.toIso8601String().split('T').first;
+    final wasEditing = _editingLetterId != null;
+
+    try {
+      if (wasEditing) {
+        await mem.updateLetter(
+          spaceId: spaceId,
+          letterId: _editingLetterId!,
+          title: title,
+          body: body,
+          sealType: _selectedSeal,
+          category: _selectedCategory,
+          sealedUntilDate: sealDateStr,
+        );
+      } else {
+        await mem.sendLetter(
+          spaceId: spaceId,
+          title: title,
+          body: body,
+          sealType: _selectedSeal,
+          category: _selectedCategory,
+          sealedUntilDate: sealDateStr,
+          author: userId,
+        );
+        await _clearDraft();
+        _currentIndex = 0;
+        if (_pageController.hasClients) {
+          _pageController.jumpToPage(0);
+        }
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _isSaving = false;
+        _isWriting = false;
+        _editingLetterId = null;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(wasEditing ? 'Chapter updated ✦' : 'Sealed & added to your book 💌'),
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    } catch (_) {
+      if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
+  void _showTableOfContents(List<LetterItem> letters, Color paperBg, Color textColor, Color subtextColor) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: paperBg,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 12),
+            Container(
+              width: 36,
+              height: 4,
+              decoration: BoxDecoration(
+                color: subtextColor.withOpacity(0.3),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Table of Contents',
+                    style: TextStyle(
+                      fontFamily: 'Georgia',
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: textColor,
+                    ),
+                  ),
+                  Text(
+                    '${letters.length} Chapters',
+                    style: TextStyle(fontSize: 12, color: subtextColor),
+                  ),
+                ],
+              ),
+            ),
+            Flexible(
+              child: ListView.separated(
+                shrinkWrap: true,
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                itemCount: letters.length,
+                separatorBuilder: (_, __) => Divider(color: subtextColor.withOpacity(0.12), height: 1),
+                itemBuilder: (_, idx) {
+                  final l = letters[idx];
+                  final selected = idx == _currentIndex;
+                  return ListTile(
+                    dense: true,
+                    leading: CircleAvatar(
+                      radius: 14,
+                      backgroundColor: _getSealColor(l.sealType).withOpacity(0.18),
+                      child: Text(
+                        _toRoman(idx + 1),
+                        style: TextStyle(
+                          fontFamily: 'Georgia',
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                          color: _getSealColor(l.sealType),
+                        ),
+                      ),
+                    ),
+                    title: Text(
+                      l.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: 'Georgia',
+                        fontWeight: selected ? FontWeight.bold : FontWeight.w500,
+                        color: selected ? AppColors.terra : textColor,
+                      ),
+                    ),
+                    subtitle: Text(
+                      '${l.authorName} · ${l.writtenDate.split('T').first}',
+                      style: TextStyle(fontSize: 11, color: subtextColor),
+                    ),
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      setState(() {
+                        _isWriting = false;
+                        _currentIndex = idx;
+                      });
+                      _pageController.animateToPage(
+                        idx,
+                        duration: const Duration(milliseconds: 350),
+                        curve: Curves.easeOutCubic,
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = context.watch<ThemeProvider>().isDark;
-    final letters = widget.letters;
+    final auth = context.watch<AuthProvider>();
+    final memLetters = context.watch<MemoriesProvider>().letters;
+    final letters = memLetters.isNotEmpty ? memLetters : widget.letters;
+    final safeIdx = letters.isNotEmpty ? _currentIndex.clamp(0, letters.length - 1) : 0;
 
-    final bgColor = isDark ? const Color(0xFF0C0E14) : const Color(0xFFF1EDE6);
-    final cardBg = isDark ? const Color(0xFF141722) : const Color(0xFFFFFFFF);
-    final textColor = isDark ? const Color(0xFFFBFBFC) : const Color(0xFF1C1D21);
-    final subtextColor = isDark ? const Color(0xFFA5ACB8) : const Color(0xFF6B7280);
+    final Color paperBg;
+    final Color textColor;
+    final Color subtextColor;
+    final bool isPaperDark;
+    switch (_paperTint) {
+      case _BookPaperTint.ivory:
+        paperBg = const Color(0xFFF8F3E8);
+        textColor = const Color(0xFF231F1A);
+        subtextColor = const Color(0xFF6E655A);
+        isPaperDark = false;
+        break;
+      case _BookPaperTint.sepia:
+        paperBg = const Color(0xFFEDE1CA);
+        textColor = const Color(0xFF2C2218);
+        subtextColor = const Color(0xFF705E4A);
+        isPaperDark = false;
+        break;
+      case _BookPaperTint.midnight:
+        paperBg = const Color(0xFF11131B);
+        textColor = const Color(0xFFEFE8DC);
+        subtextColor = const Color(0xFF9CA3AF);
+        isPaperDark = true;
+        break;
+    }
+
+    final currentLetter = (!_isWriting && letters.isNotEmpty) ? letters[safeIdx] : null;
+    final canEditCurrent = currentLetter != null &&
+        AuthorIdentity.isMine(
+          authorId: currentLetter.author,
+          authorName: currentLetter.authorName,
+          currentUserId: auth.user?.id,
+          currentUserName: auth.user?.nickname,
+          partnerId: auth.partner?.id,
+          partnerName: auth.partner?.nickname,
+        ) &&
+        !(_isLetterLocked(currentLetter) && !currentLetter.isMine);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
         statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
-        systemNavigationBarColor: bgColor,
-        systemNavigationBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+        systemNavigationBarColor: paperBg,
+        systemNavigationBarIconBrightness: isPaperDark ? Brightness.light : Brightness.dark,
       ),
       child: Scaffold(
         backgroundColor: Colors.transparent,
         body: LiquidGlassBackground(
           child: SafeArea(
-          child: Column(
-            children: [
-              // 1. Top Book Navigation Bar
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    // Back Button
-                    GestureDetector(
-                      onTap: () {
-                        HapticFeedback.lightImpact();
-                        Navigator.pop(context);
-                      },
-                      child: Container(
-                        width: 38,
-                        height: 38,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: isDark ? Colors.white.withOpacity(0.08) : Colors.black.withOpacity(0.05),
-                          border: Border.all(
+            child: Column(
+              children: [
+                // 1. Top Novel Bar
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  child: Row(
+                    children: [
+                      GestureDetector(
+                        onTap: () {
+                          HapticFeedback.lightImpact();
+                          if (_isWriting && letters.isNotEmpty && !widget.startInWriteMode) {
+                            setState(() {
+                              _isWriting = false;
+                              _editingLetterId = null;
+                            });
+                          } else {
+                            Navigator.pop(context);
+                          }
+                        },
+                        child: Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
                             color: isDark ? Colors.white.withOpacity(0.08) : Colors.black.withOpacity(0.06),
                           ),
-                        ),
-                        child: Icon(
-                          Icons.arrow_back_ios_new_rounded,
-                          size: 16,
-                          color: textColor,
+                          child: Icon(
+                            _isWriting ? Icons.close_rounded : Icons.arrow_back_ios_new_rounded,
+                            size: 16,
+                            color: isDark ? Colors.white : const Color(0xFF1C1D21),
+                          ),
                         ),
                       ),
-                    ),
-
-                    // Book Title & Page Pill
-                    Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Text(
-                          'LOVE LETTERBOOK',
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 1.5,
-                            color: AppColors.terra,
-                          ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _isWriting
+                                  ? (_editingLetterId != null ? 'EDITING CHAPTER' : 'NEW LETTER')
+                                  : 'OUR STORYBOOK',
+                              style: const TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                                letterSpacing: 1.4,
+                                color: AppColors.terra,
+                              ),
+                            ),
+                            Text(
+                              _isWriting
+                                  ? 'Auto-saving draft'
+                                  : (letters.isEmpty ? 'Empty volume' : 'Chapter ${safeIdx + 1} of ${letters.length}'),
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                                color: isDark ? Colors.white70 : const Color(0xFF52525B),
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 3),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: isDark ? Colors.white.withOpacity(0.06) : Colors.black.withOpacity(0.04),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Text(
-                            'Letter ${_currentIndex + 1} of ${letters.length}',
+                      ),
+                      if (!_isWriting) ...[
+                        IconButton(
+                          tooltip: 'Smaller text',
+                          visualDensity: VisualDensity.compact,
+                          onPressed: () => _setFontSize(_fontSize - 1),
+                          icon: Text(
+                            'A-',
                             style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: subtextColor,
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: isDark ? Colors.white70 : const Color(0xFF3F3F46),
                             ),
                           ),
+                        ),
+                        IconButton(
+                          tooltip: 'Larger text',
+                          visualDensity: VisualDensity.compact,
+                          onPressed: () => _setFontSize(_fontSize + 1),
+                          icon: Text(
+                            'A+',
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.bold,
+                              color: isDark ? Colors.white70 : const Color(0xFF3F3F46),
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Change Paper Tint',
+                          visualDensity: VisualDensity.compact,
+                          onPressed: _cyclePaperTint,
+                          icon: Icon(
+                            Icons.palette_outlined,
+                            size: 18,
+                            color: isDark ? Colors.white70 : const Color(0xFF3F3F46),
+                          ),
+                        ),
+                        if (letters.isNotEmpty)
+                          IconButton(
+                            tooltip: 'Table of Contents',
+                            visualDensity: VisualDensity.compact,
+                            onPressed: () => _showTableOfContents(letters, paperBg, textColor, subtextColor),
+                            icon: Icon(
+                              Icons.menu_book_rounded,
+                              size: 18,
+                              color: isDark ? Colors.white70 : const Color(0xFF3F3F46),
+                            ),
+                          ),
+                        if (canEditCurrent)
+                          IconButton(
+                            tooltip: 'Edit Letter',
+                            visualDensity: VisualDensity.compact,
+                            onPressed: () => _enterEditMode(currentLetter),
+                            icon: const Icon(Icons.edit_outlined, size: 18, color: AppColors.terra),
+                          ),
+                        IconButton(
+                          tooltip: 'Write New Letter',
+                          visualDensity: VisualDensity.compact,
+                          onPressed: _enterWriteNewMode,
+                          icon: const Icon(Icons.post_add_rounded, size: 20, color: AppColors.terra),
+                        ),
+                      ] else ...[
+                        ElevatedButton.icon(
+                          onPressed: _isSaving ? null : _saveLetter,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.terra,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                            elevation: 0,
+                          ),
+                          icon: _isSaving
+                              ? const SizedBox(
+                                  width: 14,
+                                  height: 14,
+                                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                )
+                              : const Icon(Icons.check_rounded, size: 16),
+                          label: Text(_editingLetterId != null ? 'Save' : 'Seal', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
                         ),
                       ],
-                    ),
-
-                    // Right Wax Seal Badge
-                    if (letters.isNotEmpty)
-                      Container(
-                        width: 36,
-                        height: 36,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: _getSealColor(letters[_currentIndex].sealType),
-                        ),
-                        alignment: Alignment.center,
-                        child: const Text('✦', style: TextStyle(color: Colors.white, fontSize: 14)),
-                      )
-                    else
-                      const SizedBox(width: 36),
-                  ],
-                ),
-              ),
-
-              // 2. Full-Screen Slideable Book Pages (PageView)
-              Expanded(
-                child: letters.isEmpty
-                    ? Center(
-                        child: Text(
-                          'No letters in archive yet ✉️',
-                          style: TextStyle(color: subtextColor, fontSize: 14),
-                        ),
-                      )
-                    : PageView.builder(
-                        controller: _pageController,
-                        physics: const BouncingScrollPhysics(),
-                        itemCount: letters.length,
-                        onPageChanged: (index) {
-                          HapticFeedback.selectionClick();
-                          setState(() {
-                            _currentIndex = index;
-                          });
-                        },
-                        itemBuilder: (context, index) {
-                          final letter = letters[index];
-                          final isLocked = _isLetterLocked(letter) && !letter.isMine;
-
-                          if (isLocked) {
-                            return _buildLockedLetterPage(
-                              letter: letter,
-                              isDark: isDark,
-                              cardBg: cardBg,
-                              textColor: textColor,
-                              subtextColor: subtextColor,
-                            );
-                          }
-
-                          return _buildOpenLetterPage(
-                            letter: letter,
-                            isDark: isDark,
-                            cardBg: cardBg,
-                            textColor: textColor,
-                            subtextColor: subtextColor,
-                          );
-                        },
-                      ),
-              ),
-
-              // 3. Bottom Flip Navigation Bar
-              if (letters.length > 1)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      // Previous Letter Button
-                      GestureDetector(
-                        onTap: _currentIndex > 0
-                            ? () {
-                                _pageController.previousPage(
-                                  duration: const Duration(milliseconds: 320),
-                                  curve: Curves.easeInOut,
-                                );
-                              }
-                            : null,
-                        child: AnimatedOpacity(
-                          duration: const Duration(milliseconds: 200),
-                          opacity: _currentIndex > 0 ? 1.0 : 0.25,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                            decoration: BoxDecoration(
-                              color: isDark ? Colors.white.withOpacity(0.06) : Colors.black.withOpacity(0.04),
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(Icons.arrow_back_rounded, size: 14, color: textColor),
-                                const SizedBox(width: 6),
-                                Text(
-                                  'Previous',
-                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: textColor),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-
-                      // Book Turn Hint
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.auto_stories_rounded, size: 14, color: AppColors.terra.withOpacity(0.8)),
-                          const SizedBox(width: 5),
-                          Text(
-                            'Swipe like book ✦',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w500,
-                              color: subtextColor,
-                            ),
-                          ),
-                        ],
-                      ),
-
-                      // Next Letter Button
-                      GestureDetector(
-                        onTap: _currentIndex < letters.length - 1
-                            ? () {
-                                _pageController.nextPage(
-                                  duration: const Duration(milliseconds: 320),
-                                  curve: Curves.easeInOut,
-                                );
-                              }
-                            : null,
-                        child: AnimatedOpacity(
-                          duration: const Duration(milliseconds: 200),
-                          opacity: _currentIndex < letters.length - 1 ? 1.0 : 0.25,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                            decoration: BoxDecoration(
-                              color: isDark ? Colors.white.withOpacity(0.06) : Colors.black.withOpacity(0.04),
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  'Next',
-                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: textColor),
-                                ),
-                                const SizedBox(width: 6),
-                                Icon(Icons.arrow_forward_rounded, size: 14, color: textColor),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
                     ],
                   ),
                 ),
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
-}
 
-  // Beautiful Keepsake Open Letter Page
-  Widget _buildOpenLetterPage({
-    required LetterItem letter,
-    required bool isDark,
-    required Color cardBg,
-    required Color textColor,
-    required Color subtextColor,
-  }) {
-    final sealColor = _getSealColor(letter.sealType);
-    final dateStr = letter.writtenDate.split('T').first;
+                // 2. Main Book Body (Write/Edit Mode OR Novel PageView)
+                Expanded(
+                  child: _isWriting
+                      ? _buildOnScreenEditor(
+                          paperBg: paperBg,
+                          textColor: textColor,
+                          subtextColor: subtextColor,
+                          isPaperDark: isPaperDark,
+                        )
+                      : (letters.isEmpty
+                          ? Center(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Text('📖', style: TextStyle(fontSize: 44)),
+                                  const SizedBox(height: 10),
+                                  Text(
+                                    'Your storybook has no chapters yet',
+                                    style: TextStyle(
+                                      fontFamily: 'Georgia',
+                                      color: isDark ? Colors.white70 : const Color(0xFF52525B),
+                                      fontSize: 15,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 14),
+                                  ElevatedButton.icon(
+                                    onPressed: _enterWriteNewMode,
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: AppColors.terra,
+                                      foregroundColor: Colors.white,
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                                    ),
+                                    icon: const Icon(Icons.edit_rounded, size: 16),
+                                    label: const Text('Write First Chapter'),
+                                  ),
+                                ],
+                              ),
+                            )
+                          : PageView.builder(
+                              controller: _pageController,
+                              physics: const BouncingScrollPhysics(),
+                              itemCount: letters.length,
+                              onPageChanged: (index) {
+                                HapticFeedback.selectionClick();
+                                setState(() => _currentIndex = index);
+                              },
+                              itemBuilder: (context, index) {
+                                final letter = letters[index];
+                                final isLocked = _isLetterLocked(letter) && !letter.isMine;
+                                if (isLocked) {
+                                  return _buildLockedLetterPage(
+                                    letter: letter,
+                                    chapterNum: index + 1,
+                                    isPaperDark: isPaperDark,
+                                    paperBg: paperBg,
+                                    textColor: textColor,
+                                    subtextColor: subtextColor,
+                                  );
+                                }
+                                return _buildOpenLetterPage(
+                                  letter: letter,
+                                  chapterNum: index + 1,
+                                  isPaperDark: isPaperDark,
+                                  paperBg: paperBg,
+                                  textColor: textColor,
+                                  subtextColor: subtextColor,
+                                );
+                              },
+                            )),
+                ),
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Container(
-        decoration: BoxDecoration(
-          color: cardBg,
-          borderRadius: BorderRadius.circular(26),
-          border: Border.all(
-            color: isDark ? Colors.white.withValues(alpha: 0.14) : Colors.black.withValues(alpha: 0.10),
-          ),
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(26),
-          child: SingleChildScrollView(
-            physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Top Category & Wax Tag
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Flexible(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: sealColor.withOpacity(0.12),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: sealColor.withOpacity(0.25)),
-                        ),
-                        child: Text(
-                          letter.category.toUpperCase(),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 0.8,
-                            color: sealColor,
+                // 3. Bottom Flip Navigation Bar
+                if (!_isWriting && letters.length > 1)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        GestureDetector(
+                          onTap: safeIdx > 0
+                              ? () => _pageController.previousPage(
+                                    duration: const Duration(milliseconds: 320),
+                                    curve: Curves.easeInOut,
+                                  )
+                              : null,
+                          child: AnimatedOpacity(
+                            duration: const Duration(milliseconds: 200),
+                            opacity: safeIdx > 0 ? 1.0 : 0.25,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                              decoration: BoxDecoration(
+                                color: isDark ? Colors.white.withOpacity(0.06) : Colors.black.withOpacity(0.05),
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.arrow_back_rounded, size: 14, color: isDark ? Colors.white : Colors.black87),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    'Prev Page',
+                                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: isDark ? Colors.white : Colors.black87),
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
                         ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.lock_open_rounded, size: 14, color: subtextColor),
-                        const SizedBox(width: 4),
                         Text(
-                          'Unsealed Keepsake',
-                          style: TextStyle(fontSize: 10, color: subtextColor),
+                          '${safeIdx + 1} / ${letters.length}',
+                          style: TextStyle(
+                            fontFamily: 'Georgia',
+                            fontSize: 12,
+                            fontStyle: FontStyle.italic,
+                            color: isDark ? Colors.white60 : Colors.black54,
+                          ),
+                        ),
+                        GestureDetector(
+                          onTap: safeIdx < letters.length - 1
+                              ? () => _pageController.nextPage(
+                                    duration: const Duration(milliseconds: 320),
+                                    curve: Curves.easeInOut,
+                                  )
+                              : null,
+                          child: AnimatedOpacity(
+                            duration: const Duration(milliseconds: 200),
+                            opacity: safeIdx < letters.length - 1 ? 1.0 : 0.25,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                              decoration: BoxDecoration(
+                                color: isDark ? Colors.white.withOpacity(0.06) : Colors.black.withOpacity(0.05),
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    'Next Page',
+                                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: isDark ? Colors.white : Colors.black87),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Icon(Icons.arrow_forward_rounded, size: 14, color: isDark ? Colors.white : Colors.black87),
+                                ],
+                              ),
+                            ),
+                          ),
                         ),
                       ],
                     ),
-                  ],
-                ),
-                const SizedBox(height: 18),
-
-                // Title
-                Text(
-                  letter.title,
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    color: textColor,
-                    height: 1.25,
                   ),
-                ),
-                const SizedBox(height: 8),
-
-                // Author & Date
-                Text(
-                  'Written with love by ${letter.authorName} · $dateStr',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontStyle: FontStyle.italic,
-                    color: subtextColor,
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                // Decorative Floral Divider
-                Row(
-                  children: [
-                    Expanded(child: Divider(color: isDark ? Colors.white12 : Colors.black12, thickness: 1)),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      child: Text(
-                        '✦ ⋆⋅♥⋅⋆ ✦',
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: AppColors.terra.withOpacity(0.8),
-                        ),
-                      ),
-                    ),
-                    Expanded(child: Divider(color: isDark ? Colors.white12 : Colors.black12, thickness: 1)),
-                  ],
-                ),
-                const SizedBox(height: 20),
-
-                // Letter Body Content
-                SelectableText(
-                  letter.body,
-                  style: TextStyle(
-                    fontSize: 15,
-                    height: 1.75,
-                    letterSpacing: 0.25,
-                    color: textColor.withOpacity(0.92),
-                  ),
-                ),
-
-                if (letter.voiceUrl != null && letter.voiceUrl!.isNotEmpty) ...[
-                  const SizedBox(height: 24),
-                  SanctuaryVoicePlayer(
-                    id: 'letter_${letter.id}',
-                    audioUrl: letter.voiceUrl!,
-                    isDark: isDark,
-                  ),
-                ],
-
-                const SizedBox(height: 36),
-
-                // Signature Sign-off Block
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(
-                        'Always yours,',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontStyle: FontStyle.italic,
-                          color: subtextColor,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '${letter.authorName} ♡',
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.terra,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
               ],
             ),
           ),
@@ -478,88 +735,481 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
     );
   }
 
-  // Locked Timelocked Letter Page
-  Widget _buildLockedLetterPage({
-    required LetterItem letter,
-    required bool isDark,
-    required Color cardBg,
+  Widget _buildOnScreenEditor({
+    required Color paperBg,
     required Color textColor,
     required Color subtextColor,
+    required bool isPaperDark,
   }) {
+    final words = _bodyCtrl.text.trim().isEmpty
+        ? 0
+        : _bodyCtrl.text.trim().split(RegExp(r'\s+')).length;
+    final seals = ['terra', 'rose', 'green', 'slate'];
+    final categories = ['Sweet Note', 'Open When', 'Promise', 'Memory'];
+
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       child: Container(
-        padding: const EdgeInsets.all(28),
         decoration: BoxDecoration(
-          color: cardBg,
-          borderRadius: BorderRadius.circular(26),
+          color: paperBg,
+          borderRadius: BorderRadius.circular(24),
           border: Border.all(
-            color: Colors.amber.withOpacity(0.3),
-            width: 1.0,
+            color: isPaperDark ? Colors.white.withOpacity(0.12) : Colors.black.withOpacity(0.09),
           ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(isPaperDark ? 0.35 : 0.08),
+              blurRadius: 18,
+              offset: const Offset(0, 6),
+            ),
+          ],
         ),
-        child: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(24),
+          child: Stack(
             children: [
-              Container(
-                width: 72,
-                height: 72,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.amber.withOpacity(0.12),
-                  border: Border.all(color: Colors.amber.withOpacity(0.4)),
-                ),
-                alignment: Alignment.center,
-                child: const Text('🔒', style: TextStyle(fontSize: 32)),
-              ),
-              const SizedBox(height: 20),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                decoration: BoxDecoration(
-                  color: Colors.amber.withOpacity(0.15),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  'SEALED UNTIL ${letter.sealedUntilDate}',
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 1,
-                    color: Colors.amber,
+              Positioned(
+                top: 0,
+                bottom: 0,
+                left: 0,
+                width: 18,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        Colors.black.withOpacity(isPaperDark ? 0.35 : 0.07),
+                        Colors.transparent,
+                      ],
+                    ),
                   ),
                 ),
               ),
-              const SizedBox(height: 14),
-              Text(
-                letter.title,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: textColor,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Written by ${letter.authorName}',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontStyle: FontStyle.italic,
-                  color: subtextColor,
-                ),
-              ),
-              const SizedBox(height: 18),
-              Text(
-                'This letter has been locked with a timelock seal. It will automatically open for you on ${letter.sealedUntilDate} ✨',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 13,
-                  color: subtextColor,
-                  height: 1.5,
+              SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(26, 22, 22, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          ...seals.map((s) {
+                            final c = _getSealColor(s);
+                            final sel = _selectedSeal == s;
+                            return GestureDetector(
+                              onTap: () => setState(() => _selectedSeal = s),
+                              child: Container(
+                                margin: const EdgeInsets.only(right: 8),
+                                width: 24,
+                                height: 24,
+                                decoration: BoxDecoration(
+                                  color: c,
+                                  shape: BoxShape.circle,
+                                  border: sel ? Border.all(color: textColor, width: 2) : null,
+                                ),
+                                child: sel ? const Icon(Icons.check, size: 13, color: Colors.white) : null,
+                              ),
+                            );
+                          }),
+                          const SizedBox(width: 8),
+                          ...categories.map((cat) {
+                            final sel = _selectedCategory == cat;
+                            return GestureDetector(
+                              onTap: () => setState(() => _selectedCategory = cat),
+                              child: Container(
+                                margin: const EdgeInsets.only(right: 6),
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                decoration: BoxDecoration(
+                                  color: sel ? AppColors.terra.withOpacity(0.18) : subtextColor.withOpacity(0.1),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Text(
+                                  cat,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: sel ? AppColors.terra : subtextColor,
+                                  ),
+                                ),
+                              ),
+                            );
+                          }),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: _titleCtrl,
+                      style: TextStyle(
+                        fontFamily: 'Georgia',
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                        color: textColor,
+                      ),
+                      decoration: InputDecoration(
+                        hintText: 'Chapter title...',
+                        hintStyle: TextStyle(color: subtextColor.withOpacity(0.55), fontFamily: 'Georgia'),
+                        border: InputBorder.none,
+                      ),
+                    ),
+                    Divider(color: subtextColor.withOpacity(0.18)),
+                    TextField(
+                      controller: _bodyCtrl,
+                      maxLines: null,
+                      minLines: 10,
+                      onChanged: (_) => setState(() {}),
+                      style: TextStyle(
+                        fontFamily: 'Georgia',
+                        fontSize: _fontSize,
+                        height: 1.75,
+                        color: textColor,
+                      ),
+                      decoration: InputDecoration(
+                        hintText: 'Write from the heart...',
+                        hintStyle: TextStyle(color: subtextColor.withOpacity(0.5), fontFamily: 'Georgia'),
+                        border: InputBorder.none,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          '$words words',
+                          style: TextStyle(fontSize: 11, color: subtextColor),
+                        ),
+                        GestureDetector(
+                          onTap: () async {
+                            final picked = await showDatePicker(
+                              context: context,
+                              initialDate: _sealedUntilDate ?? DateTime.now().add(const Duration(days: 1)),
+                              firstDate: DateTime.now().add(const Duration(days: 1)),
+                              lastDate: DateTime.now().add(const Duration(days: 3650)),
+                            );
+                            if (picked != null && mounted) {
+                              setState(() => _sealedUntilDate = picked);
+                            }
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                            decoration: BoxDecoration(
+                              color: subtextColor.withOpacity(0.12),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              _sealedUntilDate == null
+                                  ? '🔓 Open immediately'
+                                  : '🔒 Sealed until ${_sealedUntilDate!.toIso8601String().split('T').first}',
+                              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: textColor),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildOpenLetterPage({
+    required LetterItem letter,
+    required int chapterNum,
+    required bool isPaperDark,
+    required Color paperBg,
+    required Color textColor,
+    required Color subtextColor,
+  }) {
+    final sealColor = _getSealColor(letter.sealType);
+    final dateStr = letter.writtenDate.split('T').first;
+    final cleanBody = letter.body.trim();
+    final hasDropCap = cleanBody.length > 2;
+    final firstChar = hasDropCap ? cleanBody.substring(0, 1) : '';
+    final restBody = hasDropCap ? cleanBody.substring(1) : cleanBody;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: Container(
+        decoration: BoxDecoration(
+          color: paperBg,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(
+            color: isPaperDark ? Colors.white.withOpacity(0.12) : Colors.black.withOpacity(0.09),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(isPaperDark ? 0.38 : 0.09),
+              blurRadius: 18,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(24),
+          child: Stack(
+            children: [
+              Positioned(
+                top: 0,
+                bottom: 0,
+                left: 0,
+                width: 20,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        Colors.black.withOpacity(isPaperDark ? 0.38 : 0.08),
+                        Colors.transparent,
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(28, 28, 24, 32),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'CHAPTER ${_toRoman(chapterNum)}',
+                          style: TextStyle(
+                            fontFamily: 'Georgia',
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 1.6,
+                            color: sealColor,
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: sealColor.withOpacity(0.12),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            letter.category.toUpperCase(),
+                            style: TextStyle(
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 0.7,
+                              color: sealColor,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      letter.title,
+                      style: TextStyle(
+                        fontFamily: 'Georgia',
+                        fontSize: 25,
+                        fontWeight: FontWeight.bold,
+                        color: textColor,
+                        height: 1.25,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      dateStr,
+                      style: TextStyle(
+                        fontFamily: 'Georgia',
+                        fontSize: 12,
+                        fontStyle: FontStyle.italic,
+                        color: subtextColor,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Expanded(child: Divider(color: subtextColor.withOpacity(0.18), thickness: 1)),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          child: Text('✦ ⋆⋅♥⋅⋆ ✦', style: TextStyle(fontSize: 11, color: sealColor.withOpacity(0.8))),
+                        ),
+                        Expanded(child: Divider(color: subtextColor.withOpacity(0.18), thickness: 1)),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    if (hasDropCap)
+                      RichText(
+                        text: TextSpan(
+                          children: [
+                            TextSpan(
+                              text: firstChar,
+                              style: TextStyle(
+                                fontFamily: 'Georgia',
+                                fontSize: _fontSize * 2.1,
+                                fontWeight: FontWeight.bold,
+                                height: 1.0,
+                                color: sealColor,
+                              ),
+                            ),
+                            TextSpan(
+                              text: restBody,
+                              style: TextStyle(
+                                fontFamily: 'Georgia',
+                                fontSize: _fontSize,
+                                height: 1.78,
+                                letterSpacing: 0.2,
+                                color: textColor.withOpacity(0.92),
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    else
+                      SelectableText(
+                        cleanBody,
+                        style: TextStyle(
+                          fontFamily: 'Georgia',
+                          fontSize: _fontSize,
+                          height: 1.78,
+                          color: textColor.withOpacity(0.92),
+                        ),
+                      ),
+                    if (letter.voiceUrl != null && letter.voiceUrl!.isNotEmpty) ...[
+                      const SizedBox(height: 24),
+                      SanctuaryVoicePlayer(
+                        id: 'letter_${letter.id}',
+                        audioUrl: letter.voiceUrl!,
+                        isDark: isPaperDark,
+                        title: 'Voice Note 🎙️',
+                      ),
+                    ],
+                    const SizedBox(height: 30),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        Text(
+                          '— Yours, ${letter.authorName}',
+                          style: TextStyle(
+                            fontFamily: 'Georgia',
+                            fontSize: 14,
+                            fontStyle: FontStyle.italic,
+                            fontWeight: FontWeight.w600,
+                            color: textColor,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Container(
+                          width: 34,
+                          height: 34,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: sealColor,
+                          ),
+                          alignment: Alignment.center,
+                          child: const Text('♥', style: TextStyle(color: Colors.white, fontSize: 14)),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLockedLetterPage({
+    required LetterItem letter,
+    required int chapterNum,
+    required bool isPaperDark,
+    required Color paperBg,
+    required Color textColor,
+    required Color subtextColor,
+  }) {
+    final sealColor = _getSealColor(letter.sealType);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: Container(
+        decoration: BoxDecoration(
+          color: paperBg,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(
+            color: isPaperDark ? Colors.white.withOpacity(0.12) : Colors.black.withOpacity(0.09),
+          ),
+        ),
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(32.0),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'CHAPTER ${_toRoman(chapterNum)}',
+                  style: TextStyle(
+                    fontFamily: 'Georgia',
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 1.5,
+                    color: sealColor,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Container(
+                  width: 78,
+                  height: 78,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: sealColor.withOpacity(0.16),
+                    border: Border.all(color: sealColor.withOpacity(0.45), width: 2),
+                  ),
+                  child: const Center(child: Text('🔒', style: TextStyle(fontSize: 32))),
+                ),
+                const SizedBox(height: 22),
+                Text(
+                  letter.title,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: 'Georgia',
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                    color: textColor,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  'Sealed with wax by ${letter.authorName}',
+                  style: TextStyle(fontSize: 13, color: subtextColor, fontFamily: 'Georgia', fontStyle: FontStyle.italic),
+                ),
+                const SizedBox(height: 20),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: AppColors.amber.withOpacity(0.12),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: AppColors.amber.withOpacity(0.35)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.lock_clock_rounded, color: AppColors.amber, size: 17),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Unlocks on ${letter.sealedUntilDate}',
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.amber,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

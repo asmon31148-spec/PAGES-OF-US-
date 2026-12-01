@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:permission_handler/permission_handler.dart';
 import '../widgets/update_dialog.dart';
 
 class UpdateInfo {
@@ -178,13 +179,21 @@ class UpdateService {
     final client = http.Client();
     try {
       final request = http.Request('GET', Uri.parse(downloadUrl));
-      final response = await client.send(request);
+      final response = await client.send(request).timeout(const Duration(seconds: 30));
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        throw Exception('Server returned HTTP ${response.statusCode}');
+      }
 
       final total = response.contentLength ?? 0;
       int downloaded = 0;
 
-      final tempDir = await getTemporaryDirectory();
-      final apkFile = File('${tempDir.path}/PagesOfUs_Update.apk');
+      Directory? saveDir;
+      try {
+        saveDir = await getExternalStorageDirectory();
+      } catch (_) {}
+      saveDir ??= await getTemporaryDirectory();
+
+      final apkFile = File('${saveDir.path}/PagesOfUs_Update.apk');
       if (await apkFile.exists()) {
         await apkFile.delete();
       }
@@ -201,11 +210,29 @@ class UpdateService {
       await sink.flush();
       await sink.close();
 
-      // Trigger Android Native Package Installer
-      await OpenFilex.open(
+      if (downloaded < 1000000 || (total > 0 && downloaded < total)) {
+        throw Exception('Incomplete APK file ($downloaded / $total bytes)');
+      }
+
+      // Ensure "Install unknown apps" permission is granted on Android 8+
+      if (Platform.isAndroid) {
+        final installStatus = await Permission.requestInstallPackages.status;
+        if (!installStatus.isGranted) {
+          final req = await Permission.requestInstallPackages.request();
+          if (!req.isGranted) {
+            throw Exception('Please allow "Install unknown apps" for Pages of Us in Settings, then try again.');
+          }
+        }
+      }
+
+      // Trigger Android Native Package Installer and verify result
+      final openResult = await OpenFilex.open(
         apkFile.path,
         type: 'application/vnd.android.package-archive',
       );
+      if (openResult.type != ResultType.done) {
+        throw Exception('Could not launch installer (${openResult.message})');
+      }
     } finally {
       client.close();
     }

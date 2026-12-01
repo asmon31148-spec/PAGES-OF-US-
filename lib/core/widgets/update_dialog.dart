@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../services/update_service.dart';
 
 class UpdateDialog extends StatefulWidget {
@@ -42,9 +43,10 @@ class _UpdateDialogState extends State<UpdateDialog> {
       }
     } catch (e) {
       if (mounted) {
+        final msg = e.toString().replaceFirst('Exception: ', '').trim();
         setState(() {
           _isDownloading = false;
-          _error = 'Download failed. Please check your internet connection.';
+          _error = msg.isNotEmpty ? msg : 'Update failed. Please try opening in browser.';
         });
       }
     }
@@ -184,7 +186,17 @@ class _UpdateDialogState extends State<UpdateDialog> {
                       onPressed: () => Navigator.pop(context),
                       child: const Text('Dismiss', style: TextStyle(color: Color(0xFF94A3B8))),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 6),
+                    TextButton(
+                      onPressed: () async {
+                        final uri = Uri.tryParse(widget.updateInfo.apkDownloadUrl);
+                        if (uri != null) {
+                          await launchUrl(uri, mode: LaunchMode.externalApplication);
+                        }
+                      },
+                      child: const Text('Browser', style: TextStyle(color: Color(0xFF818CF8))),
+                    ),
+                    const SizedBox(width: 6),
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF4F46E5),

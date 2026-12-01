@@ -1066,6 +1066,51 @@ class MemoriesProvider extends ChangeNotifier {
     }
   }
 
+  Future<void> updateLetter({
+    required String spaceId,
+    required String letterId,
+    required String title,
+    required String body,
+    required String sealType,
+    required String category,
+    String? sealedUntilDate,
+  }) async {
+    final idx = _letters.indexWhere((l) => l.id == letterId);
+    if (idx == -1) return;
+
+    final prev = _letters[idx];
+    final updated = LetterItem(
+      id: prev.id,
+      title: title,
+      body: body,
+      author: prev.author,
+      authorName: prev.authorName,
+      isMine: prev.isMine,
+      createdAt: prev.createdAt,
+      writtenDate: prev.writtenDate,
+      sealType: sealType,
+      category: category,
+      sealedUntilDate: sealedUntilDate,
+      voiceUrl: prev.voiceUrl,
+      isRead: prev.isRead,
+    );
+    _letters[idx] = updated;
+    notifyListeners();
+
+    try {
+      final supabase = SupabaseService.client;
+      if (supabase != null) {
+        await supabase.from('letters').update({
+          'title': title,
+          'body': body,
+          'seal_type': sealType,
+          'category': category,
+          'sealed_until_date': sealedUntilDate,
+        }).eq('id', letterId);
+      }
+    } catch (_) {}
+  }
+
   Future<bool> deleteLetter(String spaceId, String letterId) async {
     final idx = _letters.indexWhere((l) => l.id == letterId);
     final target = idx != -1 ? _letters[idx] : null;
