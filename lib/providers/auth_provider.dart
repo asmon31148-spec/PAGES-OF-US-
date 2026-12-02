@@ -426,6 +426,12 @@ class AuthProvider extends ChangeNotifier {
         await LocalCacheService.setCachedUser(profile!.toJson());
         if (spaceData != null) {
           await LocalCacheService.setCachedSpace(spaceData.toJson());
+          unawaited(SupabaseService.syncSpaceToSupabase(
+            spaceId: spaceData.id,
+            members: spaceData.members,
+            pairCode: spaceData.pairCode,
+            name: spaceData.name,
+          ));
           _listenToSpace(spaceData.id, canonicalUid);
           _listenToUser(canonicalUid);
 

@@ -434,6 +434,13 @@ class FirebaseService {
       'space_id': spaceId,
     }, SetOptions(merge: true));
 
+    await SupabaseService.syncSpaceToSupabase(
+      spaceId: spaceId,
+      members: space.members,
+      pairCode: pairCode,
+      name: space.name,
+    );
+
     return space;
   }
 
@@ -587,6 +594,13 @@ class FirebaseService {
         }
       } catch (_) {}
     }
+
+    await SupabaseService.syncSpaceToSupabase(
+      spaceId: targetSpaceId,
+      members: updatedMembers,
+      pairCode: existingSpace.pairCode,
+      name: updatedSpace.name,
+    );
 
     return updatedSpace;
   }
@@ -802,6 +816,19 @@ class FirebaseService {
       'partnerId': null,
       'partner_id': null,
     }, SetOptions(merge: true));
+
+    await SupabaseService.syncSpaceToSupabase(
+      spaceId: currentSpace.id,
+      members: remainingMembers,
+      pairCode: currentSpace.pairCode,
+      name: currentSpace.name,
+    );
+    await SupabaseService.syncSpaceToSupabase(
+      spaceId: newSpaceId,
+      members: newSpace.members,
+      pairCode: newPairCode,
+      name: newSpace.name,
+    );
 
     // 4. Clear partnerId on remaining members (ex-partner) & purge departing user's location
     try {

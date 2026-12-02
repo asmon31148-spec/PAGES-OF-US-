@@ -27,6 +27,31 @@ class SupabaseService {
   static User? get currentAuthUser => null;
   static Future<void> signOut() async {}
 
+  /// Automatically mirrors any Firestore space (created, paired, or unpaired)
+  /// into Supabase `public.spaces` so RLS works seamlessly for all new & existing users.
+  static Future<void> syncSpaceToSupabase({
+    required String spaceId,
+    required List<String> members,
+    String? pairCode,
+    String? name,
+  }) async {
+    try {
+      final client = _client;
+      if (client == null || spaceId.isEmpty || members.isEmpty) return;
+      final creatorId = members.first;
+      final partnerId = members.length > 1 ? members[1] : null;
+      await client.from('spaces').upsert({
+        'id': spaceId,
+        'creator_id': creatorId,
+        'partner_id': partnerId,
+        if (pairCode != null && pairCode.isNotEmpty) 'pair_code': pairCode,
+        if (name != null && name.isNotEmpty) 'name': name,
+      }, onConflict: 'id');
+    } catch (e) {
+      debugPrint('[SupabaseService] syncSpaceToSupabase note: $e');
+    }
+  }
+
   // Realtime Broadcast Channel
   static RealtimeChannel? _channel;
   static String? _currentSpaceId;
