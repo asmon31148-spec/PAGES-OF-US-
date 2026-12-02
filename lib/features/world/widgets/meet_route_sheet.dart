@@ -376,7 +376,7 @@ class _MeetRouteSheetState extends State<MeetRouteSheet> {
                             child: Padding(
                               padding: const EdgeInsets.all(24),
                               child: Text(
-                                _error ?? 'Could not load meet route.',
+                                'Could not load meet route.',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(color: softColor),
                               ),

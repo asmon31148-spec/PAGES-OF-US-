@@ -164,7 +164,7 @@ class _AddMemoryDialogState extends State<AddMemoryDialog> {
       );
       return;
     }
-    if (_selectedMediaFile == null && _recordedAudioPath == null) {
+    if (_selectedMediaFile == null && _recordedAudioFile == null) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please attach a photo, video, or voice whisper first.')),

@@ -513,7 +513,8 @@ class FirebaseService {
     final existingSpace = SpaceModel.fromJson(spaceDoc.data()!);
 
     // 2. Atomically join target space via Firestore transaction (prevents 2-member race)
-    final spaceRef = firestore.collection('spaces').doc(targetSpaceId);
+    final resolvedSpaceId = targetSpaceId;
+    final spaceRef = firestore.collection('spaces').doc(resolvedSpaceId);
     final updatedSpace = await firestore.runTransaction<SpaceModel>((tx) async {
       final spaceDoc = await tx.get(spaceRef);
       if (!spaceDoc.exists || spaceDoc.data() == null) {
@@ -541,7 +542,7 @@ class FirebaseService {
       tx.set(
         spaceRef,
         {
-          'id': targetSpaceId,
+          'id': resolvedSpaceId,
           'members': updatedMembers,
           'partnerId': partnerUid,
           'partner_id': partnerUid,
@@ -551,7 +552,7 @@ class FirebaseService {
       );
 
       return SpaceModel(
-        id: targetSpaceId,
+        id: resolvedSpaceId,
         name: latestSpace.name.isNotEmpty ? latestSpace.name : 'Our Sanctuary',
         pairCode: latestSpace.pairCode,
         partnerId: partnerUid,
@@ -600,9 +601,9 @@ class FirebaseService {
     }
 
     await SupabaseService.syncSpaceToSupabase(
-      spaceId: targetSpaceId,
-      members: updatedMembers,
-      pairCode: existingSpace.pairCode,
+      spaceId: resolvedSpaceId,
+      members: updatedSpace.members,
+      pairCode: updatedSpace.pairCode,
       name: updatedSpace.name,
     );
 
