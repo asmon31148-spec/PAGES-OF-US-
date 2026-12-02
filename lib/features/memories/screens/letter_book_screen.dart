@@ -50,7 +50,8 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
   bool _isSaving = false;
 
   static const _prefFontSize = 'letter_book_font_size';
-  static const _prefPaperTint = 'letter_book_paper_tint';
+  static const _prefPaperTintDark = 'letter_book_paper_tint_dark';
+  static const _prefPaperTintLight = 'letter_book_paper_tint_light';
   static const _prefDraftTitle = 'letter_book_draft_title';
   static const _prefDraftBody = 'letter_book_draft_body';
 
@@ -60,7 +61,15 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
     _currentIndex = widget.initialIndex.clamp(0, widget.letters.isNotEmpty ? widget.letters.length - 1 : 0);
     _pageController = PageController(initialPage: _currentIndex);
     _isWriting = widget.startInWriteMode;
-    _loadReaderPrefs();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        final isDark = context.read<ThemeProvider>().isDark;
+        setState(() {
+          _paperTint = isDark ? _BookPaperTint.midnight : _BookPaperTint.ivory;
+        });
+        _loadReaderPrefs();
+      }
+    });
     _titleCtrl.addListener(_saveDraftQuietly);
     _bodyCtrl.addListener(_saveDraftQuietly);
   }
@@ -70,7 +79,8 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
       final prefs = await SharedPreferences.getInstance();
       final isDark = mounted ? context.read<ThemeProvider>().isDark : false;
       final savedSize = prefs.getDouble(_prefFontSize);
-      final savedTintIdx = prefs.getInt(_prefPaperTint);
+      final tintKey = isDark ? _prefPaperTintDark : _prefPaperTintLight;
+      final savedTintIdx = prefs.getInt(tintKey);
       final draftTitle = prefs.getString(_prefDraftTitle) ?? '';
       final draftBody = prefs.getString(_prefDraftBody) ?? '';
 
@@ -123,7 +133,8 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
     setState(() => _paperTint = next);
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setInt(_prefPaperTint, nextIdx);
+      final isDark = mounted ? context.read<ThemeProvider>().isDark : false;
+      await prefs.setInt(isDark ? _prefPaperTintDark : _prefPaperTintLight, nextIdx);
     } catch (_) {}
   }
 
@@ -384,7 +395,9 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = context.watch<ThemeProvider>().isDark;
+    final themeProv = context.watch<ThemeProvider>();
+    final isDark = themeProv.isDark;
+    final palette = themeProv.currentPalette;
     final auth = context.watch<AuthProvider>();
     final memLetters = context.watch<MemoriesProvider>().letters;
     final letters = memLetters.isNotEmpty ? memLetters : widget.letters;
@@ -472,11 +485,11 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                               _isWriting
                                   ? (_editingLetterId != null ? 'EDITING CHAPTER' : 'NEW LETTER')
                                   : 'OUR STORYBOOK',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 10,
                                 fontWeight: FontWeight.bold,
                                 letterSpacing: 1.4,
-                                color: AppColors.terra,
+                                color: palette.accentColor,
                               ),
                             ),
                             Text(
@@ -545,29 +558,29 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                             tooltip: 'Edit Letter',
                             visualDensity: VisualDensity.compact,
                             onPressed: () => _enterEditMode(currentLetter),
-                            icon: const Icon(Icons.edit_outlined, size: 18, color: AppColors.terra),
+                            icon: Icon(Icons.edit_outlined, size: 18, color: palette.accentColor),
                           ),
                         IconButton(
                           tooltip: 'Write New Letter',
                           visualDensity: VisualDensity.compact,
                           onPressed: _enterWriteNewMode,
-                          icon: const Icon(Icons.post_add_rounded, size: 20, color: AppColors.terra),
+                          icon: Icon(Icons.post_add_rounded, size: 20, color: palette.accentColor),
                         ),
                       ] else ...[
                         ElevatedButton.icon(
                           onPressed: _isSaving ? null : _saveLetter,
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.terra,
-                            foregroundColor: Colors.white,
+                            backgroundColor: palette.accentColor,
+                            foregroundColor: palette.onAccentText,
                             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
                             elevation: 0,
                           ),
                           icon: _isSaving
-                              ? const SizedBox(
+                              ? SizedBox(
                                   width: 14,
                                   height: 14,
-                                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                  child: CircularProgressIndicator(strokeWidth: 2, color: palette.onAccentText),
                                 )
                               : const Icon(Icons.check_rounded, size: 16),
                           label: Text(_editingLetterId != null ? 'Save' : 'Seal', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
@@ -605,8 +618,8 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                                   ElevatedButton.icon(
                                     onPressed: _enterWriteNewMode,
                                     style: ElevatedButton.styleFrom(
-                                      backgroundColor: AppColors.terra,
-                                      foregroundColor: Colors.white,
+                                      backgroundColor: palette.accentColor,
+                                      foregroundColor: palette.onAccentText,
                                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                                     ),
                                     icon: const Icon(Icons.edit_rounded, size: 16),
@@ -640,6 +653,87 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                               },
                             )),
                 ),
+
+                // 3. Bottom Chapter Navigation Bar (Reader Mode)
+                if (!_isWriting && letters.length > 1)
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+                    decoration: BoxDecoration(
+                      color: paperBg,
+                      border: Border(
+                        top: BorderSide(
+                          color: isPaperDark
+                              ? Colors.white.withValues(alpha: 0.10)
+                              : Colors.black.withValues(alpha: 0.08),
+                        ),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        TextButton.icon(
+                          onPressed: safeIdx > 0
+                              ? () {
+                                  HapticFeedback.selectionClick();
+                                  setState(() => _currentIndex = safeIdx - 1);
+                                }
+                              : null,
+                          icon: Icon(
+                            Icons.chevron_left_rounded,
+                            size: 20,
+                            color: safeIdx > 0 ? textColor : subtextColor.withValues(alpha: 0.4),
+                          ),
+                          label: Text(
+                            'Previous',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                              color: safeIdx > 0 ? textColor : subtextColor.withValues(alpha: 0.4),
+                            ),
+                          ),
+                        ),
+                        Text(
+                          '${safeIdx + 1} / ${letters.length}',
+                          style: TextStyle(
+                            fontFamily: 'Georgia',
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.bold,
+                            color: palette.accentColor,
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: safeIdx < letters.length - 1
+                              ? () {
+                                  HapticFeedback.selectionClick();
+                                  setState(() => _currentIndex = safeIdx + 1);
+                                }
+                              : null,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'Next',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: safeIdx < letters.length - 1
+                                      ? textColor
+                                      : subtextColor.withValues(alpha: 0.4),
+                                ),
+                              ),
+                              Icon(
+                                Icons.chevron_right_rounded,
+                                size: 20,
+                                color: safeIdx < letters.length - 1
+                                    ? textColor
+                                    : subtextColor.withValues(alpha: 0.4),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
               ],
             ),
           ),
@@ -701,52 +795,101 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          ...seals.map((s) {
+                    // Row 1: Wax Seal + Time-Lock Pill
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: seals.map((s) {
                             final c = _getSealColor(s);
                             final sel = _selectedSeal == s;
                             return GestureDetector(
                               onTap: () => setState(() => _selectedSeal = s),
                               child: Container(
                                 margin: const EdgeInsets.only(right: 8),
-                                width: 24,
-                                height: 24,
+                                width: 26,
+                                height: 26,
                                 decoration: BoxDecoration(
                                   color: c,
                                   shape: BoxShape.circle,
                                   border: sel ? Border.all(color: textColor, width: 2) : null,
                                 ),
-                                child: sel ? const Icon(Icons.check, size: 13, color: Colors.white) : null,
+                                child: sel ? const Icon(Icons.check, size: 14, color: Colors.white) : null,
                               ),
                             );
-                          }),
-                          const SizedBox(width: 8),
-                          ...categories.map((cat) {
-                            final sel = _selectedCategory == cat;
-                            return GestureDetector(
-                              onTap: () => setState(() => _selectedCategory = cat),
-                              child: Container(
-                                margin: const EdgeInsets.only(right: 6),
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                                decoration: BoxDecoration(
-                                  color: sel ? AppColors.terra.withOpacity(0.18) : subtextColor.withOpacity(0.1),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Text(
-                                  cat,
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                    color: sel ? AppColors.terra : subtextColor,
-                                  ),
+                          }).toList(),
+                        ),
+                        GestureDetector(
+                          onTap: () async {
+                            final picked = await showDatePicker(
+                              context: context,
+                              initialDate: _sealedUntilDate ?? DateTime.now().add(const Duration(days: 1)),
+                              firstDate: DateTime.now().add(const Duration(days: 1)),
+                              lastDate: DateTime.now().add(const Duration(days: 3650)),
+                            );
+                            if (picked != null && mounted) {
+                              setState(() => _sealedUntilDate = picked);
+                            }
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                            decoration: BoxDecoration(
+                              color: _sealedUntilDate != null
+                                  ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.16)
+                                  : subtextColor.withOpacity(0.10),
+                              borderRadius: BorderRadius.circular(12),
+                              border: _sealedUntilDate != null
+                                  ? Border.all(
+                                      color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.45),
+                                    )
+                                  : null,
+                            ),
+                            child: Text(
+                              _sealedUntilDate == null
+                                  ? '🔓 Open now'
+                                  : '🔒 ${_sealedUntilDate!.toIso8601String().split('T').first}',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: _sealedUntilDate != null
+                                    ? Theme.of(context).colorScheme.primary
+                                    : textColor,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    // Row 2: Category Chips
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: categories.map((cat) {
+                          final sel = _selectedCategory == cat;
+                          final accent = Theme.of(context).colorScheme.primary;
+                          return GestureDetector(
+                            onTap: () => setState(() => _selectedCategory = cat),
+                            child: Container(
+                              margin: const EdgeInsets.only(right: 8),
+                              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: sel ? accent.withValues(alpha: 0.18) : subtextColor.withOpacity(0.10),
+                                borderRadius: BorderRadius.circular(12),
+                                border: sel ? Border.all(color: accent.withValues(alpha: 0.45)) : null,
+                              ),
+                              child: Text(
+                                cat,
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: sel ? FontWeight.w700 : FontWeight.w500,
+                                  color: sel ? accent : subtextColor,
                                 ),
                               ),
-                            );
-                          }),
-                        ],
+                            ),
+                          );
+                        }).toList(),
                       ),
                     ),
                     const SizedBox(height: 16),

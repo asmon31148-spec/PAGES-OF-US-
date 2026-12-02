@@ -24,49 +24,108 @@ class _LetterboxSubviewState extends State<LetterboxSubview> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = context.watch<ThemeProvider>().isDark;
+    final themeProv = context.watch<ThemeProvider>();
+    final isDark = themeProv.isDark;
+    final palette = themeProv.currentPalette;
     final memoriesProvider = context.watch<MemoriesProvider>();
     final authProvider = context.watch<AuthProvider>();
     final spaceId = authProvider.effectiveSpaceId ?? '';
-    final user = authProvider.user;
 
     final letters = memoriesProvider.letters;
+    final sealedCount = letters.where((l) {
+      if (l.sealedUntilDate == null) return false;
+      final todayStr = DateFormat('yyyy-MM-dd').format(DateTime.now());
+      return todayStr.compareTo(l.sealedUntilDate!) < 0;
+    }).length;
 
     return Column(
       children: [
-        // Top Action Bar
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        // Redesigned Storybook Hero Card
+        LiquidGlassCard(
+          margin: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          padding: const EdgeInsets.all(16),
+          radius: 22,
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'LETTERBOX ARCHIVE',
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 1,
-                      color: AppColors.terra,
-                    ),
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: palette.accentColor.withValues(alpha: isDark ? 0.20 : 0.12),
+                  border: Border.all(
+                    color: palette.accentColor.withValues(alpha: 0.40),
                   ),
-                  Text(
-                    '${letters.length} Sealed Letters',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: isDark ? AppColors.darkSoft : AppColors.lightSoft,
-                    ),
-                  ),
-                ],
+                ),
+                alignment: Alignment.center,
+                child: Icon(Icons.menu_book_rounded, color: palette.accentColor, size: 22),
               ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'OUR STORYBOOK',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.2,
+                        color: palette.accentColor,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      letters.isEmpty
+                          ? 'Start your first chapter'
+                          : '${letters.length} ${letters.length == 1 ? 'letter' : 'letters'}${sealedCount > 0 ? ' · $sealedCount sealed' : ''}',
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        color: palette.primaryText,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (letters.isNotEmpty) ...[
+                GestureDetector(
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => LetterBookScreen(
+                          letters: letters,
+                          spaceId: spaceId,
+                          startInWriteMode: false,
+                        ),
+                      ),
+                    );
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: palette.subtleFillColor(isDark),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: palette.crispBorderColor(isDark)),
+                    ),
+                    child: Text(
+                      'Read',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: palette.primaryText,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+              ],
               LiquidGlassButton(
-                primaryColor: AppColors.terra,
+                primaryColor: palette.accentColor,
                 icon: Icons.edit_rounded,
-                label: 'Write Letter',
+                label: 'Write',
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                radius: 18,
+                radius: 14,
                 onPressed: () {
                   Navigator.of(context).push(
                     MaterialPageRoute(
@@ -85,18 +144,20 @@ class _LetterboxSubviewState extends State<LetterboxSubview> {
 
         // Letters List
         if (letters.isEmpty)
-          Padding(
-            padding: const EdgeInsets.all(48.0),
+          LiquidGlassCard(
+            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 36),
+            radius: 22,
             child: Column(
               children: [
-                const Text('✉️', style: TextStyle(fontSize: 48)),
+                const Text('✉️', style: TextStyle(fontSize: 44)),
                 const SizedBox(height: 12),
                 Text(
                   'No sealed letters yet',
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    color: isDark ? AppColors.darkInk : AppColors.lightInk,
+                    color: palette.primaryText,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -104,8 +165,9 @@ class _LetterboxSubviewState extends State<LetterboxSubview> {
                   'Write a quiet note, an open-when letter, or set a sealed-until date for your partner.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontSize: 12,
-                    color: isDark ? AppColors.darkSoft : AppColors.lightSoft,
+                    fontSize: 12.5,
+                    height: 1.45,
+                    color: palette.secondaryText,
                   ),
                 ),
               ],
@@ -115,12 +177,12 @@ class _LetterboxSubviewState extends State<LetterboxSubview> {
           ListView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 40),
             itemCount: letters.length,
             itemBuilder: (context, index) {
               final letter = letters[index];
               return RepaintBoundary(
-                child: _buildEnvelopeCard(context, letter, isDark, spaceId, letters, index),
+                child: _buildEnvelopeCard(context, letter, isDark, palette, spaceId, letters, index),
               );
             },
           ),
@@ -132,18 +194,19 @@ class _LetterboxSubviewState extends State<LetterboxSubview> {
     BuildContext context,
     LetterItem letter,
     bool isDark,
+    dynamic palette,
     String spaceId,
     List<LetterItem> allLetters,
     int index,
   ) {
-    Color sealColor = isDark ? AppColors.sageLight : AppColors.sage;
+    Color sealColor = palette.accentColor;
+    if (letter.sealType == 'green') sealColor = isDark ? AppColors.sageLight : AppColors.sage;
     if (letter.sealType == 'terra') sealColor = AppColors.terra;
     if (letter.sealType == 'slate') sealColor = isDark ? const Color(0xFF94A3B8) : AppColors.slate;
     if (letter.sealType == 'rose') sealColor = isDark ? const Color(0xFFF472B6) : AppColors.rose;
 
-    final badgeTextColor = isDark
-        ? (sealColor == AppColors.sage ? AppColors.sageLight : sealColor)
-        : sealColor;
+    final badgeTextColor = sealColor;
+    final timelockColor = isDark ? AppColors.gold : AppColors.goldDark;
 
     // Check sealed until date
     bool isSealed = false;
@@ -153,6 +216,12 @@ class _LetterboxSubviewState extends State<LetterboxSubview> {
         isSealed = true;
       }
     }
+
+    final parsedDate = DateTime.tryParse(letter.writtenDate)?.toLocal();
+    final dateLabel = parsedDate != null
+        ? DateFormat('MMM d, yyyy').format(parsedDate)
+        : letter.writtenDate.split('T').first;
+    final snippet = (!isSealed || letter.isMine) ? letter.body.trim().replaceAll('\n', ' ') : '';
 
     return LiquidGlassCard(
       margin: const EdgeInsets.only(bottom: 12),
@@ -226,36 +295,55 @@ class _LetterboxSubviewState extends State<LetterboxSubview> {
                     ),
                     if (isSealed) ...[
                       const SizedBox(width: 6),
-                      const Text(
-                        'TIMELOCKED',
-                        style: TextStyle(
-                          fontSize: 9,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.amber,
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: timelockColor.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          'TIMELOCKED',
+                          style: TextStyle(
+                            fontSize: 9,
+                            fontWeight: FontWeight.bold,
+                            color: timelockColor,
+                          ),
                         ),
                       ),
                     ],
                   ],
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 5),
                 Text(
                   letter.title,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 14,
+                    fontSize: 15,
                     fontWeight: FontWeight.bold,
-                    color: isDark ? AppColors.darkInk : AppColors.lightInk,
+                    color: palette.primaryText,
                   ),
                 ),
-                const SizedBox(height: 2),
+                if (snippet.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    snippet,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: palette.secondaryText,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 4),
                 Text(
-                  'From ${letter.authorName} · ${letter.writtenDate.split("T").first}',
+                  'From ${letter.authorName} · $dateLabel',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 11,
-                    color: isDark ? AppColors.darkSoft : AppColors.lightSoft,
+                    color: palette.secondaryText.withValues(alpha: 0.85),
                   ),
                 ),
               ],
@@ -263,8 +351,8 @@ class _LetterboxSubviewState extends State<LetterboxSubview> {
           ),
 
           Icon(
-            Icons.chevron_right,
-            color: isDark ? AppColors.darkSoft : AppColors.lightSoft,
+            Icons.chevron_right_rounded,
+            color: palette.secondaryText,
             size: 20,
           ),
         ],
