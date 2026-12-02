@@ -42,6 +42,7 @@ class AppTopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDarkTheme = context.select<ThemeProvider, bool>((t) => t.isDark);
+    final palette = context.select<ThemeProvider, dynamic>((t) => t.currentPalette);
     final isAudioPlaying = context.select<AudioProvider, bool>((a) => a.isPlaying);
     final user = context.select<AuthProvider, dynamic>((a) => a.user);
     final hasPartner = context.select<AuthProvider, bool>((a) => a.partner != null);
@@ -143,7 +144,7 @@ class AppTopBar extends StatelessWidget {
                         Icon(
                           Icons.visibility_rounded,
                           size: 13.5,
-                          color: isDark ? AppColors.darkInk : AppColors.sage,
+                          color: forceDark ? AppColors.romanceRoseGold : palette.accentColor,
                         ),
                         if (hasPartner && partnerBattery != null) ...[
                           Builder(
@@ -210,15 +211,13 @@ class AppTopBar extends StatelessWidget {
                     margin: const EdgeInsets.only(right: 6),
                     decoration: BoxDecoration(
                       color: isAudioPlaying
-                          ? AppColors.sage.withValues(alpha: 0.18)
-                          : (isDark
-                              ? Colors.white.withValues(alpha: 0.08)
-                              : Colors.black.withValues(alpha: 0.05)),
+                          ? palette.accentColor.withValues(alpha: 0.18)
+                          : palette.subtleFillColor(isDark),
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
                         color: isAudioPlaying
-                            ? AppColors.sage.withValues(alpha: 0.65)
-                            : (isDark ? Colors.white.withValues(alpha: 0.18) : Colors.black.withValues(alpha: 0.10)),
+                            ? palette.accentColor.withValues(alpha: 0.55)
+                            : palette.crispBorderColor(isDark),
                         width: 1.0,
                       ),
                     ),
@@ -265,14 +264,10 @@ class AppTopBar extends StatelessWidget {
                     height: 32,
                     margin: const EdgeInsets.only(right: 6),
                     decoration: BoxDecoration(
-                      color: isDark
-                          ? Colors.white.withValues(alpha: 0.08)
-                          : Colors.black.withValues(alpha: 0.05),
+                      color: palette.subtleFillColor(isDark),
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: isDark
-                            ? Colors.white.withValues(alpha: 0.18)
-                            : Colors.black.withValues(alpha: 0.10),
+                        color: palette.crispBorderColor(isDark),
                         width: 1.0,
                       ),
                     ),
@@ -280,7 +275,7 @@ class AppTopBar extends StatelessWidget {
                     child: Icon(
                       isDark ? Icons.wb_sunny_rounded : Icons.nightlight_round,
                       size: 15,
-                      color: isDark ? const Color(0xFFFBBF24) : AppColors.terra,
+                      color: isDark ? const Color(0xFFFBBF24) : palette.accentColor,
                     ),
                   ),
                 ),
@@ -296,7 +291,7 @@ class AppTopBar extends StatelessWidget {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: forceDark ? AppColors.romanceRoseGold : AppColors.sage,
+                      color: forceDark ? AppColors.romanceRoseGold : palette.accentColor,
                       width: 1.0,
                     ),
                   ),

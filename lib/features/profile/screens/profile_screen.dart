@@ -557,8 +557,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                         partner.nickname.isNotEmpty
                                             ? partner.nickname[0].toUpperCase()
                                             : 'P',
-                                        style: const TextStyle(
-                                          color: Colors.white,
+                                        style: TextStyle(
+                                          color: isDark ? Colors.white : AppColors.sage,
                                           fontWeight: FontWeight.bold,
                                         ),
                                       ),
@@ -963,34 +963,42 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   void _confirmDisconnectPartner(BuildContext context, AuthProvider authProvider, String partnerName) {
+    final isDark = context.read<ThemeProvider>().isDark;
     showDialog(
       context: context,
       builder: (dialogCtx) {
         return AlertDialog(
-          backgroundColor: AppColors.darkSurface,
+          backgroundColor: isDark ? AppColors.darkSurface : AppColors.lightSurface,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           title: Row(
-            children: const [
-              Icon(Icons.link_off_rounded, color: AppColors.terra, size: 22),
-              SizedBox(width: 8),
+            children: [
+              const Icon(Icons.link_off_rounded, color: AppColors.terra, size: 22),
+              const SizedBox(width: 8),
               Text(
                 'Disconnect Partner?',
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
-                  color: Colors.white,
+                  color: isDark ? Colors.white : AppColors.lightInk,
                 ),
               ),
             ],
           ),
           content: Text(
             'Are you sure you want to disconnect from $partnerName? Both of you will return to your own private sanctuaries, and you can reconnect anytime.',
-            style: const TextStyle(fontSize: 13, color: AppColors.darkSoft, height: 1.4),
+            style: TextStyle(
+              fontSize: 13,
+              color: isDark ? AppColors.darkSoft : AppColors.lightSoft,
+              height: 1.4,
+            ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogCtx),
-              child: const Text('Cancel', style: TextStyle(color: Colors.white70)),
+              child: Text(
+                'Cancel',
+                style: TextStyle(color: isDark ? Colors.white70 : AppColors.lightSoft),
+              ),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(

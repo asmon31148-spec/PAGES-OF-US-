@@ -382,7 +382,7 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
                             child: _buildActionButton(
                               icon: Icons.add_location_alt_outlined,
                               label: 'Add Place',
-                              color: AppColors.slate,
+                              color: isDark ? AppColors.darkInk : AppColors.slate,
                               isDark: isDark,
                               onTap: () => _showAddPlaceModal(context, spaceId, user?.id, defaultCenter),
                             ),
@@ -2324,7 +2324,9 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                             decoration: BoxDecoration(
-                              color: item.isVisited ? AppColors.sage : Colors.white.withOpacity(0.08),
+                              color: item.isVisited
+                                  ? AppColors.sage
+                                  : (isDark ? Colors.white.withOpacity(0.08) : Colors.black.withOpacity(0.05)),
                               borderRadius: BorderRadius.circular(10),
                               border: Border.all(
                                 color: item.isVisited ? AppColors.sage : (isDark ? Colors.white24 : Colors.black12),

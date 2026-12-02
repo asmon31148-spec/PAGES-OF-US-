@@ -230,15 +230,24 @@ class ThemeModal extends StatelessWidget {
                             height: 38,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: themePalette.accentColor.withValues(alpha: 0.22),
+                              color: isSelected
+                                  ? themePalette.accentColor
+                                  : themePalette.accentColor.withValues(alpha: 0.16),
                               border: Border.all(
-                                color: themePalette.accentColor.withValues(alpha: 0.5),
+                                color: themePalette.accentColor.withValues(alpha: 0.55),
                                 width: 1.0,
                               ),
                             ),
                             alignment: Alignment.center,
                             child: isSelected
-                                ? const Icon(Icons.check, color: Colors.white, size: 18)
+                                ? Icon(
+                                    Icons.check,
+                                    color: ThemeData.estimateBrightnessForColor(themePalette.accentColor) ==
+                                            Brightness.dark
+                                        ? Colors.white
+                                        : const Color(0xFF1A1C22),
+                                    size: 18,
+                                  )
                                 : Text(theme.emoji, style: const TextStyle(fontSize: 16)),
                           ),
                           const SizedBox(width: 14),

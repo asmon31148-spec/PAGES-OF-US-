@@ -58,12 +58,24 @@ class _UpdateDialogState extends State<UpdateDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final primary = theme.colorScheme.primary;
+    final onPrimary = theme.colorScheme.onPrimary;
+    final surface = theme.colorScheme.surface;
+    final innerBg = isDark
+        ? Colors.black.withValues(alpha: 0.24)
+        : Colors.black.withValues(alpha: 0.04);
+    final ink = theme.colorScheme.onSurface;
+    final soft = theme.textTheme.bodySmall?.color ?? ink.withValues(alpha: 0.65);
+
     return PopScope(
       canPop: !_isDownloading,
       child: Dialog(
-        backgroundColor: const Color(0xFF1E202B), // Deep slate matching Echo Music
+        backgroundColor: surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(28),
+          side: BorderSide(color: theme.dividerColor, width: 1),
         ),
         insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
         child: ConstrainedBox(
@@ -80,18 +92,18 @@ class _UpdateDialogState extends State<UpdateDialog> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF383B4E),
+                  color: primary.withValues(alpha: isDark ? 0.22 : 0.12),
                   borderRadius: BorderRadius.circular(16),
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.refresh_rounded, color: Color(0xFFC7D2FE), size: 14),
-                    SizedBox(width: 6),
+                    Icon(Icons.refresh_rounded, color: primary, size: 14),
+                    const SizedBox(width: 6),
                     Text(
                       'Update available',
                       style: TextStyle(
-                        color: Color(0xFFC7D2FE),
+                        color: primary,
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                       ),
@@ -104,8 +116,8 @@ class _UpdateDialogState extends State<UpdateDialog> {
               // 2. Title: "Version vX.X.X is available"
               Text(
                 'Version ${widget.updateInfo.version} is available',
-                style: const TextStyle(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: ink,
                   fontSize: 22,
                   fontWeight: FontWeight.bold,
                   letterSpacing: -0.3,
@@ -119,23 +131,23 @@ class _UpdateDialogState extends State<UpdateDialog> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF161720),
+                    color: innerBg,
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: SingleChildScrollView(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'Changelog',
                           style: TextStyle(
-                            color: Colors.white,
+                            color: ink,
                             fontSize: 15,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
                         const SizedBox(height: 10),
-                        _buildFormattedChangelog(widget.updateInfo.changelog),
+                        _buildFormattedChangelog(widget.updateInfo.changelog, primary, ink, soft),
                       ],
                     ),
                   ),
@@ -151,13 +163,13 @@ class _UpdateDialogState extends State<UpdateDialog> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
+                        Text(
                           'Downloading update...',
-                          style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600),
+                          style: TextStyle(color: ink, fontSize: 13, fontWeight: FontWeight.w600),
                         ),
                         Text(
                           '${(_progress * 100).toInt()}% (${_formatMb(_downloaded)} / ${_formatMb(_total)} MB)',
-                          style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11),
+                          style: TextStyle(color: soft, fontSize: 11),
                         ),
                       ],
                     ),
@@ -167,8 +179,8 @@ class _UpdateDialogState extends State<UpdateDialog> {
                       child: LinearProgressIndicator(
                         value: _progress > 0 ? _progress : null,
                         minHeight: 6,
-                        backgroundColor: const Color(0xFF2E3245),
-                        valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF818CF8)),
+                        backgroundColor: theme.dividerColor,
+                        valueColor: AlwaysStoppedAnimation<Color>(primary),
                       ),
                     ),
                   ],
@@ -176,7 +188,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
               ] else if (_error != null) ...[
                 Text(
                   _error!,
-                  style: const TextStyle(color: Color(0xFFF87171), fontSize: 12),
+                  style: const TextStyle(color: Color(0xFFEF4444), fontSize: 12),
                 ),
                 const SizedBox(height: 12),
                 Row(
@@ -184,7 +196,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
                   children: [
                     TextButton(
                       onPressed: () => Navigator.pop(context),
-                      child: const Text('Dismiss', style: TextStyle(color: Color(0xFF94A3B8))),
+                      child: Text('Dismiss', style: TextStyle(color: soft)),
                     ),
                     const SizedBox(width: 6),
                     TextButton(
@@ -194,13 +206,13 @@ class _UpdateDialogState extends State<UpdateDialog> {
                           await launchUrl(uri, mode: LaunchMode.externalApplication);
                         }
                       },
-                      child: const Text('Browser', style: TextStyle(color: Color(0xFF818CF8))),
+                      child: Text('Browser', style: TextStyle(color: primary)),
                     ),
                     const SizedBox(width: 6),
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF4F46E5),
-                        foregroundColor: Colors.white,
+                        backgroundColor: primary,
+                        foregroundColor: onPrimary,
                       ),
                       onPressed: _startUpdate,
                       child: const Text('Retry'),
@@ -221,10 +233,10 @@ class _UpdateDialogState extends State<UpdateDialog> {
                         } catch (_) {}
                         if (context.mounted) Navigator.pop(context);
                       },
-                      child: const Text(
+                      child: Text(
                         'Next time',
                         style: TextStyle(
-                          color: Color(0xFF94A3B8),
+                          color: soft,
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                         ),
@@ -233,8 +245,8 @@ class _UpdateDialogState extends State<UpdateDialog> {
                     const SizedBox(width: 12),
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFE2E8F0),
-                        foregroundColor: const Color(0xFF0F172A),
+                        backgroundColor: primary,
+                        foregroundColor: onPrimary,
                         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(20),
@@ -261,7 +273,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
   );
 }
 
-  Widget _buildFormattedChangelog(String rawChangelog) {
+  Widget _buildFormattedChangelog(String rawChangelog, Color primary, Color ink, Color soft) {
     final lines = rawChangelog.split('\n');
     final cleanWidgets = <Widget>[];
     bool skipSection = false;
@@ -307,8 +319,8 @@ class _UpdateDialogState extends State<UpdateDialog> {
             padding: const EdgeInsets.only(top: 8, bottom: 4),
             child: Text(
               line,
-              style: const TextStyle(
-                color: Color(0xFFC7D2FE),
+              style: TextStyle(
+                color: primary,
                 fontSize: 13.5,
                 fontWeight: FontWeight.bold,
                 letterSpacing: -0.2,
@@ -335,22 +347,22 @@ class _UpdateDialogState extends State<UpdateDialog> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Padding(
-                    padding: EdgeInsets.only(top: 6, right: 8),
-                    child: Icon(Icons.circle, size: 4.5, color: Color(0xFF818CF8)),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6, right: 8),
+                    child: Icon(Icons.circle, size: 4.5, color: primary),
                   ),
                   Expanded(
                     child: RichText(
                       text: TextSpan(
                         style: TextStyle(
-                          color: Colors.white.withOpacity(0.85),
+                          color: ink.withValues(alpha: 0.85),
                           fontSize: 12.5,
                           height: 1.4,
                         ),
                         children: [
                           TextSpan(
                             text: '$title: ',
-                            style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
+                            style: TextStyle(fontWeight: FontWeight.bold, color: ink),
                           ),
                           TextSpan(text: desc),
                         ],
@@ -371,15 +383,15 @@ class _UpdateDialogState extends State<UpdateDialog> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Padding(
-                  padding: EdgeInsets.only(top: 6, right: 8),
-                  child: Icon(Icons.circle, size: 4.5, color: Color(0xFF818CF8)),
+                Padding(
+                  padding: const EdgeInsets.only(top: 6, right: 8),
+                  child: Icon(Icons.circle, size: 4.5, color: primary),
                 ),
                 Expanded(
                   child: Text(
                     line,
                     style: TextStyle(
-                      color: Colors.white.withOpacity(0.85),
+                      color: ink.withValues(alpha: 0.85),
                       fontSize: 12.5,
                       height: 1.4,
                     ),
@@ -400,7 +412,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
           child: Text(
             line,
             style: TextStyle(
-              color: Colors.white.withOpacity(0.75),
+              color: soft,
               fontSize: 12.5,
               height: 1.4,
             ),
@@ -412,7 +424,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
     if (cleanWidgets.isEmpty) {
       return Text(
         'Fresh features, bug fixes, and performance improvements for your couple sanctuary ✦',
-        style: TextStyle(color: Colors.white.withOpacity(0.8), fontSize: 13, height: 1.4),
+        style: TextStyle(color: ink.withValues(alpha: 0.8), fontSize: 13, height: 1.4),
       );
     }
 

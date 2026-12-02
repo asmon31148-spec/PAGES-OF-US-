@@ -201,14 +201,14 @@ class StageQuickPortalBar extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: isActive
-                  ? AppColors.terra.withValues(alpha: 0.22)
+                  ? AppColors.terra
                   : (isDark
                       ? Colors.white.withValues(alpha: 0.08)
                       : Colors.white.withValues(alpha: 0.85)),
               border: Border.all(
                 color: isActive
-                    ? AppColors.terra.withValues(alpha: 0.7)
-                    : (isDark ? Colors.white.withValues(alpha: 0.20) : Colors.black.withValues(alpha: 0.10)),
+                    ? AppColors.terra.withValues(alpha: 0.9)
+                    : (isDark ? Colors.white.withValues(alpha: 0.20) : Colors.black.withValues(alpha: 0.12)),
                 width: 1.0,
               ),
             ),

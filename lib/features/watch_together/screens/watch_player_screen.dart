@@ -1476,18 +1476,23 @@ class _WatchPlayerScreenState extends State<WatchPlayerScreen> with WidgetsBindi
   }
 
   void _showLeaveConfirmation() {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final ink = theme.colorScheme.onSurface;
+    final soft = theme.textTheme.bodySmall?.color ?? ink.withValues(alpha: 0.65);
+
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.darkSurface,
+        backgroundColor: theme.colorScheme.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text(
+        title: Text(
           'Leave movie night? 🎬',
-          style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+          style: TextStyle(color: ink, fontSize: 16, fontWeight: FontWeight.bold),
         ),
-        content: const Text(
+        content: Text(
           'This will pause playback and return you to the lobby.',
-          style: TextStyle(color: Colors.white70, fontSize: 13),
+          style: TextStyle(color: soft, fontSize: 13),
         ),
         actions: [
           if (!_hasSavedTicketStub)
@@ -1499,12 +1504,19 @@ class _WatchPlayerScreenState extends State<WatchPlayerScreen> with WidgetsBindi
                   await _leavePlayerAndRoom();
                 }
               },
-              icon: const Icon(Icons.confirmation_number_outlined, size: 16, color: Colors.amber),
-              label: const Text('Save Ticket & Leave', style: TextStyle(color: Colors.amber)),
+              icon: Icon(
+                Icons.confirmation_number_outlined,
+                size: 16,
+                color: isDark ? Colors.amber : AppColors.goldDark,
+              ),
+              label: Text(
+                'Save Ticket & Leave',
+                style: TextStyle(color: isDark ? Colors.amber : AppColors.goldDark),
+              ),
             ),
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('No, Stay', style: TextStyle(color: Colors.white60)),
+            child: Text('No, Stay', style: TextStyle(color: soft)),
           ),
           ElevatedButton(
             onPressed: () async {

@@ -42,20 +42,16 @@ class CustomBottomNav extends StatelessWidget {
       },
     ];
 
-    final barBase = isDark
-        ? const Color(0xFF101218).withValues(alpha: 0.96)
-        : (themeProvider.isEyeComfort
-            ? const Color(0xFFFFFBF5).withValues(alpha: 0.97)
-            : Colors.white.withValues(alpha: 0.96));
+    final barBase = themeProvider.isEyeComfort && !isDark
+        ? const Color(0xFFFFFBF5).withValues(alpha: 0.97)
+        : palette.cardBackground.withValues(alpha: isDark ? 0.95 : 0.97);
 
     return Container(
       decoration: BoxDecoration(
         color: barBase,
         border: Border(
           top: BorderSide(
-            color: isDark
-                ? Colors.white.withValues(alpha: 0.14)
-                : Colors.black.withValues(alpha: 0.08),
+            color: palette.crispBorderColor(isDark),
             width: 1.0,
           ),
         ),
@@ -71,15 +67,11 @@ class CustomBottomNav extends StatelessWidget {
 
               final iconColor = isSelected
                   ? palette.accentColor
-                  : (isDark
-                      ? Colors.white.withOpacity(0.55)
-                      : const Color(0xFF52525B));
+                  : palette.secondaryText;
 
               final textColor = isSelected
-                  ? (isDark ? Colors.white : palette.accentColor)
-                  : (isDark
-                      ? Colors.white.withOpacity(0.55)
-                      : const Color(0xFF52525B));
+                  ? palette.accentColor
+                  : palette.secondaryText;
 
               return Expanded(
                 child: GestureDetector(

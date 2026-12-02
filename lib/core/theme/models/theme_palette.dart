@@ -40,4 +40,21 @@ class ThemePalette {
   /// Clean 1px hairline border color tuned to the active theme's accent.
   Color crispBorderColor(bool isDark) =>
       Color.alphaBlend(accentColor.withValues(alpha: isDark ? 0.26 : 0.20), dividerColor);
+
+  /// Contrast-safe foreground text/icon color on top of [accentColor].
+  Color get onAccentText => contrastTextOn(accentColor);
+
+  /// Subtle neutral fill for pills, chips, and icon containers in either mode.
+  Color subtleFillColor(bool isDark) =>
+      isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.05);
+
+  /// Muted track/stem/divider color that stays visible in both Light & Dark mode.
+  Color mutedTrackColor(bool isDark) =>
+      isDark ? Colors.white.withValues(alpha: 0.14) : Colors.black.withValues(alpha: 0.10);
+
+  /// Compute readable text/icon color on any arbitrary background color.
+  static Color contrastTextOn(Color bg) =>
+      ThemeData.estimateBrightnessForColor(bg) == Brightness.dark
+          ? Colors.white
+          : const Color(0xFF1A1C22);
 }

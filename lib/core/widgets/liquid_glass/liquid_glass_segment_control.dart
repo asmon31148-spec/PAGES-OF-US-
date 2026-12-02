@@ -49,14 +49,12 @@ class LiquidGlassSegmentControl extends StatelessWidget {
                   borderRadius: BorderRadius.circular(14),
                   color: isSelected
                       ? (isDark
-                          ? Colors.white.withValues(alpha: 0.14)
-                          : Colors.white)
+                          ? palette.accentColor.withValues(alpha: 0.22)
+                          : palette.cardBackground)
                       : Colors.transparent,
                   border: isSelected
                       ? Border.all(
-                          color: isDark
-                              ? Colors.white.withValues(alpha: 0.24)
-                              : Colors.black.withValues(alpha: 0.10),
+                          color: palette.accentColor.withValues(alpha: isDark ? 0.45 : 0.30),
                           width: 1.0,
                         )
                       : null,
@@ -68,8 +66,8 @@ class LiquidGlassSegmentControl extends StatelessWidget {
                     fontSize: 12,
                     fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                     color: isSelected
-                        ? (isDark ? Colors.white : AppColors.lightInk)
-                        : (isDark ? Colors.white60 : AppColors.lightSoft),
+                        ? palette.primaryText
+                        : palette.secondaryText,
                   ),
                 ),
               ),

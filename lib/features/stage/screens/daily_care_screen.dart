@@ -392,13 +392,13 @@ class _DailyCareScreenState extends State<DailyCareScreen> with SingleTickerProv
       child: TabBar(
         controller: _tabController,
         indicator: BoxDecoration(
-          color: AppColors.sage.withOpacity(0.18),
+          color: AppColors.sage.withOpacity(isDark ? 0.28 : 0.16),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.sage.withOpacity(0.45)),
+          border: Border.all(color: AppColors.sage.withOpacity(0.50)),
         ),
         indicatorSize: TabBarIndicatorSize.tab,
         dividerColor: Colors.transparent,
-        labelColor: AppColors.sage,
+        labelColor: isDark ? AppColors.darkInk : AppColors.sage,
         unselectedLabelColor: isDark ? AppColors.darkSoft : AppColors.lightSoft,
         labelStyle: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
         unselectedLabelStyle: const TextStyle(fontSize: 11.5),
@@ -594,14 +594,18 @@ class _DailyCareScreenState extends State<DailyCareScreen> with SingleTickerProv
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(Icons.access_time_rounded, size: 11, color: AppColors.slate),
+                                Icon(
+                                  Icons.access_time_rounded,
+                                  size: 11,
+                                  color: isDark ? AppColors.darkSoft : AppColors.slate,
+                                ),
                                 const SizedBox(width: 4),
                                 Text(
                                   NotificationService.formatWithAmPm(item.scheduledTime),
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 10.5,
                                     fontWeight: FontWeight.bold,
-                                    color: AppColors.slate,
+                                    color: isDark ? AppColors.darkInk : AppColors.slate,
                                   ),
                                 ),
                                 const SizedBox(width: 4),
@@ -627,9 +631,9 @@ class _DailyCareScreenState extends State<DailyCareScreen> with SingleTickerProv
                                 const SizedBox(width: 4),
                                 Text(
                                   '· ${_capitalize(item.timeSlot)}',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 10,
-                                    color: AppColors.slate,
+                                    color: isDark ? AppColors.darkSoft : AppColors.slate,
                                   ),
                                 ),
                               ],

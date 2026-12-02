@@ -109,7 +109,11 @@ class GlassMemoryCard extends StatelessWidget {
                 ),
                 errorWidget: (_, __, ___) => Container(
                   color: isDark ? const Color(0xFF141722) : const Color(0xFFFAF7F2),
-                  child: const Icon(Icons.broken_image, size: 28, color: Colors.white38),
+                  child: Icon(
+                    Icons.broken_image,
+                    size: 28,
+                    color: isDark ? Colors.white38 : Colors.black26,
+                  ),
                 ),
               )
             else if (isVideo && memory.mediaUrl.isNotEmpty)
@@ -128,7 +132,11 @@ class GlassMemoryCard extends StatelessWidget {
                     Container(
                       color: isDark ? const Color(0xFF1A1C24) : const Color(0xFFEDE8E0),
                       alignment: Alignment.center,
-                      child: const Icon(Icons.movie_filter_rounded, size: 36, color: Colors.white54),
+                      child: Icon(
+                        Icons.movie_filter_rounded,
+                        size: 36,
+                        color: isDark ? Colors.white54 : Colors.black38,
+                      ),
                     ),
                   // Ambient dark tint for video
                   Container(color: Colors.black.withOpacity(0.25)),

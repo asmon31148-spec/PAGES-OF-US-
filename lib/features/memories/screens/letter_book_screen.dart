@@ -454,12 +454,12 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                           height: 36,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: isDark ? Colors.white.withOpacity(0.08) : Colors.black.withOpacity(0.06),
+                            color: isPaperDark ? Colors.white.withOpacity(0.10) : Colors.black.withOpacity(0.06),
                           ),
                           child: Icon(
                             _isWriting ? Icons.close_rounded : Icons.arrow_back_ios_new_rounded,
                             size: 16,
-                            color: isDark ? Colors.white : const Color(0xFF1C1D21),
+                            color: isPaperDark ? Colors.white : const Color(0xFF1C1D21),
                           ),
                         ),
                       ),

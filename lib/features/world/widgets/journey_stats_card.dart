@@ -421,7 +421,7 @@ class _JourneyStatsCardState extends State<JourneyStatsCard>
                   painter: PaperPlanePainter(
                     progress: _planeAnim.value,
                     lineColor: AppColors.terra,
-                    planeColor: Colors.white,
+                    planeColor: isDark ? Colors.white : AppColors.terra,
                     isStationary: isStationary,
                   ),
                   child: const SizedBox(height: 72, width: double.infinity),
@@ -455,10 +455,12 @@ class _JourneyStatsCardState extends State<JourneyStatsCard>
             child: Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: (isDark ? Colors.black : Colors.white).withOpacity(0.06),
+                color: isDark
+                    ? Colors.white.withOpacity(0.05)
+                    : Colors.black.withOpacity(0.04),
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
-                  color: isDark ? Colors.white.withOpacity(0.08) : Colors.black.withOpacity(0.06),
+                  color: isDark ? Colors.white.withOpacity(0.08) : Colors.black.withOpacity(0.08),
                 ),
               ),
               child: Column(

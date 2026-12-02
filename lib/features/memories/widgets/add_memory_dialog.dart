@@ -326,7 +326,7 @@ class _AddMemoryDialogState extends State<AddMemoryDialog> {
             title: 'Voice Message',
             subtitle: 'Record an audio whisper directly or attach voice note',
             icon: Icons.mic_none_outlined,
-            color: AppColors.slate,
+            color: isDark ? AppColors.darkInk : AppColors.slate,
             isDark: isDark,
             onTap: () {
               setState(() => _selectedType = AddMemoryType.voice);

@@ -609,8 +609,11 @@ class _WatchWaitingScreenState extends State<WatchWaitingScreen> {
                           style: ElevatedButton.styleFrom(
                             backgroundColor: isMyReady ? const Color(0xFF10B981) : AppColors.terra,
                             foregroundColor: Colors.white,
+                            disabledBackgroundColor: isDark
+                                ? Colors.white.withOpacity(0.12)
+                                : Colors.black.withOpacity(0.10),
+                            disabledForegroundColor: isDark ? AppColors.darkSoft : AppColors.lightSoft,
                             elevation: 0,
-                            disabledBackgroundColor: Colors.grey.withOpacity(0.25),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(16),
                             ),

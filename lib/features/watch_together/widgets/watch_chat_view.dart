@@ -343,7 +343,9 @@ class _WatchChatViewState extends State<WatchChatView> {
                                       : Border.all(
                                           color: isMe
                                               ? AppColors.terra.withOpacity(0.3)
-                                              : Colors.white.withOpacity(0.08),
+                                              : (isDark
+                                                  ? Colors.white.withOpacity(0.08)
+                                                  : Colors.black.withOpacity(0.08)),
                                         ),
                                 ),
                                 child: Column(
@@ -417,7 +419,9 @@ class _WatchChatViewState extends State<WatchChatView> {
                   child: Container(
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.08),
+                      color: isDark
+                          ? Colors.white.withOpacity(0.08)
+                          : Colors.black.withOpacity(0.06),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
@@ -497,8 +501,8 @@ class _WatchChatViewState extends State<WatchChatView> {
       height: 20,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: AppColors.terra.withOpacity(0.25),
-        border: Border.all(color: AppColors.terra.withOpacity(0.4), width: 0.8),
+        color: AppColors.terra,
+        border: Border.all(color: AppColors.terra.withOpacity(0.6), width: 0.8),
       ),
       child: ClipOval(
         child: avatarUrl != null && avatarUrl.isNotEmpty

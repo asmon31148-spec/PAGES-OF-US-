@@ -271,7 +271,7 @@ class StageDailyCareCard extends StatelessWidget {
                   ? AppColors.darkBorder.withOpacity(0.5)
                   : AppColors.lightBorder.withOpacity(0.6),
               valueColor: AlwaysStoppedAnimation<Color>(
-                isAllDone ? AppColors.gold : AppColors.rose,
+                isAllDone ? (isDark ? AppColors.gold : AppColors.goldDark) : AppColors.rose,
               ),
             ),
           ),

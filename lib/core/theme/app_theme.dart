@@ -1,81 +1,125 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'app_colors.dart';
+import 'models/theme_palette.dart';
+import 'theme_registry.dart';
 
 class AppTheme {
-  static ThemeData light() {
+  /// Builds a dynamic [ThemeData] synchronized with the active [ThemePalette]
+  /// so Material widgets (buttons, tabs, dialogs, inputs, snackbars) match
+  /// the couple's selected theme instead of clashing with static colors.
+  static ThemeData fromPalette(ThemePalette palette, {required bool isDark}) {
+    final borderColor = palette.crispBorderColor(isDark);
+    final onAccent = palette.onAccentText;
+
     return ThemeData(
       useMaterial3: true,
-      brightness: Brightness.light,
-      scaffoldBackgroundColor: AppColors.lightBg,
-      colorScheme: const ColorScheme.light(
-        primary: AppColors.sage,
-        secondary: AppColors.terra,
-        surface: AppColors.lightSurface,
-        onSurface: AppColors.lightInk,
+      brightness: isDark ? Brightness.dark : Brightness.light,
+      scaffoldBackgroundColor: palette.canvasBackground,
+      dividerColor: borderColor,
+      colorScheme: ColorScheme(
+        brightness: isDark ? Brightness.dark : Brightness.light,
+        primary: palette.accentColor,
+        onPrimary: onAccent,
+        secondary: palette.accentColor,
+        onSecondary: onAccent,
+        error: const Color(0xFFEF4444),
+        onError: Colors.white,
+        surface: palette.cardBackground,
+        onSurface: palette.primaryText,
       ),
       cardTheme: CardThemeData(
-        color: AppColors.lightSurface,
+        color: palette.cardBackground,
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(24),
-          side: const BorderSide(color: AppColors.lightBorder, width: 1),
+          side: BorderSide(color: borderColor, width: 1),
         ),
       ),
-      appBarTheme: const AppBarTheme(
+      appBarTheme: AppBarTheme(
         backgroundColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
+        iconTheme: IconThemeData(color: palette.primaryText),
         systemOverlayStyle: SystemUiOverlayStyle(
           statusBarColor: Colors.transparent,
-          statusBarIconBrightness: Brightness.dark,
-          statusBarBrightness: Brightness.light,
+          statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+          statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
         ),
         titleTextStyle: TextStyle(
-          color: AppColors.lightInk,
+          color: palette.primaryText,
           fontSize: 24,
           fontWeight: FontWeight.bold,
         ),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: palette.accentColor,
+          foregroundColor: onAccent,
+          disabledBackgroundColor: palette.mutedTrackColor(isDark),
+          disabledForegroundColor: palette.secondaryText,
+          elevation: 0,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: palette.accentColor,
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: palette.primaryText,
+          side: BorderSide(color: borderColor),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: palette.cardBackground,
+        titleTextStyle: TextStyle(
+          color: palette.primaryText,
+          fontSize: 18,
+          fontWeight: FontWeight.bold,
+        ),
+        contentTextStyle: TextStyle(
+          color: palette.secondaryText,
+          fontSize: 14,
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: isDark ? palette.cardBackground : const Color(0xFF1F222A),
+        contentTextStyle: const TextStyle(color: Colors.white),
+        behavior: SnackBarBehavior.floating,
+      ),
+      tabBarTheme: TabBarThemeData(
+        labelColor: palette.accentColor,
+        unselectedLabelColor: palette.secondaryText,
+        indicatorColor: palette.accentColor,
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        hintStyle: TextStyle(color: palette.secondaryText),
+        labelStyle: TextStyle(color: palette.secondaryText),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: borderColor),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: palette.accentColor, width: 1.5),
+        ),
+      ),
+      textTheme: TextTheme(
+        bodyLarge: TextStyle(color: palette.primaryText),
+        bodyMedium: TextStyle(color: palette.primaryText),
+        bodySmall: TextStyle(color: palette.secondaryText),
+        titleLarge: TextStyle(color: palette.primaryText, fontWeight: FontWeight.bold),
+        titleMedium: TextStyle(color: palette.primaryText, fontWeight: FontWeight.w600),
       ),
     );
   }
 
-  static ThemeData dark() {
-    return ThemeData(
-      useMaterial3: true,
-      brightness: Brightness.dark,
-      scaffoldBackgroundColor: AppColors.darkBg,
-      colorScheme: const ColorScheme.dark(
-        primary: AppColors.sageLight,
-        secondary: AppColors.terra,
-        surface: AppColors.darkSurface,
-        onSurface: AppColors.darkInk,
-      ),
-      cardTheme: CardThemeData(
-        color: AppColors.darkSurface,
-        elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
-          side: const BorderSide(color: AppColors.darkBorder, width: 1),
-        ),
-      ),
-      appBarTheme: const AppBarTheme(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        centerTitle: false,
-        systemOverlayStyle: SystemUiOverlayStyle(
-          statusBarColor: Colors.transparent,
-          statusBarIconBrightness: Brightness.light,
-          statusBarBrightness: Brightness.dark,
-        ),
-        titleTextStyle: TextStyle(
-          color: AppColors.darkInk,
-          fontSize: 24,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
-    );
-  }
+  static ThemeData light() => fromPalette(ThemeRegistry.defaultSanctuary.lightPalette, isDark: false);
+
+  static ThemeData dark() => fromPalette(ThemeRegistry.defaultSanctuary.darkPalette, isDark: true);
 }
