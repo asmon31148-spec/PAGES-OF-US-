@@ -116,6 +116,10 @@ class _VaultScreenState extends State<VaultScreen> {
         ? DateFormat('MMMM d, yyyy').format(vault.specialDate!)
         : 'Special Date';
 
+    final themeProv = context.read<ThemeProvider>();
+    final isDark = themeProv.isDark;
+    final palette = themeProv.currentPalette;
+
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
@@ -125,10 +129,10 @@ class _VaultScreenState extends State<VaultScreen> {
         child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
             decoration: BoxDecoration(
-              color: const Color(0xFF16141F),
+              color: palette.cardBackground,
               borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
               border: Border.all(
-                color: Colors.white.withValues(alpha: 0.16),
+                color: palette.crispBorderColor(isDark),
                 width: 1.0,
               ),
             ),
@@ -139,7 +143,7 @@ class _VaultScreenState extends State<VaultScreen> {
                   width: 44,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.35),
+                    color: palette.mutedTrackColor(isDark),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -149,33 +153,33 @@ class _VaultScreenState extends State<VaultScreen> {
                   height: 64,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: const Color(0xFFD4AF37).withValues(alpha: 0.16),
+                    color: palette.accentColor.withValues(alpha: 0.16),
                     border: Border.all(
-                      color: const Color(0xFFD4AF37).withValues(alpha: 0.55),
+                      color: palette.accentColor.withValues(alpha: 0.55),
                       width: 1.0,
                     ),
                   ),
-                  child: const Icon(Icons.hourglass_top_rounded, color: Color(0xFFD4AF37), size: 32),
+                  child: Icon(Icons.hourglass_top_rounded, color: palette.accentColor, size: 32),
                 ),
                 const SizedBox(height: 18),
                 Text(
                   vault.title,
-                  style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.bold, letterSpacing: -0.3),
+                  style: TextStyle(color: palette.primaryText, fontSize: 19, fontWeight: FontWeight.bold, letterSpacing: -0.3),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 6),
                 Text(
                   'Sealed by ${vault.creatorName}',
-                  style: TextStyle(color: Colors.white.withOpacity(0.65), fontSize: 13),
+                  style: TextStyle(color: palette.secondaryText, fontSize: 13),
                 ),
                 const SizedBox(height: 18),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.06),
+                    color: palette.subtleFillColor(isDark),
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
-                      color: const Color(0xFFD4AF37).withOpacity(0.3),
+                      color: palette.accentColor.withValues(alpha: 0.35),
                       width: 1.0,
                     ),
                   ),
@@ -184,32 +188,27 @@ class _VaultScreenState extends State<VaultScreen> {
                         ? 'Unlocks automatically in $days days\n($dateStr)'
                         : 'Unlocks on $dateStr',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: Color(0xFFD4AF37), fontSize: 13.5, height: 1.45, fontWeight: FontWeight.w600),
+                    style: TextStyle(color: palette.accentColor, fontSize: 13.5, height: 1.45, fontWeight: FontWeight.w600),
                   ),
                 ),
                 const SizedBox(height: 24),
                 SizedBox(
                   width: double.infinity,
                   height: 50,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(25),
-                      color: const Color(0xFFD4AF37),
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: palette.accentColor,
+                      foregroundColor: palette.onAccentText,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(25)),
                     ),
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.transparent,
-                        shadowColor: Colors.transparent,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(25)),
-                      ),
-                      onPressed: () {
-                        HapticFeedback.lightImpact();
-                        Navigator.pop(ctx);
-                      },
-                      child: const Text(
-                        'I will wait patiently ✨',
-                        style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 14),
-                      ),
+                    onPressed: () {
+                      HapticFeedback.lightImpact();
+                      Navigator.pop(ctx);
+                    },
+                    child: const Text(
+                      'I will wait patiently ✨',
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                     ),
                   ),
                 ),
@@ -224,10 +223,13 @@ class _VaultScreenState extends State<VaultScreen> {
   void _showPinUnlockDialog(VaultItem vault, String spaceId, String currentUserId, String userNickname, String partnerNickname) {
     final pinController = TextEditingController();
     String? errorMessage;
+    final themeProv = context.read<ThemeProvider>();
+    final isDark = themeProv.isDark;
+    final palette = themeProv.currentPalette;
 
     showDialog(
       context: context,
-      barrierColor: Colors.black.withOpacity(0.65),
+      barrierColor: Colors.black.withOpacity(0.55),
       builder: (ctx) => StatefulBuilder(
         builder: (context, setDialogState) {
           return Dialog(
@@ -236,10 +238,10 @@ class _VaultScreenState extends State<VaultScreen> {
               child: Container(
                 padding: const EdgeInsets.all(24),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF171421),
+                  color: palette.cardBackground,
                   borderRadius: BorderRadius.circular(26),
                   border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.18),
+                    color: palette.crispBorderColor(isDark),
                     width: 1.0,
                   ),
                 ),
@@ -251,25 +253,25 @@ class _VaultScreenState extends State<VaultScreen> {
                       height: 58,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: const Color(0xFFD4AF37).withValues(alpha: 0.16),
+                        color: palette.accentColor.withValues(alpha: 0.16),
                         border: Border.all(
-                          color: const Color(0xFFD4AF37).withValues(alpha: 0.55),
+                          color: palette.accentColor.withValues(alpha: 0.55),
                           width: 1.0,
                         ),
                       ),
-                      child: const Icon(Icons.lock_outline_rounded, color: Color(0xFFD4AF37), size: 30),
+                      child: Icon(Icons.lock_outline_rounded, color: palette.accentColor, size: 30),
                     ),
                     const SizedBox(height: 14),
                     Text(
                       vault.title,
-                      style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold, letterSpacing: -0.2),
+                      style: TextStyle(color: palette.primaryText, fontSize: 18, fontWeight: FontWeight.bold, letterSpacing: -0.2),
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 6),
                     Text(
                       'Protected with a secret PIN by ${vault.creatorName}',
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.white.withOpacity(0.65), fontSize: 13),
+                      style: TextStyle(color: palette.secondaryText, fontSize: 13),
                     ),
                     const SizedBox(height: 20),
                     TextField(
@@ -279,22 +281,22 @@ class _VaultScreenState extends State<VaultScreen> {
                       maxLength: 6,
                       autofocus: true,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(color: Colors.white, fontSize: 22, letterSpacing: 8),
+                      style: TextStyle(color: palette.primaryText, fontSize: 22, letterSpacing: 8),
                       decoration: InputDecoration(
                         counterText: '',
                         hintText: '••••',
-                        hintStyle: TextStyle(color: Colors.white.withOpacity(0.25), letterSpacing: 8),
+                        hintStyle: TextStyle(color: palette.secondaryText.withValues(alpha: 0.5), letterSpacing: 8),
                         filled: true,
-                        fillColor: Colors.white.withOpacity(0.07),
+                        fillColor: palette.subtleFillColor(isDark),
                         errorText: errorMessage,
                         errorStyle: const TextStyle(color: Color(0xFFFF6B6B)),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(16),
-                          borderSide: BorderSide(color: Colors.white.withOpacity(0.2)),
+                          borderSide: BorderSide(color: palette.crispBorderColor(isDark)),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(16),
-                          borderSide: const BorderSide(color: Color(0xFFD4AF37), width: 1.5),
+                          borderSide: BorderSide(color: palette.accentColor, width: 1.5),
                         ),
                       ),
                     ),
@@ -308,38 +310,33 @@ class _VaultScreenState extends State<VaultScreen> {
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
                             ),
                             onPressed: () => Navigator.pop(ctx),
-                            child: const Text('Cancel', style: TextStyle(color: Colors.white60, fontSize: 14)),
+                            child: Text('Cancel', style: TextStyle(color: palette.secondaryText, fontSize: 14)),
                           ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
-                          child: Container(
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(18),
-                              color: const Color(0xFFD4AF37),
+                          child: ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: palette.accentColor,
+                              foregroundColor: palette.onAccentText,
+                              elevation: 0,
+                              padding: const EdgeInsets.symmetric(vertical: 13),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
                             ),
-                            child: ElevatedButton(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.transparent,
-                                shadowColor: Colors.transparent,
-                                padding: const EdgeInsets.symmetric(vertical: 13),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-                              ),
-                              onPressed: () {
-                                final pin = pinController.text.trim();
-                                final success = context.read<VaultProvider>().unlockWithPin(vault, pin);
-                                if (success) {
-                                  Navigator.pop(ctx);
-                                  _openVaultDetail(vault, spaceId, currentUserId, userNickname, partnerNickname);
-                                } else {
-                                  setDialogState(() {
-                                    errorMessage = 'Incorrect PIN. Try again.';
-                                    pinController.clear();
-                                  });
-                                }
-                              },
-                              child: const Text('Unlock', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 14)),
-                            ),
+                            onPressed: () {
+                              final pin = pinController.text.trim();
+                              final success = context.read<VaultProvider>().unlockWithPin(vault, pin);
+                              if (success) {
+                                Navigator.pop(ctx);
+                                _openVaultDetail(vault, spaceId, currentUserId, userNickname, partnerNickname);
+                              } else {
+                                setDialogState(() {
+                                  errorMessage = 'Incorrect PIN. Try again.';
+                                  pinController.clear();
+                                });
+                              }
+                            },
+                            child: const Text('Unlock', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                           ),
                         ),
                       ],
@@ -430,7 +427,7 @@ class _VaultScreenState extends State<VaultScreen> {
             // 3. 2-Column Liquid Glass Grid
             Expanded(
               child: GridView.builder(
-                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                padding: const EdgeInsets.fromLTRB(18, 12, 18, 108),
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 2,
                   crossAxisSpacing: 14,

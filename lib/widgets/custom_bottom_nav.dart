@@ -43,23 +43,31 @@ class CustomBottomNav extends StatelessWidget {
     ];
 
     final barBase = themeProvider.isEyeComfort && !isDark
-        ? const Color(0xFFFFFBF5).withValues(alpha: 0.97)
-        : palette.cardBackground.withValues(alpha: isDark ? 0.95 : 0.97);
+        ? const Color(0xFFFFFBF5).withValues(alpha: 0.96)
+        : palette.cardBackground.withValues(alpha: isDark ? 0.94 : 0.96);
 
-    return Container(
-      decoration: BoxDecoration(
-        color: barBase,
-        border: Border(
-          top: BorderSide(
+    return SafeArea(
+      top: false,
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+        height: 62,
+        decoration: BoxDecoration(
+          color: barBase,
+          borderRadius: BorderRadius.circular(28),
+          border: Border.all(
             color: palette.crispBorderColor(isDark),
             width: 1.0,
           ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.08),
+              blurRadius: 20,
+              offset: const Offset(0, 6),
+            ),
+          ],
         ),
-      ),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 58,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
           child: Row(
             children: List.generate(tabs.length, (index) {
               final isSelected = currentIndex == index;
@@ -82,19 +90,17 @@ class CustomBottomNav extends StatelessWidget {
                   behavior: HitTestBehavior.opaque,
                   child: Center(
                     child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 180),
+                      duration: const Duration(milliseconds: 200),
                       curve: Curves.easeOutCubic,
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(22),
                         color: isSelected
-                            ? palette.accentColor.withOpacity(isDark ? 0.20 : 0.12)
+                            ? palette.accentColor.withValues(alpha: isDark ? 0.18 : 0.12)
                             : Colors.transparent,
                         border: isSelected
                             ? Border.all(
-                                color: isDark
-                                    ? palette.accentColor.withOpacity(0.45)
-                                    : palette.accentColor.withOpacity(0.30),
+                                color: palette.accentColor.withValues(alpha: isDark ? 0.42 : 0.28),
                                 width: 1,
                               )
                             : null,
@@ -105,7 +111,7 @@ class CustomBottomNav extends StatelessWidget {
                         children: [
                           Icon(
                             (isSelected ? tab['icon'] : tab['unselectedIcon']) as IconData,
-                            size: 21,
+                            size: isSelected ? 21 : 20,
                             color: iconColor,
                           ),
                           const SizedBox(height: 2),

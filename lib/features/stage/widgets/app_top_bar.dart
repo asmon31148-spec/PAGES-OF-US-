@@ -121,20 +121,16 @@ class AppTopBar extends StatelessWidget {
                 child: Tooltip(
                   message: 'Eyes On You • Live Dossier',
                   child: Container(
-                    height: 30,
+                    height: 34,
                     padding: EdgeInsets.symmetric(
-                      horizontal: (hasPartner && partnerBattery != null) ? 8 : 9,
+                      horizontal: (hasPartner && partnerBattery != null) ? 10 : 10,
                     ),
-                    margin: const EdgeInsets.only(right: 6),
+                    margin: const EdgeInsets.only(right: 8),
                     decoration: BoxDecoration(
-                      color: isDark
-                          ? Colors.white.withValues(alpha: 0.08)
-                          : Colors.black.withValues(alpha: 0.05),
-                      borderRadius: BorderRadius.circular(15),
+                      color: palette.subtleFillColor(isDark),
+                      borderRadius: BorderRadius.circular(17),
                       border: Border.all(
-                        color: isDark
-                            ? Colors.white.withValues(alpha: 0.16)
-                            : Colors.black.withValues(alpha: 0.12),
+                        color: palette.crispBorderColor(isDark),
                         width: 1.0,
                       ),
                     ),
@@ -205,10 +201,10 @@ class AppTopBar extends StatelessWidget {
                     );
                   },
                   child: Container(
-                    height: 32,
+                    height: 34,
                     padding: EdgeInsets.symmetric(horizontal: isAudioPlaying ? 10 : 0),
-                    width: isAudioPlaying ? null : 32,
-                    margin: const EdgeInsets.only(right: 6),
+                    width: isAudioPlaying ? null : 34,
+                    margin: const EdgeInsets.only(right: 8),
                     decoration: BoxDecoration(
                       color: isAudioPlaying
                           ? palette.accentColor.withValues(alpha: 0.18)
@@ -260,9 +256,9 @@ class AppTopBar extends StatelessWidget {
                   },
                   onLongPress: () => ThemeModal.show(context),
                   child: Container(
-                    width: 32,
-                    height: 32,
-                    margin: const EdgeInsets.only(right: 6),
+                    width: 34,
+                    height: 34,
+                    margin: const EdgeInsets.only(right: 8),
                     decoration: BoxDecoration(
                       color: palette.subtleFillColor(isDark),
                       shape: BoxShape.circle,
@@ -285,8 +281,8 @@ class AppTopBar extends StatelessWidget {
               GestureDetector(
                 onTap: effectiveProfileTap,
                 child: Container(
-                  width: 32,
-                  height: 32,
+                  width: 34,
+                  height: 34,
                   padding: const EdgeInsets.all(1.5),
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,

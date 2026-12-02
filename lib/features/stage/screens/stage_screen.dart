@@ -70,7 +70,9 @@ class _StageScreenState extends State<StageScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = context.watch<ThemeProvider>().isDark;
+    final themeProvider = context.watch<ThemeProvider>();
+    final isDark = themeProvider.isDark;
+    final palette = themeProvider.currentPalette;
     final stageProvider = context.watch<StageProvider>();
     final authProvider = context.watch<AuthProvider>();
 
@@ -116,59 +118,74 @@ class _StageScreenState extends State<StageScreen> {
                     }
                   }
                 },
-                color: AppColors.sage,
+                color: palette.accentColor,
                 child: SingleChildScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.only(bottom: 108),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Greeting & Anniversary Row
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 20.0, vertical: 4.0),
+                      // Greeting & Anniversary Glass Pill Header
+                      Container(
+                        margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: palette.flatSurfaceColor(isDark),
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(
+                            color: palette.crispBorderColor(isDark),
+                            width: 1.0,
+                          ),
+                        ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              formattedDate,
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.bold,
-                                letterSpacing: 1,
-                                color: isDark
-                                    ? AppColors.darkSoft
-                                    : AppColors.lightSoft,
-                              ),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  formattedDate,
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 1.0,
+                                    color: palette.secondaryText,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  hasAnniversary
+                                      ? 'Since ${parsedAnniversary != null ? DateFormat('MMM d, yyyy').format(parsedAnniversary) : stageProvider.anniversaryDate!}'
+                                      : 'Tap to set anniversary ✎',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: palette.primaryText,
+                                  ),
+                                ),
+                              ],
                             ),
                             GestureDetector(
                               onTap: () => AnniversaryModal.show(context),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: [
-                                  Text(
-                                    hasAnniversary
-                                        ? 'Together since ${parsedAnniversary != null ? DateFormat('MMM d, yyyy').format(parsedAnniversary) : stageProvider.anniversaryDate!} ✎'
-                                        : 'Together from date ✎',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
-                                      color: isDark
-                                          ? AppColors.darkInk
-                                          : AppColors.lightInk,
-                                    ),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                                decoration: BoxDecoration(
+                                  color: palette.accentColor.withValues(alpha: isDark ? 0.20 : 0.12),
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(
+                                    color: palette.accentColor.withValues(alpha: 0.35),
                                   ),
-                                  Text(
-                                    (hasAnniversary && authProvider.partner != null)
-                                        ? 'Day ${stageProvider.daysTogether} together ✦'
-                                        : 'Set Date ✦',
-                                    style: const TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.bold,
-                                      color: AppColors.terra,
-                                    ),
+                                ),
+                                child: Text(
+                                  (hasAnniversary && authProvider.partner != null)
+                                      ? 'Day ${stageProvider.daysTogether} ✦'
+                                      : 'Set Date ✦',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: palette.accentColor,
                                   ),
-                                ],
+                                ),
                               ),
                             ),
                           ],

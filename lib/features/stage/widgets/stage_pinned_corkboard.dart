@@ -82,15 +82,15 @@ class _StagePinnedCorkboardState extends State<StagePinnedCorkboard> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
-                      color: AppColors.sage.withOpacity(0.12),
-                      borderRadius: BorderRadius.circular(8),
+                      color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(10),
                     ),
-                    child: const Text(
+                    child: Text(
                       'Write Note ✎',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
-                        color: AppColors.sage,
+                        color: Theme.of(context).colorScheme.primary,
                       ),
                     ),
                   ),

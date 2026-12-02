@@ -46,6 +46,7 @@ class _MemoriesScreenState extends State<MemoriesScreen> {
   Widget build(BuildContext context) {
     final authProvider = context.watch<AuthProvider>();
     final memoriesProvider = context.read<MemoriesProvider>();
+    final palette = context.watch<ThemeProvider>().currentPalette;
 
     final user = authProvider.user;
     final spaceId = authProvider.effectiveSpaceId ?? '';
@@ -74,7 +75,7 @@ class _MemoriesScreenState extends State<MemoriesScreen> {
               // Scrollable Content
               Expanded(
                 child: RefreshIndicator(
-                  color: AppColors.terra,
+                  color: palette.accentColor,
                   onRefresh: () async {
                     if (spaceId.isNotEmpty && user != null) {
                       await memoriesProvider.initMemoriesSync(
@@ -103,7 +104,7 @@ class _MemoriesScreenState extends State<MemoriesScreen> {
       floatingActionButton: LiquidGlassButton(
         icon: Icons.add_rounded,
         label: 'Keep Memory',
-        primaryColor: AppColors.terra,
+        primaryColor: palette.accentColor,
         onPressed: () {
           if (user != null) {
             AddMemoryDialog.show(
