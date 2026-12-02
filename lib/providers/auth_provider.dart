@@ -149,52 +149,21 @@ class AuthProvider extends ChangeNotifier {
   }
 
   void _initAuthListener() {
-    // 1. Supabase Auth state listener
-    _authSub = SupabaseService.authStateChanges.listen((data) async {
-      final supaUser = data.session?.user ?? SupabaseService.currentAuthUser;
-      if (supaUser != null) {
-        // Ensure background Firebase anonymous session ONLY if not already signed in
-        try {
-          if (FirebaseAuth.instance.currentUser == null) {
-            await FirebaseAuth.instance.signInAnonymously();
-          }
-        } catch (e) {
-          debugPrint('Firebase background bridge note: $e');
-        }
-
-        if (_lastSyncedUid != supaUser.id || _user == null || _space == null) {
-          _lastSyncedUid = supaUser.id;
-          await refreshUserData(supaUser.id);
-        }
-      } else if (data.event == AuthChangeEvent.signedOut &&
-          !_isExplicitSignOut &&
-          (FirebaseService.currentUser == null || FirebaseService.currentUser!.isAnonymous)) {
-        // Only clear session on explicit Supabase signOut — never on cold-start initialSession
-        if (_user != null) {
-          await _clearSessionState();
-        }
-      }
-    });
-
-    // 2. Firebase Auth state listener (supports Google Sign-In & legacy Firebase users)
+    // Unified Firebase Auth state listener (single canonical UID for Firestore & Supabase)
     _fbAuthSub = FirebaseService.authStateChanges.listen((fbUser) async {
       if (fbUser != null && !fbUser.isAnonymous) {
         if (_lastSyncedUid != fbUser.uid || _user == null || _space == null) {
           _lastSyncedUid = fbUser.uid;
           await refreshUserData(fbUser.uid);
         }
+      } else if (fbUser == null && !_isExplicitSignOut && _user != null) {
+        await _clearSessionState();
       }
     });
 
-    // 3. Immediate sync for already-hydrated sessions or offline cached user fallback
-    final currentSupa = SupabaseService.currentAuthUser;
+    // Immediate sync for already-hydrated Firebase session or offline cached user fallback
     final currentFb = FirebaseService.currentUser;
-    if (currentSupa != null) {
-      if (_lastSyncedUid != currentSupa.id) {
-        _lastSyncedUid = currentSupa.id;
-        unawaited(refreshUserData(currentSupa.id));
-      }
-    } else if (currentFb != null && !currentFb.isAnonymous) {
+    if (currentFb != null && !currentFb.isAnonymous) {
       if (_lastSyncedUid != currentFb.uid) {
         _lastSyncedUid = currentFb.uid;
         unawaited(refreshUserData(currentFb.uid));
@@ -484,26 +453,6 @@ class AuthProvider extends ChangeNotifier {
     _errorMessage = null;
     notifyListeners();
 
-    // 1. First attempt: Supabase Authentication
-    try {
-      final res = await SupabaseService.signInWithEmail(email, password);
-      final user = res.user;
-      if (user != null) {
-        try {
-          if (FirebaseAuth.instance.currentUser == null) {
-            await FirebaseAuth.instance.signInAnonymously();
-          }
-        } catch (_) {}
-        await refreshUserData(user.id);
-        _isLoading = false;
-        notifyListeners();
-        return true;
-      }
-    } catch (e) {
-      debugPrint('[AuthProvider] Supabase signIn note: $e');
-    }
-
-    // 2. Second attempt: Firebase Authentication (supports accounts created under Firebase)
     try {
       final cred = await FirebaseService.signInWithEmail(email, password);
       final user = cred.user;
@@ -514,7 +463,7 @@ class AuthProvider extends ChangeNotifier {
         return true;
       }
     } catch (e) {
-      debugPrint('[AuthProvider] Firebase signIn note: $e');
+      debugPrint('[AuthProvider] Firebase signIn error: $e');
       if (e is FirebaseAuthException) {
         if (e.code == 'invalid-credential' ||
             e.code == 'user-not-found' ||
@@ -535,16 +484,12 @@ class AuthProvider extends ChangeNotifier {
   }
 
   Future<bool> sendPasswordReset(String email) async {
-    bool success = false;
-    try {
-      await SupabaseService.sendPasswordReset(email);
-      success = true;
-    } catch (_) {}
     try {
       await FirebaseService.sendPasswordResetEmail(email);
-      success = true;
-    } catch (_) {}
-    return success;
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<bool> register(String email, String password, String nickname) async {
@@ -552,39 +497,24 @@ class AuthProvider extends ChangeNotifier {
     _errorMessage = null;
     notifyListeners();
 
-    String? createdUid;
-
-    // 1. Create account in Supabase
-    try {
-      final res = await SupabaseService.registerWithEmail(email, password, nickname);
-      if (res.user != null) {
-        createdUid = res.user!.id;
-      }
-    } catch (e) {
-      debugPrint('[AuthProvider] Supabase register note: $e');
-    }
-
-    // 2. Also create account in Firebase so both platforms recognize user
     try {
       final cred = await FirebaseService.registerWithEmail(email, password, nickname);
-      createdUid ??= cred.user?.uid;
+      if (cred.user != null) {
+        await refreshUserData(cred.user!.uid);
+        _isLoading = false;
+        notifyListeners();
+        return true;
+      }
     } catch (e) {
-      debugPrint('[AuthProvider] Firebase register note: $e');
+      debugPrint('[AuthProvider] Firebase register error: $e');
+      if (e is FirebaseAuthException) {
+        _errorMessage = e.message ?? 'Could not create account.';
+      } else {
+        _errorMessage = e.toString().replaceFirst('Exception: ', '');
+      }
     }
 
-    if (createdUid != null) {
-      try {
-        if (FirebaseAuth.instance.currentUser == null) {
-          await FirebaseAuth.instance.signInAnonymously();
-        }
-      } catch (_) {}
-      await refreshUserData(createdUid);
-      _isLoading = false;
-      notifyListeners();
-      return true;
-    }
-
-    _errorMessage = 'Could not create account. Please check your email or try "Continue with Google".';
+    _errorMessage ??= 'Could not create account. Please check your email or try "Continue with Google".';
     _isLoading = false;
     notifyListeners();
     return false;
@@ -595,35 +525,18 @@ class AuthProvider extends ChangeNotifier {
     _errorMessage = null;
     notifyListeners();
     try {
-      // 1. Try Supabase native Google Sign-In (signInWithIdToken)
-      try {
-        final res = await SupabaseService.signInWithGoogle();
-        if (res == null) {
-          // User dismissed the Google account picker
-          _isLoading = false;
-          notifyListeners();
-          return false;
-        }
-        if (res.user != null) {
-          try {
-            if (FirebaseAuth.instance.currentUser == null) {
-              await FirebaseAuth.instance.signInAnonymously();
-            }
-          } catch (_) {}
-          await refreshUserData(res.user!.id);
-          _isLoading = false;
-          notifyListeners();
-          return true;
-        }
-      } catch (e) {
-        debugPrint('[AuthProvider] Supabase native Google Sign-In fallback to OAuth: $e');
-        // 2. Fallback to Supabase browser OAuth using the Client ID & Secret configured in Supabase
-        final launched = await SupabaseService.signInWithGoogleOAuth();
+      final cred = await FirebaseService.signInWithGoogle();
+      if (cred == null) {
         _isLoading = false;
         notifyListeners();
-        return launched;
+        return false;
       }
-
+      if (cred.user != null) {
+        await refreshUserData(cred.user!.uid);
+        _isLoading = false;
+        notifyListeners();
+        return true;
+      }
       _isLoading = false;
       notifyListeners();
       return false;
@@ -641,10 +554,16 @@ class AuthProvider extends ChangeNotifier {
     _errorMessage = null;
     notifyListeners();
     try {
-      final launched = await SupabaseService.signInWithFacebook();
+      final cred = await FirebaseService.signInWithFacebook();
+      if (cred?.user != null) {
+        await refreshUserData(cred!.user!.uid);
+        _isLoading = false;
+        notifyListeners();
+        return true;
+      }
       _isLoading = false;
       notifyListeners();
-      return launched;
+      return false;
     } catch (e) {
       debugPrint('[AuthProvider] Facebook Sign-In error: $e');
       _errorMessage = e.toString().replaceFirst('Exception: ', '');

@@ -203,6 +203,38 @@ class FirebaseService {
     }
   }
 
+  // Facebook Sign-In via Firebase Auth Provider
+  static Future<UserCredential?> signInWithFacebook() async {
+    final provider = FacebookAuthProvider();
+    provider.addScope('email');
+    provider.addScope('public_profile');
+    final cred = await auth.signInWithProvider(provider);
+    final user = cred.user;
+    if (user != null) {
+      try {
+        final existingEmail = user.email ?? '';
+        final doc = await firestore.collection('users').doc(user.uid).get();
+        if (!doc.exists) {
+          final chosenNick = (user.displayName != null && user.displayName!.trim().isNotEmpty)
+              ? user.displayName!.trim()
+              : (existingEmail.contains('@') ? existingEmail.split('@')[0] : 'Partner');
+          final profile = UserProfile(
+            id: user.uid,
+            email: existingEmail,
+            nickname: chosenNick,
+            avatarUrl: user.photoURL,
+            createdAt: DateTime.now().toIso8601String(),
+          );
+          await saveUserProfile(profile);
+          await ensureUserSpace(profile);
+        }
+      } catch (syncErr) {
+        debugPrint('[FirebaseService] signInWithFacebook Firestore sync note: $syncErr');
+      }
+    }
+    return cred;
+  }
+
   // Sign Out
   static Future<void> signOut() async {
     try {
