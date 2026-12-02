@@ -566,6 +566,7 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
                   const SizedBox(height: 8),
                   _buildBreadcrumbTrailMap(
                     pLoc: pLoc,
+                    telemetry: telemetry,
                     journeyPoints: (_snappedTrail != null && _snappedTrail!.length >= 2)
                         ? _snappedTrail!
                         : journeyPoints,
@@ -1530,6 +1531,7 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
 
   Widget _buildBreadcrumbTrailMap({
     required dynamic pLoc,
+    DeviceTelemetry? telemetry,
     required List<JourneyPoint> journeyPoints,
     required List<dynamic> pinnedPlaces,
     required String partnerName,

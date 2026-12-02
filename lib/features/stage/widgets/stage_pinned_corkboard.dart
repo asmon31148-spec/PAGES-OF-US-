@@ -34,12 +34,14 @@ class _StagePinnedCorkboardState extends State<StagePinnedCorkboard> {
     final partner = authProvider.partner;
     final space = authProvider.space;
 
-    final myNote = user != null ? stageProvider.pinnedNotes[user.id]?.text : null;
+    final myNoteObj = user != null ? stageProvider.pinnedNotes[user.id] : null;
+    final myNote = myNoteObj?.text;
     final otherNotes = stageProvider.pinnedNotes.entries.where((e) => e.key != user?.id);
     final partnerEntry = otherNotes.isNotEmpty ? otherNotes.first : null;
-    final partnerNote = (partner != null && stageProvider.pinnedNotes.containsKey(partner.id))
-        ? stageProvider.pinnedNotes[partner.id]?.text
-        : partnerEntry?.value.text;
+    final partnerNoteObj = (partner != null && stageProvider.pinnedNotes.containsKey(partner.id))
+        ? stageProvider.pinnedNotes[partner.id]
+        : partnerEntry?.value;
+    final partnerNote = partnerNoteObj?.text;
     final partnerDisplayName = partner?.nickname ??
         (partnerEntry?.value.authorNickname.isNotEmpty == true
             ? partnerEntry!.value.authorNickname
