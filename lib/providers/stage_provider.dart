@@ -1414,11 +1414,18 @@ class StageProvider extends ChangeNotifier {
       }
 
       if (partnerId != null && partnerId.isNotEmpty) {
-        final pRes = await client
+        var pRes = await client
             .from('app_content')
             .select('content')
             .eq('id', 'pinned_note_${spaceId}_$partnerId')
             .maybeSingle();
+        if (pRes == null || pRes['content'] == null) {
+          pRes = await client
+              .from('app_content')
+              .select('content')
+              .eq('id', 'user_pinned_note_$partnerId')
+              .maybeSingle();
+        }
         if (pRes != null && pRes['content'] is Map) {
           final note = PinnedNote.fromJson(Map<String, dynamic>.from(pRes['content'] as Map));
           if (note.text.isNotEmpty &&
@@ -1608,6 +1615,7 @@ class StageProvider extends ChangeNotifier {
 
     await FirebaseService.saveUserFeatureField(spaceId, 'pinned_note', userId, note.toJson());
     await SupabaseService.upsertAppContent('pinned_note_${spaceId}_$userId', note.toJson());
+    await SupabaseService.upsertAppContent('user_pinned_note_$userId', note.toJson());
     await SupabaseService.upsertAppContent('pinned_notes_$spaceId', {
       'notes': _pinnedNotes.map((k, v) => MapEntry(k, v.toJson())),
       'updated_at': DateTime.now().toIso8601String(),

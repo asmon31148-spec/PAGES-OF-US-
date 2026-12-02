@@ -199,6 +199,7 @@ class _MainNavigationScaffoldState extends State<MainNavigationScaffold> with Wi
   final Set<int> _loadedTabs = {0};
   String? _syncedSpaceId;
   String? _syncedPartnerId;
+  String? _syncedPartnerName;
   StreamSubscription? _notifSub;
   StreamSubscription? _themeSub;
 
@@ -363,10 +364,14 @@ class _MainNavigationScaffoldState extends State<MainNavigationScaffold> with Wi
     if (user == null) {
       _syncedSpaceId = null;
       _syncedPartnerId = null;
+      _syncedPartnerName = null;
     } else if (effectiveSpaceId != null && effectiveSpaceId.isNotEmpty) {
-      if (_syncedSpaceId != effectiveSpaceId || _syncedPartnerId != effectivePartnerId) {
+      if (_syncedSpaceId != effectiveSpaceId ||
+          _syncedPartnerId != effectivePartnerId ||
+          _syncedPartnerName != effectivePartnerName) {
         _syncedSpaceId = effectiveSpaceId;
         _syncedPartnerId = effectivePartnerId;
+        _syncedPartnerName = effectivePartnerName;
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
           context.read<StageProvider>().initSpaceListeners(

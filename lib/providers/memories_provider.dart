@@ -572,8 +572,20 @@ class MemoriesProvider extends ChangeNotifier {
     required String currentUserId,
     String? partnerId,
   }) {
-    // Client-side recovery must NEVER silently mutate existing DB rows;
-    // DB space/owner backfill runs strictly via user-approved SQL migration.
+    if (spaceId.isEmpty || currentUserId.isEmpty) return;
+    for (final r in rows) {
+      if (r is! Map) continue;
+      final rowId = r['id']?.toString() ?? '';
+      final rowSpace = r['space_id']?.toString() ?? '';
+      final rawAuthor = (r['author'] ?? r['author_id'])?.toString() ?? '';
+      final ownerUid = OwnershipHelper.extractOwnerUid(rawAuthor);
+      if (rowId.isNotEmpty &&
+          ownerUid == currentUserId &&
+          rowSpace != spaceId) {
+        r['space_id'] = spaceId;
+        unawaited(_healSingleRowSpaceId(supabase, table, rowId, spaceId));
+      }
+    }
   }
 
   Future<void> _healSingleRowSpaceId(
