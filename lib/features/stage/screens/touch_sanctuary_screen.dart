@@ -1264,8 +1264,9 @@ class _TouchSanctuaryScreenState extends State<TouchSanctuaryScreen>
         HapticFeedback.lightImpact();
         _playWaterDropSound();
         if (spaceId.isNotEmpty && userId.isNotEmpty) {
+          final myNick = context.read<AuthProvider>().user?.nickname ?? 'You';
           stageProvider.incrementMyTouch(spaceId, userId, partnerNickname);
-          stageProvider.sendPulse(spaceId, userId, 'Partner');
+          stageProvider.sendPulse(spaceId, userId, myNick);
         }
       },
       child: AnimatedBuilder(

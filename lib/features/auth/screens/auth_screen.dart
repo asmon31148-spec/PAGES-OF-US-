@@ -179,19 +179,24 @@ class _AuthScreenState extends State<AuthScreen> {
       _error = null;
     });
 
-    final authProvider = context.read<AuthProvider>();
-    bool success;
-    if (_isRegister) {
-      success = await authProvider.register(email, password, nickname);
-    } else {
-      success = await authProvider.signIn(email, password);
-    }
+    try {
+      final authProvider = context.read<AuthProvider>();
+      bool success;
+      if (_isRegister) {
+        success = await authProvider.register(email, password, nickname);
+      } else {
+        success = await authProvider.signIn(email, password);
+      }
 
-    if (!success && mounted) {
-      setState(() {
-        _error = authProvider.errorMessage ?? 'Authentication failed. Please try again.';
-        _isLoading = false;
-      });
+      if (!success && mounted) {
+        setState(() {
+          _error = authProvider.errorMessage ?? 'Authentication failed. Please try again.';
+        });
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
     }
   }
 

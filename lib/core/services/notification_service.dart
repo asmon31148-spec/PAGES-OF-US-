@@ -21,6 +21,7 @@ class _NotifCopy {
 class NotificationService {
   static final FlutterLocalNotificationsPlugin _localNotifications =
       FlutterLocalNotificationsPlugin();
+  static StreamSubscription<String>? _tokenRefreshSub;
 
   // Channels (Categorized so users can customize each independently without disturbance)
   static const String callsChannelId = 'com.pagesofus.app.calls';
@@ -416,7 +417,7 @@ class NotificationService {
         allowDuringQuietHours: true,
       );
       await _localNotifications.zonedSchedule(
-        careNotificationIdFor('snooze_$careId'),
+        60000 + (careNotificationIdFor(careId) - 70000).abs(),
         title,
         body,
         when,
@@ -524,6 +525,7 @@ class NotificationService {
         NotificationDetails(android: calmDetails),
         androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
         uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+        matchDateTimeComponents: DateTimeComponents.time,
         payload: 'touch',
       );
 
@@ -596,7 +598,8 @@ class NotificationService {
         debugPrint('FCM Token successfully synced for $userId');
       }
 
-      fcm.onTokenRefresh.listen((newToken) async {
+      await _tokenRefreshSub?.cancel();
+      _tokenRefreshSub = fcm.onTokenRefresh.listen((newToken) async {
         await FirebaseFirestore.instance.collection('users').doc(userId).set({
           'fcmToken': newToken,
           'fcmUpdatedAt': FieldValue.serverTimestamp(),

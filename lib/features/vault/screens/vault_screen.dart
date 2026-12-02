@@ -393,10 +393,12 @@ class _VaultScreenState extends State<VaultScreen> {
               showThemeToggle: true,
             ),
 
-            // 2. Liquid Glass Filter Chips Row
+            // 2. Liquid Glass Filter Chips (Wrap prevents overflow on long partner names)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-              child: Row(
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
                 children: [
                   _buildFilterChip(
                     label: 'All ($allCount)',
@@ -405,7 +407,6 @@ class _VaultScreenState extends State<VaultScreen> {
                     isDark: isDark,
                     accentColor: palette.accentColor,
                   ),
-                  const SizedBox(width: 8),
                   _buildFilterChip(
                     label: 'By You ($mineCount)',
                     isActive: activeFilter == 'mine',
@@ -413,14 +414,14 @@ class _VaultScreenState extends State<VaultScreen> {
                     isDark: isDark,
                     accentColor: palette.accentColor,
                   ),
-                  const SizedBox(width: 8),
-                  _buildFilterChip(
-                    label: 'By $partnerNickname ($partnerCount)',
-                    isActive: activeFilter == 'partner',
-                    onTap: () => vaultProvider.setFilter('partner'),
-                    isDark: isDark,
-                    accentColor: palette.accentColor,
-                  ),
+                  if (authProvider.isPaired)
+                    _buildFilterChip(
+                      label: 'By $partnerNickname ($partnerCount)',
+                      isActive: activeFilter == 'partner',
+                      onTap: () => vaultProvider.setFilter('partner'),
+                      isDark: isDark,
+                      accentColor: palette.accentColor,
+                    ),
                 ],
               ),
             ),

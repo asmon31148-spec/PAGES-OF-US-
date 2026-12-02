@@ -456,8 +456,8 @@ object SanctuaryTelemetryStore {
             plugged == BatteryManager.BATTERY_PLUGGED_WIRELESS -> "wireless"
             else -> "ac"
         }
-        val rawTemp = statusIntent?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, -1) ?: -1
-        val tempC = if (rawTemp > 0) rawTemp / 10.0f else -1f
+        val rawTemp = statusIntent?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE) ?: Int.MIN_VALUE
+        val tempC = if (rawTemp != Int.MIN_VALUE && rawTemp > -1000) rawTemp / 10.0f else -999f
         val isPowerSave = try {
             (context.applicationContext.getSystemService(Context.POWER_SERVICE) as? PowerManager)?.isPowerSaveMode == true
         } catch (_: Exception) { false }

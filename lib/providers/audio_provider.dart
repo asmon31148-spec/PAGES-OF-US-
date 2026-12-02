@@ -1064,7 +1064,7 @@ class AudioProvider extends ChangeNotifier {
     } catch (_) {}
   }
 
-  void createPlaylist(String title, List<String> songIds, {Color? coverColor}) {
+  PlaylistItem createPlaylist(String title, List<String> songIds, {Color? coverColor}) {
     final pl = PlaylistItem(
       id: 'pl_${DateTime.now().millisecondsSinceEpoch}',
       title: title,
@@ -1074,6 +1074,7 @@ class AudioProvider extends ChangeNotifier {
     _playlists.add(pl);
     _savePlaylistsLocally();
     notifyListeners();
+    return pl;
   }
 
   void deletePlaylist(String id) {

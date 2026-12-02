@@ -512,76 +512,73 @@ class FirebaseService {
 
     final existingSpace = SpaceModel.fromJson(spaceDoc.data()!);
 
-    // Check if trying to pair with own code
-    if (existingSpace.members.contains(currentUid) && existingSpace.members.length == 1) {
-      throw const PairingException('That is your own invite code! Share this code with your partner so they can connect with you.');
-    }
+    // 2. Atomically join target space via Firestore transaction (prevents 2-member race)
+    final spaceRef = firestore.collection('spaces').doc(targetSpaceId);
+    final updatedSpace = await firestore.runTransaction<SpaceModel>((tx) async {
+      final spaceDoc = await tx.get(spaceRef);
+      if (!spaceDoc.exists || spaceDoc.data() == null) {
+        throw const PairingException('The couple sanctuary space could not be found.');
+      }
 
-    // If already paired to this exact space with partner
-    if (existingSpace.members.contains(currentUid) && existingSpace.members.length > 1) {
-      return existingSpace;
-    }
+      final latestSpace = SpaceModel.fromJson({...spaceDoc.data()!, 'id': spaceDoc.id});
 
-    // Check if space is already full with 2 other members
-    if (existingSpace.members.length >= 2 && !existingSpace.members.contains(currentUid)) {
-      throw const PairingException('This sanctuary is already shared by two partners.');
-    }
+      if (latestSpace.members.contains(currentUid) && latestSpace.members.length == 1) {
+        throw const PairingException('That is your own invite code! Share this code with your partner so they can connect with you.');
+      }
+      if (latestSpace.members.contains(currentUid) && latestSpace.members.length > 1) {
+        return latestSpace;
+      }
+      if (latestSpace.members.length >= 2 && !latestSpace.members.contains(currentUid)) {
+        throw const PairingException('This sanctuary is already shared by two partners.');
+      }
 
-    // 3. Add current user to space members
-    final updatedMembers = List<String>.from(existingSpace.members);
-    if (!updatedMembers.contains(currentUid)) {
-      updatedMembers.add(currentUid);
-    }
+      final updatedMembers = List<String>.from(latestSpace.members);
+      if (!updatedMembers.contains(currentUid)) {
+        updatedMembers.add(currentUid);
+      }
+      final partnerUid = updatedMembers.firstWhere((id) => id != currentUid, orElse: () => '');
 
-    final partnerUid = updatedMembers.firstWhere((id) => id != currentUid, orElse: () => '');
+      tx.set(
+        spaceRef,
+        {
+          'id': targetSpaceId,
+          'members': updatedMembers,
+          'partnerId': partnerUid,
+          'partner_id': partnerUid,
+          'lastPairedAt': FieldValue.serverTimestamp(),
+        },
+        SetOptions(merge: true),
+      );
 
-    final updatedSpace = SpaceModel(
-      id: targetSpaceId,
-      name: existingSpace.name.isNotEmpty ? existingSpace.name : 'Our Sanctuary',
-      pairCode: existingSpace.pairCode,
-      partnerId: partnerUid,
-      members: updatedMembers,
-      createdAt: existingSpace.createdAt,
-    );
+      return SpaceModel(
+        id: targetSpaceId,
+        name: latestSpace.name.isNotEmpty ? latestSpace.name : 'Our Sanctuary',
+        pairCode: latestSpace.pairCode,
+        partnerId: partnerUid,
+        members: updatedMembers,
+        createdAt: latestSpace.createdAt,
+      );
+    });
 
-    // Save updated space
-    await firestore.collection('spaces').doc(targetSpaceId).set({
-      'id': targetSpaceId,
-      'members': updatedMembers,
-      'partnerId': partnerUid,
-      'partner_id': partnerUid,
-      'lastPairedAt': FieldValue.serverTimestamp(),
-    }, SetOptions(merge: true));
+    final partnerUid = updatedSpace.members.firstWhere((id) => id != currentUid, orElse: () => '');
 
-    // Update current user's profile
+    // Update ONLY current user's own profile (firestore.rules forbids cross-user writes;
+    // partner's AuthProvider._listenToSpace automatically updates their own profile).
     await firestore.collection('users').doc(currentUid).set({
       'spaceId': targetSpaceId,
       'space_id': targetSpaceId,
-      'partnerId': partnerUid,
-      'partner_id': partnerUid,
+      'partnerId': partnerUid.isNotEmpty ? partnerUid : null,
+      'partner_id': partnerUid.isNotEmpty ? partnerUid : null,
     }, SetOptions(merge: true));
 
-    // Update partner's profile
-    if (partnerUid.isNotEmpty) {
-      await firestore.collection('users').doc(partnerUid).set({
-        'spaceId': targetSpaceId,
-        'space_id': targetSpaceId,
-        'partnerId': currentUid,
-        'partner_id': currentUid,
-      }, SetOptions(merge: true));
-    }
-
-    // Bi-directional code redirect: If current user had an old solo space code, redirect it to targetSpaceId
+    // Only migrate solo-only space data (never pull prior-relationship shared space data)
     if (user.spaceId != null && user.spaceId!.isNotEmpty && user.spaceId != targetSpaceId) {
-      // Migrate all memories, vaults, places, goals, prompts seamlessly to targetSpaceId
-      await migrateSpaceData(
-        oldSpaceId: user.spaceId!,
-        targetSpaceId: targetSpaceId,
-      );
-
+      bool wasSoloSpace = false;
       try {
         final oldSpaceDoc = await firestore.collection('spaces').doc(user.spaceId!).get();
-        if (oldSpaceDoc.exists) {
+        if (oldSpaceDoc.exists && oldSpaceDoc.data() != null) {
+          final oldMembers = List<String>.from(oldSpaceDoc.data()!['members'] ?? const []);
+          wasSoloSpace = oldMembers.length <= 1;
           final oldCode = oldSpaceDoc.data()?['pairCode'] ?? oldSpaceDoc.data()?['pair_code'];
           if (oldCode != null && oldCode.toString().isNotEmpty) {
             await firestore.collection('pair_codes').doc(oldCode.toString()).set({
@@ -593,6 +590,13 @@ class FirebaseService {
           }
         }
       } catch (_) {}
+
+      if (wasSoloSpace) {
+        await migrateSpaceData(
+          oldSpaceId: user.spaceId!,
+          targetSpaceId: targetSpaceId,
+        );
+      }
     }
 
     await SupabaseService.syncSpaceToSupabase(
@@ -788,7 +792,11 @@ class FirebaseService {
     await firestore
         .collection('spaces')
         .doc(currentSpace.id)
-        .set(updatedCurrentSpace.toJson(), SetOptions(merge: true));
+        .set({
+      ...updatedCurrentSpace.toJson(),
+      'partnerId': FieldValue.delete(),
+      'partner_id': FieldValue.delete(),
+    }, SetOptions(merge: true));
 
     // 2. Create a fresh personal sanctuary space for currentUser
     final newSpaceId = 'space_${DateTime.now().millisecondsSinceEpoch}';

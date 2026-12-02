@@ -244,6 +244,10 @@ class WorldProvider extends ChangeNotifier {
     _hasInitializedZones = false;
     _myJourneyLog.clear();
     _partnerJourneyLog.clear();
+    _myStayPoints.clear();
+    _partnerStayPoints.clear();
+    _firstPlaceNameToday = null;
+    _partnerFirstPlaceToday = null;
     _geocodeCache.clear();
     _partnerWeather = null;
     _gpsStatus = 'Standby';

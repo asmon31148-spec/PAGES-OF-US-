@@ -190,7 +190,7 @@ class OwnershipHelper {
     )) {
       return true;
     }
-    return isOwnedByPartner(
+    final partnerOwned = isOwnedByPartner(
       ownerUid: ownerUid,
       ownerId: ownerId,
       legacyAuthor: legacyAuthor,
@@ -203,6 +203,16 @@ class OwnershipHelper {
       activeSpaceId: activeSpaceId,
       itemSpaceId: itemSpaceId,
     );
+    if (!partnerOwned) return false;
+    // Prevent prior-relationship items from leaking across different spaces
+    if (activeSpaceId != null &&
+        activeSpaceId.isNotEmpty &&
+        itemSpaceId != null &&
+        itemSpaceId.isNotEmpty &&
+        itemSpaceId != activeSpaceId) {
+      return false;
+    }
+    return true;
   }
 
   static bool canDeleteItem({
@@ -237,7 +247,7 @@ class OwnershipHelper {
     String? legacyAuthor,
   }) {
     final cleanRaw = raw?.trim() ?? '';
-    final cleanOwner = (ownerId ?? cleanRaw).trim();
+    final cleanOwner = (ownerId != null && ownerId.trim().isNotEmpty) ? ownerId.trim() : cleanRaw;
     if (cleanOwner.isNotEmpty && !cleanOwner.contains(':::')) {
       return cleanOwner;
     }

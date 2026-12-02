@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
 
@@ -25,13 +26,20 @@ class WatchFloatingReactions extends StatefulWidget {
 class WatchFloatingReactionsState extends State<WatchFloatingReactions> {
   final List<FloatingReactionItem> _reactions = [];
   final Random _random = Random();
+  StreamSubscription<String>? _reactionSub;
 
   @override
   void initState() {
     super.initState();
-    widget.reactionStream?.listen((emoji) {
+    _reactionSub = widget.reactionStream?.listen((emoji) {
       triggerReaction(emoji);
     });
+  }
+
+  @override
+  void dispose() {
+    _reactionSub?.cancel();
+    super.dispose();
   }
 
   void triggerReaction(String emoji) {

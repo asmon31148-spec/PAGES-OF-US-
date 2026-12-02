@@ -242,8 +242,15 @@ class LocalCacheService {
     await _prefs?.setString('cached_music_playlists', jsonEncode(playlists));
   }
 
-  // Clear cache on logout
+  // Clear session cache on logout while preserving deletion tombstones
   static Future<void> clearAll() async {
-    await _prefs?.clear();
+    final prefs = _prefs;
+    if (prefs == null) return;
+    final keys = prefs.getKeys().toList();
+    for (final k in keys) {
+      if (!k.startsWith('deleted_tombstones_')) {
+        await prefs.remove(k);
+      }
+    }
   }
 }

@@ -82,8 +82,7 @@ class _JourneyStatsCardState extends State<JourneyStatsCard>
     final myLoc = world.myLocation;
 
     final hasPartner = widget.partnerNickname != null &&
-        widget.partnerNickname!.isNotEmpty &&
-        widget.partnerNickname!.toLowerCase() != 'partner';
+        widget.partnerNickname!.isNotEmpty;
 
     final effectiveShowPartner = hasPartner ? _showPartner : false;
     final partnerName = widget.partnerNickname ?? 'Partner';

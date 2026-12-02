@@ -229,20 +229,20 @@ class AppTopBar extends StatelessWidget {
                         Icon(
                           isAudioPlaying ? Icons.music_note_rounded : Icons.music_off_rounded,
                           size: 15,
-                          color: isAudioPlaying
-                              ? Colors.white
-                              : (forceDark
-                                  ? AppColors.romanceInk
-                                  : (isDark ? AppColors.darkInk : AppColors.lightInk)),
+                          color: forceDark
+                              ? AppColors.romanceInk
+                              : (isDark ? AppColors.darkInk : AppColors.lightInk),
                         ),
                         if (isAudioPlaying) ...[
                           const SizedBox(width: 4),
-                          const Text(
+                          Text(
                             'Playing',
                             style: TextStyle(
                               fontSize: 10.5,
                               fontWeight: FontWeight.bold,
-                              color: Colors.white,
+                              color: forceDark
+                                  ? AppColors.romanceInk
+                                  : (isDark ? AppColors.darkInk : AppColors.lightInk),
                             ),
                           ),
                         ],

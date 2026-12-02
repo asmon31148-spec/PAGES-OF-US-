@@ -298,12 +298,13 @@ class WatchCallService {
       final mediaReady = await _openUserMedia();
       if (!mediaReady) return;
 
-      callStatus.value = WatchCallStatus.calling;
-
-      // Clean up previous call session in RTDB completely to ensure fresh slate
+      // Clean up previous call session in RTDB BEFORE transitioning to calling state,
+      // otherwise listenForCalls sees snapshot.exists == false and aborts the new call.
       try {
         await _rtdb.ref('watchRooms/$_currentRoomCode/call').remove();
       } catch (_) {}
+
+      callStatus.value = WatchCallStatus.calling;
 
       // 1. Create Peer Connection
       _peerConnection = await createPeerConnection(_iceConfig);

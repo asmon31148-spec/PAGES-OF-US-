@@ -138,7 +138,8 @@ class _TimelineSubviewState extends State<TimelineSubview> {
               children: [
                 _buildBranchPill(0, '🌿 Both', isDark),
                 _buildBranchPill(1, 'You 👤', isDark),
-                _buildBranchPill(2, '$partnerNickname 🤍', isDark),
+                if (authProvider.isPaired)
+                  _buildBranchPill(2, '$partnerNickname 🤍', isDark),
               ],
             ),
           ),

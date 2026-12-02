@@ -194,7 +194,7 @@ class DeviceTelemetry {
       isIgnoringBatteryOptimizations: json['isIgnoringBatteryOptimizations'] as bool?,
       healthConnectStatus: json['healthConnectStatus']?.toString(),
       chargingSource: json['chargingSource']?.toString() ?? 'none',
-      batteryTempC: (json['batteryTempC'] as num?) != null && (json['batteryTempC'] as num).toDouble() > 0
+      batteryTempC: (json['batteryTempC'] as num?) != null && (json['batteryTempC'] as num).toDouble() > -100
           ? (json['batteryTempC'] as num).toDouble()
           : null,
       isPowerSaveMode: json['isPowerSaveMode'] == true,

@@ -201,9 +201,11 @@ class _WatchPlayerScreenState extends State<WatchPlayerScreen> with WidgetsBindi
       if (!mounted || _isLeaving) return;
       final status = WatchCallService.instance.callStatus.value;
       if (status == WatchCallStatus.connected || status == WatchCallStatus.calling) {
-        try {
-          _controller.setVolume(1.0);
-        } catch (_) {}
+        if (_hasController) {
+          try {
+            _controller.setVolume(1.0);
+          } catch (_) {}
+        }
         if (_syncStatus == SyncStatus.partnerOffline) {
           setState(() {
             _syncStatus = SyncStatus.inSync;
@@ -959,9 +961,11 @@ class _WatchPlayerScreenState extends State<WatchPlayerScreen> with WidgetsBindi
       if (room == null) {
         // Room ended
         _isLeaving = true;
-        try {
-          _controller.pause();
-        } catch (_) {}
+        if (_hasController) {
+          try {
+            _controller.pause();
+          } catch (_) {}
+        }
         try {
           WakelockPlus.disable();
         } catch (_) {}
@@ -1161,14 +1165,6 @@ class _WatchPlayerScreenState extends State<WatchPlayerScreen> with WidgetsBindi
     final serverNow = WatchTogetherService.instance.currentServerTime;
     _lastSentActionAtMs = serverNow;
     _ignoreRemoteUntil = DateTime.now().add(const Duration(milliseconds: 1200));
-
-    _lastRemotePlayback = WatchPlayback(
-      isPlaying: isPlaying,
-      positionMs: positionMs,
-      updatedAt: serverNow,
-      updatedBy: myUid,
-      speed: _currentSpeed,
-    );
 
     WatchTogetherService.instance.updatePlayback(
       roomCode: widget.roomCode,

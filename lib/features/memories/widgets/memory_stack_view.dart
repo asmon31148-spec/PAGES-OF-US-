@@ -431,6 +431,35 @@ class _MemoryStackViewState extends State<MemoryStackView> {
                         color: isDark ? AppColors.darkSoft : AppColors.lightSoft,
                       ),
                       onPressed: () async {
+                        final confirmed = await showDialog<bool>(
+                          context: context,
+                          builder: (ctx) => AlertDialog(
+                            backgroundColor: isDark ? AppColors.darkSurface : AppColors.lightSurface,
+                            title: Text(
+                              'Delete Memory?',
+                              style: TextStyle(
+                                color: isDark ? AppColors.darkInk : AppColors.lightInk,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            content: Text(
+                              'This will permanently remove "${memory.title}" from your shared memories.',
+                              style: TextStyle(color: isDark ? AppColors.darkSoft : AppColors.lightSoft),
+                            ),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.pop(ctx, false),
+                                child: const Text('Cancel'),
+                              ),
+                              TextButton(
+                                onPressed: () => Navigator.pop(ctx, true),
+                                style: TextButton.styleFrom(foregroundColor: AppColors.terra),
+                                child: const Text('Delete'),
+                              ),
+                            ],
+                          ),
+                        );
+                        if (confirmed != true) return;
                         final ok = await memoriesProvider.deleteMemory(widget.spaceId, memory.id);
                         if (!ok && context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(

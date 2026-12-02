@@ -186,24 +186,32 @@ class SanctuaryLocationService : Service(), LocationListener, SensorEventListene
 
     private fun registerStepSensor() {
         if (stepListenerRegistered) return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val perm = ContextCompat.checkSelfPermission(this, Manifest.permission.ACTIVITY_RECOGNITION)
-            if (perm != PackageManager.PERMISSION_GRANTED) return
-        }
         try {
             val sm = (sensorManager ?: getSystemService(Context.SENSOR_SERVICE) as? SensorManager).also {
                 sensorManager = it
             } ?: return
-            val stepSensor = sm.getDefaultSensor(Sensor.TYPE_STEP_COUNTER)
-            if (stepSensor != null) {
-                stepListenerRegistered = sm.registerListener(this, stepSensor, SensorManager.SENSOR_DELAY_NORMAL)
+            var anyRegistered = false
+            val hasActivityPerm = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q ||
+                ContextCompat.checkSelfPermission(this, Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED
+            if (hasActivityPerm) {
+                val stepSensor = sm.getDefaultSensor(Sensor.TYPE_STEP_COUNTER)
+                if (stepSensor != null) {
+                    if (sm.registerListener(this, stepSensor, SensorManager.SENSOR_DELAY_NORMAL)) {
+                        anyRegistered = true
+                    }
+                }
             }
             sm.getDefaultSensor(Sensor.TYPE_LIGHT)?.let {
-                sm.registerListener(this, it, SensorManager.SENSOR_DELAY_NORMAL)
+                if (sm.registerListener(this, it, SensorManager.SENSOR_DELAY_NORMAL)) {
+                    anyRegistered = true
+                }
             }
             sm.getDefaultSensor(Sensor.TYPE_PROXIMITY)?.let {
-                sm.registerListener(this, it, SensorManager.SENSOR_DELAY_NORMAL)
+                if (sm.registerListener(this, it, SensorManager.SENSOR_DELAY_NORMAL)) {
+                    anyRegistered = true
+                }
             }
+            stepListenerRegistered = anyRegistered
         } catch (_: Exception) {}
     }
 
@@ -401,9 +409,11 @@ class SanctuaryLocationService : Service(), LocationListener, SensorEventListene
                 startForeground(NOTIFICATION_ID, builder.build())
             }
         } catch (_: Exception) {
-            try {
-                startForeground(NOTIFICATION_ID, builder.build())
-            } catch (_: Exception) {}
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                try {
+                    startForeground(NOTIFICATION_ID, builder.build())
+                } catch (_: Exception) {}
+            }
         }
     }
 
@@ -557,18 +567,22 @@ class SanctuaryLocationService : Service(), LocationListener, SensorEventListene
         }
 
         val altM = if (location.hasAltitude()) location.altitude.toFloat() else -9999f
-        // Persist to local SharedPreferences
+        // Persist to local SharedPreferences (double-precision strings for lat/lng/anchor)
         prefs.edit()
             .putString(KEY_TODAY_DATE, todayKey)
             .putFloat(KEY_TODAY_DISTANCE_METERS, todayDistanceMeters.toFloat())
             .putFloat(KEY_LAST_LAT, lat.toFloat())
             .putFloat(KEY_LAST_LNG, lng.toFloat())
+            .putString("${KEY_LAST_LAT}_d", lat.toString())
+            .putString("${KEY_LAST_LNG}_d", lng.toString())
             .putFloat(KEY_LAST_ACCURACY, accuracy.toFloat())
             .putFloat(KEY_LAST_SPEED, speed.toFloat())
             .putFloat(KEY_LAST_ALTITUDE, altM)
             .putLong(KEY_LAST_TIMESTAMP_MS, nowMs)
             .putFloat(KEY_ANCHOR_LAT, anchorLat.toFloat())
             .putFloat(KEY_ANCHOR_LNG, anchorLng.toFloat())
+            .putString("${KEY_ANCHOR_LAT}_d", anchorLat.toString())
+            .putString("${KEY_ANCHOR_LNG}_d", anchorLng.toString())
             .putString(KEY_TRAIL_JSON, cappedArray.toString())
             .apply()
 
@@ -598,8 +612,10 @@ class SanctuaryLocationService : Service(), LocationListener, SensorEventListene
         }
 
         val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val lat = prefs.getFloat(KEY_LAST_LAT, 0.0f).toDouble()
-        val lng = prefs.getFloat(KEY_LAST_LNG, 0.0f).toDouble()
+        val lat = prefs.getString("${KEY_LAST_LAT}_d", null)?.toDoubleOrNull()
+            ?: prefs.getFloat(KEY_LAST_LAT, 0.0f).toDouble()
+        val lng = prefs.getString("${KEY_LAST_LNG}_d", null)?.toDoubleOrNull()
+            ?: prefs.getFloat(KEY_LAST_LNG, 0.0f).toDouble()
         if (lat == 0.0 && lng == 0.0) return
 
         val accuracy = prefs.getFloat(KEY_LAST_ACCURACY, 0.0f).toDouble()

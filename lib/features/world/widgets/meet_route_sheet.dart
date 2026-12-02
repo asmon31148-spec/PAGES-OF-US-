@@ -371,7 +371,18 @@ class _MeetRouteSheetState extends State<MeetRouteSheet> {
                           ],
                         ),
                       )
-                    : _buildLoadedBody(scrollCtrl, cardColor, borderColor, inkColor, softColor, distLabel),
+                    : (_result == null
+                        ? Center(
+                            child: Padding(
+                              padding: const EdgeInsets.all(24),
+                              child: Text(
+                                _error ?? 'Could not load meet route.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(color: softColor),
+                              ),
+                            ),
+                          )
+                        : _buildLoadedBody(scrollCtrl, cardColor, borderColor, inkColor, softColor, distLabel)),
               ),
             ],
           ),

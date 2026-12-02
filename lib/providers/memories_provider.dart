@@ -92,6 +92,8 @@ class MemoriesProvider extends ChangeNotifier {
     _currentPartnerId = null;
     _currentPartnerNickname = null;
     _currentSpaceId = null;
+    _discoveredMyLegacyUids.clear();
+    _discoveredPartnerLegacyUids.clear();
     _lastPreservedMemoryId = null;
     _lastSentLetterId = null;
     _isLoading = false;
@@ -557,14 +559,6 @@ class MemoriesProvider extends ChangeNotifier {
     for (final legacyUid in _discoveredMyLegacyUids) {
       if (legacyUid.isNotEmpty) {
         clauses.add('author.ilike.%$legacyUid%');
-      }
-    }
-    if (partnerId != null && partnerId.isNotEmpty) {
-      clauses.add('author.ilike.%$partnerId%');
-      for (final pLegacy in _discoveredPartnerLegacyUids) {
-        if (pLegacy.isNotEmpty) {
-          clauses.add('author.ilike.%$pLegacy%');
-        }
       }
     }
     return clauses.join(',');

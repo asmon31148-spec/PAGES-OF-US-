@@ -154,9 +154,20 @@ class _AddMemoryDialogState extends State<AddMemoryDialog> {
   }
 
   Future<void> _submitMemory() async {
+    if (_isRecording) {
+      await _stopAudioRecording();
+    }
     if (_titleController.text.trim().isEmpty) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please add a title for this memory.')),
+      );
+      return;
+    }
+    if (_selectedMediaFile == null && _recordedAudioPath == null) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please attach a photo, video, or voice whisper first.')),
       );
       return;
     }

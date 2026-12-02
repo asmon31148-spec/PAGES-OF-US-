@@ -86,8 +86,11 @@ class VaultProvider extends ChangeNotifier {
     _deletedVaultIds.clear();
     _activeSpaceId = null;
     _currentUserId = null;
+    _currentUserNickname = null;
     _partnerId = null;
     _partnerNickname = null;
+    _myLegacyUids.clear();
+    _partnerLegacyUids.clear();
     _isAudioPlaying = false;
     _currentPlayingTrack = null;
     try { _vaultAudio.stop(); } catch (_) {}
@@ -298,25 +301,7 @@ class VaultProvider extends ChangeNotifier {
           }
         }
 
-        // b) If paired, fetch partner's anchored vaults!
-        if (partnerId != null && partnerId.isNotEmpty) {
-          final partnerRes = await supabase
-              .from('app_content')
-              .select('content')
-              .eq('id', 'user_vaults_$partnerId')
-              .maybeSingle()
-              .timeout(const Duration(seconds: 12));
-          if (partnerRes != null && partnerRes['content'] is List) {
-            for (final e in (partnerRes['content'] as List)) {
-              if (e is Map) {
-                final v = VaultItem.fromJson(Map<String, dynamic>.from(e));
-                mergedMap[v.id] = v;
-              }
-            }
-          }
-        }
-
-        // c) Fetch shared space vaults
+        // b) Fetch shared space vaults (never copy partner's personal user_vaults into shared space)
         var res = await supabase
             .from('app_content')
             .select('content')
@@ -596,7 +581,7 @@ class VaultProvider extends ChangeNotifier {
         // Also permanently anchor user's own vaults to their user account
         if (_currentUserId != null && _currentUserId!.isNotEmpty) {
           final myVaults = _vaults
-              .where((v) => v.creatorId == _currentUserId)
+              .where((v) => OwnershipHelper.extractOwnerUid(v.creatorId) == _currentUserId)
               .map((v) => v.toJson())
               .toList();
           await supabase.from('app_content').upsert({

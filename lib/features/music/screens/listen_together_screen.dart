@@ -24,15 +24,18 @@ class _ListenTogetherScreenState extends State<ListenTogetherScreen> {
   @override
   void initState() {
     super.initState();
-    final auth = context.read<AuthProvider>();
-    final space = auth.space;
-    if (space != null) {
-      context.read<AudioProvider>().startListenTogether(
-            space.id,
-            userId: auth.user?.id,
-            nickname: auth.user?.nickname,
-          );
-    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final auth = context.read<AuthProvider>();
+      final space = auth.space;
+      if (space != null) {
+        context.read<AudioProvider>().startListenTogether(
+              space.id,
+              userId: auth.user?.id,
+              nickname: auth.user?.nickname,
+            );
+      }
+    });
   }
 
   void _showQueuePlaylistSheet(BuildContext context, AudioProvider audioProvider) {

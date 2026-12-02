@@ -450,6 +450,7 @@ class _NewVaultScreenState extends State<NewVaultScreen> {
           );
           Navigator.pop(context, 'deleted');
         } else {
+          setState(() => _isSaving = false);
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Could not delete vault: only creator can delete or server unavailable.')),
           );

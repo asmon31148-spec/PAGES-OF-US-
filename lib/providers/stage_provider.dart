@@ -244,6 +244,11 @@ class StageProvider extends ChangeNotifier {
     _partnerBattery = null;
     _partnerTelemetry = null;
     _partnerDailySummaries = [];
+    _partnerGentleMode = false;
+    _secretWhispers.removeWhere((w) => _activeUserId == null || w.senderId != _activeUserId);
+    _drawingStrokes.clear();
+    _anniversaryDate = null;
+    LocalCacheService.setCachedAnniversary(null);
     if (_activeUserId != null && _activeUserId!.isNotEmpty) {
       _pinnedNotes.removeWhere((k, _) => k != _activeUserId);
       _dailyCareItems = _dailyCareItems.where((c) {

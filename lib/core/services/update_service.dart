@@ -167,16 +167,18 @@ class UpdateService {
       }
 
       final sink = apkFile.openWrite();
+      try {
+        await response.stream.listen((chunk) {
+          sink.add(chunk);
+          downloaded += chunk.length;
+          final progress = total > 0 ? (downloaded / total) : 0.0;
+          onProgress(progress, downloaded, total);
+        }).asFuture();
 
-      await response.stream.listen((chunk) {
-        sink.add(chunk);
-        downloaded += chunk.length;
-        final progress = total > 0 ? (downloaded / total) : 0.0;
-        onProgress(progress, downloaded, total);
-      }).asFuture();
-
-      await sink.flush();
-      await sink.close();
+        await sink.flush();
+      } finally {
+        await sink.close();
+      }
 
       if (downloaded < 1000000 || (total > 0 && downloaded < total)) {
         throw Exception('Incomplete APK file ($downloaded / $total bytes)');
@@ -195,7 +197,7 @@ class UpdateService {
 
       // Trigger Android Native Package Installer via built-in FileProvider channel
       if (Platform.isAndroid) {
-        const channel = MethodChannel('com.pagesofus.app/telemetry');
+        const channel = MethodChannel('com.pagesofus.app/device_status');
         final launched = await channel.invokeMethod<bool>('installApk', {'path': apkFile.path});
         if (launched != true) {
           throw Exception('Could not launch Android package installer.');
@@ -248,15 +250,18 @@ class UpdateService {
     _lastSessionPromptAt = DateTime.now();
     _isDialogOpen = true;
     try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setInt('last_update_prompt_timestamp', DateTime.now().millisecondsSinceEpoch);
-    } catch (_) {}
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setInt('last_update_prompt_timestamp', DateTime.now().millisecondsSinceEpoch);
+      } catch (_) {}
 
-    await showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => UpdateDialog(updateInfo: update),
-    );
-    _isDialogOpen = false;
+      await showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => UpdateDialog(updateInfo: update),
+      );
+    } finally {
+      _isDialogOpen = false;
+    }
   }
 }

@@ -124,6 +124,13 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
   bool _healthConnectPermitted = true;
   bool _showUnlockLog = false;
   List<JourneyPoint>? _snappedTrail;
+  StageProvider? _stageProvider;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _stageProvider = context.read<StageProvider>();
+  }
 
   @override
   void initState() {
@@ -174,7 +181,7 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
   @override
   void dispose() {
     try {
-      context.read<StageProvider>().stopDossierTelemetrySession();
+      _stageProvider?.stopDossierTelemetrySession();
     } catch (_) {}
     _whisperCtrl.dispose();
     _mapController.dispose();

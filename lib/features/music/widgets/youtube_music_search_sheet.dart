@@ -348,9 +348,8 @@ class _YoutubeMusicSearchSheetState extends State<YoutubeMusicSearchSheet> {
                     final title = titleCtrl.text.trim();
                     if (title.isNotEmpty) {
                       final audio = context.read<AudioProvider>();
-                      final plId = 'pl_${DateTime.now().millisecondsSinceEpoch}';
-                      audio.createPlaylist(title, []);
-                      audio.addYoutubeTrackToPlaylist(plId, track);
+                      final pl = audio.createPlaylist(title, []);
+                      audio.addYoutubeTrackToPlaylist(pl.id, track);
                       Navigator.pop(ctx);
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
