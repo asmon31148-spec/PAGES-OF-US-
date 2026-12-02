@@ -35,3 +35,7 @@
 # Image Picker & File Picker
 -keep class com.mr.flutter.plugin.filepicker.** { *; }
 -dontwarn com.mr.flutter.plugin.filepicker.**
+
+# OpenFilex
+-keep class com.crazecoder.** { *; }
+-dontwarn com.crazecoder.**

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
@@ -192,13 +193,21 @@ class UpdateService {
         }
       }
 
-      // Trigger Android Native Package Installer and verify result
-      final openResult = await OpenFilex.open(
-        apkFile.path,
-        type: 'application/vnd.android.package-archive',
-      );
-      if (openResult.type != ResultType.done) {
-        throw Exception('Could not launch installer (${openResult.message})');
+      // Trigger Android Native Package Installer via built-in FileProvider channel
+      if (Platform.isAndroid) {
+        const channel = MethodChannel('com.pagesofus.app/telemetry');
+        final launched = await channel.invokeMethod<bool>('installApk', {'path': apkFile.path});
+        if (launched != true) {
+          throw Exception('Could not launch Android package installer.');
+        }
+      } else {
+        final openResult = await OpenFilex.open(
+          apkFile.path,
+          type: 'application/vnd.android.package-archive',
+        );
+        if (openResult.type != ResultType.done) {
+          throw Exception('Could not launch installer (${openResult.message})');
+        }
       }
     } finally {
       client.close();
