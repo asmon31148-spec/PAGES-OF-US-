@@ -273,6 +273,7 @@ class SanctuaryLocationService : Service(), LocationListener, SensorEventListene
             addAction(Intent.ACTION_POWER_DISCONNECTED)
             addAction(AudioManager.RINGER_MODE_CHANGED_ACTION)
             addAction(Intent.ACTION_HEADSET_PLUG)
+            addAction(LocationManager.PROVIDERS_CHANGED_ACTION)
         }
         stateReceiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
@@ -308,6 +309,44 @@ class SanctuaryLocationService : Service(), LocationListener, SensorEventListene
                     Intent.ACTION_POWER_DISCONNECTED,
                     AudioManager.RINGER_MODE_CHANGED_ACTION,
                     Intent.ACTION_HEADSET_PLUG -> {
+                        scope.launch {
+                            SanctuaryTelemetryStore.uploadSnapshotAndPendingSummaries(ctx)
+                        }
+                    }
+                    LocationManager.PROVIDERS_CHANGED_ACTION -> {
+                        val lm = locationManager ?: getSystemService(Context.LOCATION_SERVICE) as? LocationManager
+                        val enabled = try {
+                            if (lm != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                                lm.isLocationEnabled
+                            } else {
+                                lm?.isProviderEnabled(LocationManager.GPS_PROVIDER) == true ||
+                                    lm?.isProviderEnabled(LocationManager.NETWORK_PROVIDER) == true
+                            }
+                        } catch (_: Exception) {
+                            false
+                        }
+                        if (enabled) {
+                            isGpsRegistered = false
+                            isNetworkRegistered = false
+                            registerLocationListeners()
+                            try {
+                                val lastGps = if (lm?.isProviderEnabled(LocationManager.GPS_PROVIDER) == true) {
+                                    lm.getLastKnownLocation(LocationManager.GPS_PROVIDER)
+                                } else null
+                                val lastNet = if (lm?.isProviderEnabled(LocationManager.NETWORK_PROVIDER) == true) {
+                                    lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
+                                } else null
+                                val best = when {
+                                    lastGps != null && lastNet != null -> if (lastGps.time >= lastNet.time) lastGps else lastNet
+                                    lastGps != null -> lastGps
+                                    else -> lastNet
+                                }
+                                if (best != null) {
+                                    processNewLocation(best)
+                                }
+                            } catch (_: SecurityException) {}
+                            flushLatestLocationToCloud(force = true)
+                        }
                         scope.launch {
                             SanctuaryTelemetryStore.uploadSnapshotAndPendingSummaries(ctx)
                         }

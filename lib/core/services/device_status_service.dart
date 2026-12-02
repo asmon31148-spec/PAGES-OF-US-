@@ -77,6 +77,9 @@ class DeviceTelemetry {
   final String? extNowPlayingApp;
   final String? foregroundApp;
   final List<Map<String, dynamic>> topAppsToday;
+  final bool? isLocationEnabled;
+  final bool appInForeground;
+  final DateTime? appSessionStartAt;
   final String updatedAt;
 
   const DeviceTelemetry({
@@ -126,6 +129,9 @@ class DeviceTelemetry {
     this.extNowPlayingApp,
     this.foregroundApp,
     this.topAppsToday = const [],
+    this.isLocationEnabled,
+    this.appInForeground = false,
+    this.appSessionStartAt,
     required this.updatedAt,
   });
 
@@ -225,6 +231,9 @@ class DeviceTelemetry {
           ? json['foregroundApp'].toString().trim()
           : null,
       topAppsToday: _parseTopApps(json['topAppsToday'] ?? json['topAppsTodayJson']),
+      isLocationEnabled: json['isLocationEnabled'] as bool?,
+      appInForeground: json['appInForeground'] == true,
+      appSessionStartAt: _parseTimestamp(json['appSessionStartMs'], json['appSessionStartAt']),
       updatedAt: json['updatedAt']?.toString() ?? '',
     );
   }

@@ -770,8 +770,28 @@ object SanctuaryTelemetryStore {
                 )
             )
             val (fgApp, topAppsArr) = readTopUsedAppsToday(context, nowMs)
+            val isLocationEnabled = try {
+                val lm = context.applicationContext.getSystemService(Context.LOCATION_SERVICE) as? android.location.LocationManager
+                if (lm != null) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                        lm.isLocationEnabled
+                    } else {
+                        lm.isProviderEnabled(android.location.LocationManager.GPS_PROVIDER) ||
+                            lm.isProviderEnabled(android.location.LocationManager.NETWORK_PROVIDER)
+                    }
+                } else {
+                    true
+                }
+            } catch (_: Exception) {
+                true
+            }
+            val appInFg = p.getBoolean(KEY_APP_IN_FOREGROUND, false)
+            val appSessionStartMs = p.getLong(KEY_APP_SESSION_START_MS, 0L)
 
             return mapOf(
+                "isLocationEnabled" to isLocationEnabled,
+                "appInForeground" to appInFg,
+                "appSessionStartMs" to appSessionStartMs,
                 "dateKey" to (p.getString(KEY_ACTIVE_DATE, todayDateKey(nowMs)) ?: todayDateKey(nowMs)),
                 "timeZoneOffsetMinutes" to timezoneOffsetMinutes(nowMs),
                 "level" to batteryLevel,

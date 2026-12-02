@@ -1082,6 +1082,42 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
           fullWidth: true,
         ),
         const SizedBox(height: 10),
+        Builder(
+          builder: (context) {
+            final appSec = isTelemetryToday ? (telemetry?.appTimeSecondsToday ?? 0) : 0;
+            final appMins = appSec ~/ 60;
+            final appTodayStr = appMins >= 60 ? '${appMins ~/ 60}h ${appMins % 60}m' : '${appMins}m';
+            final isInAppNow = isTelemetryToday &&
+                (telemetry?.appInForeground == true) &&
+                telemetry?.lastActivityAt != null &&
+                DateTime.now().difference(telemetry!.lastActivityAt!.toLocal()).inMinutes < 3;
+            final sessionMins = (isInAppNow && telemetry?.appSessionStartAt != null)
+                ? DateTime.now().difference(telemetry!.appSessionStartAt!.toLocal()).inMinutes.clamp(0, 600)
+                : 0;
+            final appVal = telemetry == null
+                ? 'Awaiting signal'
+                : (isInAppNow
+                    ? '🟢 Active in App right now'
+                    : 'Not in Pages of Us');
+            final appSub = telemetry == null
+                ? 'Awaiting status'
+                : (isInAppNow
+                    ? '${sessionMins > 0 ? '${sessionMins}m this session · ' : 'Just opened · '}$appTodayStr today'
+                    : (telemetry.lastActivityAt != null
+                        ? 'Last active ${_formatRelativeTime(telemetry.lastActivityAt)} (${DateFormat('MMM d, h:mm a').format(telemetry.lastActivityAt!.toLocal())}) · $appTodayStr today'
+                        : '$appTodayStr in app today'));
+            return _metricTile(
+              icon: isInAppNow ? Icons.visibility_rounded : Icons.phone_android_rounded,
+              title: 'PAGES OF US APP ACTIVITY',
+              value: appVal,
+              subtitle: appSub,
+              accent: isInAppNow ? pal.softGreen : pal.mutedInk,
+              pal: pal,
+              fullWidth: true,
+            );
+          },
+        ),
+        const SizedBox(height: 10),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1538,18 +1574,15 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
     }
 
     final usingOsm = !_isSatelliteMap && _useOsmFallback;
-    final useDarkStreet = !_isSatelliteMap && !usingOsm && isDark;
     final tileUrl = _isSatelliteMap
         ? 'https://mt{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}'
         : (usingOsm
             ? 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
-            : (useDarkStreet
-                ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png'
-                : 'https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}'));
+            : 'https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}');
     final subdomains = usingOsm
         ? const <String>[]
-        : (useDarkStreet ? const ['a', 'b', 'c', 'd'] : const ['0', '1', '2', '3']);
-    final maxNativeZoom = (usingOsm || useDarkStreet) ? 19 : 20;
+        : const ['0', '1', '2', '3'];
+    final maxNativeZoom = usingOsm ? 19 : 20;
 
     return Container(
       decoration: BoxDecoration(
@@ -1811,15 +1844,54 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        pLoc?.placeName?.isNotEmpty == true ? '📍 ${pLoc!.placeName}' : '📍 Live Coordinates',
-                        style: TextStyle(
-                            fontSize: 12.5, fontWeight: FontWeight.bold, color: pal.primaryInk),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              pLoc?.placeName?.isNotEmpty == true ? '📍 ${pLoc!.placeName}' : '📍 Live Coordinates',
+                              style: TextStyle(
+                                  fontSize: 12.5, fontWeight: FontWeight.bold, color: pal.primaryInk),
+                            ),
+                          ),
+                          Builder(
+                            builder: (_) {
+                              final locOn = telemetry?.isLocationEnabled;
+                              final isOff = locOn == false;
+                              return Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: (isOff ? pal.accent : pal.softGreen).withOpacity(0.16),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  locOn == null
+                                      ? 'GPS Unknown'
+                                      : (isOff ? 'Location OFF' : 'Location ON'),
+                                  style: TextStyle(
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: isOff ? pal.accent : pal.softGreen,
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Lat ${center.latitude.toStringAsFixed(5)}, Lng ${center.longitude.toStringAsFixed(5)}${pLoc?.accuracy != null ? ' (±${pLoc!.accuracy!.toStringAsFixed(0)}m)' : ''} • Real-time GPS',
-                        style: TextStyle(fontSize: 10.5, color: pal.mutedInk),
+                      const SizedBox(height: 3),
+                      Builder(
+                        builder: (_) {
+                          final locDt = pLoc?.updatedAt != null && pLoc!.updatedAt.isNotEmpty
+                              ? DateTime.tryParse(pLoc.updatedAt)?.toLocal()
+                              : null;
+                          final locTimeStr = locDt != null
+                              ? 'Updated ${DateFormat('MMM d, h:mm a').format(locDt)} (${_formatRelativeTime(locDt)})'
+                              : 'Awaiting GPS update';
+                          return Text(
+                            'Lat ${center.latitude.toStringAsFixed(5)}, Lng ${center.longitude.toStringAsFixed(5)}${pLoc?.accuracy != null ? ' (±${pLoc!.accuracy!.toStringAsFixed(0)}m)' : ''} • $locTimeStr',
+                            style: TextStyle(fontSize: 10.5, color: pal.mutedInk),
+                          );
+                        },
                       ),
                     ],
                   ),
@@ -2091,17 +2163,33 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
                       ),
                       const SizedBox(width: 10),
                       Expanded(
-                        child: Text(
-                          w.isBurned
-                              ? 'Whisper from ${w.senderNickname} • Burned & sealed 🔥'
-                              : (isMine
-                                  ? 'Your sealed whisper • Waiting to be read'
-                                  : 'Sealed whisper from ${w.senderNickname} • Tap to read once'),
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: w.isBurned ? FontWeight.normal : FontWeight.w600,
-                            color: w.isBurned ? pal.mutedInk : pal.primaryInk,
-                          ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              w.isBurned
+                                  ? 'Whisper from ${w.senderNickname} • Burned & sealed 🔥'
+                                  : (isMine
+                                      ? 'Your sealed whisper • Waiting to be read'
+                                      : 'Sealed whisper from ${w.senderNickname} • Tap to read once'),
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: w.isBurned ? FontWeight.normal : FontWeight.w600,
+                                color: w.isBurned ? pal.mutedInk : pal.primaryInk,
+                              ),
+                            ),
+                            if (w.createdAt.isNotEmpty)
+                              Builder(
+                                builder: (_) {
+                                  final dt = DateTime.tryParse(w.createdAt)?.toLocal();
+                                  if (dt == null) return const SizedBox.shrink();
+                                  return Text(
+                                    DateFormat('MMM d, h:mm a').format(dt),
+                                    style: TextStyle(fontSize: 10, color: pal.mutedInk),
+                                  );
+                                },
+                              ),
+                          ],
                         ),
                       ),
                       Text(

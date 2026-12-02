@@ -1,6 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../providers/theme_provider.dart';
@@ -266,6 +267,22 @@ class _StagePinnedCorkboardState extends State<StagePinnedCorkboard> {
                             maxLines: 5,
                             overflow: TextOverflow.ellipsis,
                           ),
+                          if (myNote?.isNotEmpty == true && (myNoteObj?.updatedAt.isNotEmpty ?? false)) ...[
+                            const SizedBox(height: 6),
+                            Builder(
+                              builder: (_) {
+                                final dt = DateTime.tryParse(myNoteObj!.updatedAt)?.toLocal();
+                                if (dt == null) return const SizedBox.shrink();
+                                return Text(
+                                  'Pinned ${DateFormat('MMM d, h:mm a').format(dt)}',
+                                  style: TextStyle(
+                                    fontSize: 9.5,
+                                    color: isDark ? AppColors.darkSoft : AppColors.lightSoft,
+                                  ),
+                                );
+                              },
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -345,6 +362,22 @@ class _StagePinnedCorkboardState extends State<StagePinnedCorkboard> {
                             maxLines: 5,
                             overflow: TextOverflow.ellipsis,
                           ),
+                          if (partnerNote?.isNotEmpty == true && (partnerNoteObj?.updatedAt.isNotEmpty ?? false)) ...[
+                            const SizedBox(height: 6),
+                            Builder(
+                              builder: (_) {
+                                final dt = DateTime.tryParse(partnerNoteObj!.updatedAt)?.toLocal();
+                                if (dt == null) return const SizedBox.shrink();
+                                return Text(
+                                  'Pinned ${DateFormat('MMM d, h:mm a').format(dt)}',
+                                  style: TextStyle(
+                                    fontSize: 9.5,
+                                    color: isDark ? AppColors.darkSoft : AppColors.lightSoft,
+                                  ),
+                                );
+                              },
+                            ),
+                          ],
                         ],
                       ),
                     ),

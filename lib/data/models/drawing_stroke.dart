@@ -22,6 +22,7 @@ class DrawingStroke {
   final String tool; // 'pen', 'stardust', 'eraser'
   final bool isPartner;
   final String? senderId;
+  final DateTime? createdAt;
 
   double get width => strokeWidth;
 
@@ -32,6 +33,7 @@ class DrawingStroke {
     this.tool = 'pen',
     this.isPartner = false,
     this.senderId,
+    this.createdAt,
   });
 
   DrawingStroke copyWith({
@@ -41,6 +43,7 @@ class DrawingStroke {
     String? tool,
     bool? isPartner,
     String? senderId,
+    DateTime? createdAt,
   }) =>
       DrawingStroke(
         points: points ?? this.points,
@@ -49,6 +52,7 @@ class DrawingStroke {
         tool: tool ?? this.tool,
         isPartner: isPartner ?? this.isPartner,
         senderId: senderId ?? this.senderId,
+        createdAt: createdAt ?? this.createdAt,
       );
 
   Map<String, dynamic> toJson() {
@@ -70,6 +74,7 @@ class DrawingStroke {
       'width': strokeWidth,
       'tool': tool,
       if (senderId != null) 'senderId': senderId,
+      if (createdAt != null) 'createdAt': createdAt!.toUtc().toIso8601String(),
     };
   }
 
@@ -77,6 +82,7 @@ class DrawingStroke {
     final rawPoints = json['points'] as List? ?? [];
     final sender = json['senderId']?.toString();
     final effectiveIsPartner = isPartner || (currentUserId != null && sender != null && sender != currentUserId);
+    final rawCreatedAt = json['createdAt']?.toString();
     return DrawingStroke(
       points: rawPoints
           .map((p) => StrokePoint.fromJson(Map<String, dynamic>.from(p as Map)))
@@ -86,6 +92,7 @@ class DrawingStroke {
       tool: json['tool']?.toString() ?? 'pen',
       isPartner: effectiveIsPartner,
       senderId: sender,
+      createdAt: rawCreatedAt != null ? DateTime.tryParse(rawCreatedAt) : null,
     );
   }
 }

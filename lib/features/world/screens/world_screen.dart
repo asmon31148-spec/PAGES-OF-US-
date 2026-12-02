@@ -149,8 +149,8 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
         // Google Maps Hybrid: Ultra high-resolution satellite WITH all place names and road networks
         return 'https://mt{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}';
       case MapBasemapStyle.dark:
-        // Clean obsidian dark street tiles (zero green color-matrix distortion)
-        return 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png';
+        // Google Maps Standard (zero Carto API key watermark)
+        return 'https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}';
       case MapBasemapStyle.terrain:
         // Google Maps Terrain: Physical relief with complete place names & roads
         return 'https://mt{s}.google.com/vt/lyrs=p&x={x}&y={y}&z={z}';
@@ -162,9 +162,6 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
   }
 
   List<String> _getSubdomains(MapBasemapStyle style) {
-    if (style == MapBasemapStyle.dark) {
-      return const ['a', 'b', 'c', 'd'];
-    }
     return const ['0', '1', '2', '3'];
   }
 

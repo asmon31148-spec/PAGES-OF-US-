@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:audioplayers/audioplayers.dart';
+import 'package:intl/intl.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../data/models/drawing_stroke.dart';
@@ -786,6 +787,7 @@ class _TouchSanctuaryScreenState extends State<TouchSanctuaryScreen>
                 tool: _selectedTool,
                 isPartner: false,
                 senderId: userId,
+                createdAt: DateTime.now().toUtc(),
               );
               if (spaceId.isNotEmpty && userId.isNotEmpty) {
                 stageProvider.addDrawingStroke(newStroke, spaceId, userId);
@@ -848,6 +850,40 @@ class _TouchSanctuaryScreenState extends State<TouchSanctuaryScreen>
                 ],
               ),
             ),
+          ),
+
+        // Latest stroke timestamp badge
+        if (strokes.isNotEmpty)
+          Builder(
+            builder: (_) {
+              final stamped = strokes.where((s) => s.createdAt != null).toList();
+              if (stamped.isEmpty) return const SizedBox.shrink();
+              final latest = stamped.last;
+              final dt = latest.createdAt!.toLocal();
+              final who = latest.isPartner ? partnerNickname : 'You';
+              return Positioned(
+                top: 108,
+                right: 16,
+                child: IgnorePointer(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withOpacity(0.55),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: Colors.white.withOpacity(0.14)),
+                    ),
+                    child: Text(
+                      '$who drew • ${DateFormat('MMM d, h:mm a').format(dt)}',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        color: Colors.white.withOpacity(0.85),
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
           ),
       ],
     );
