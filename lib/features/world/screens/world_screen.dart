@@ -604,7 +604,7 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
                 userAgentPackageName: 'com.pagesofus.app',
                 maxZoom: 21.0,
                 maxNativeZoom: _getMaxNativeZoom(_mapStyle),
-                tileBuilder: (isDark && _mapStyle == _WorldMapStyle.street)
+                tileBuilder: (isDark && (_mapStyle == MapBasemapStyle.streets || _mapStyle == MapBasemapStyle.dark))
                     ? (context, tileWidget, tile) => ColorFiltered(
                           colorFilter: const ColorFilter.matrix(<double>[
                             -0.82, 0, 0, 0, 232,
