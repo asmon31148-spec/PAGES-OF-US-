@@ -67,10 +67,12 @@ class _LetterboxSubviewState extends State<LetterboxSubview> {
                   children: [
                     Text(
                       'OUR STORYBOOK',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w800,
-                        letterSpacing: 1.2,
+                        letterSpacing: 0.9,
                         color: palette.accentColor,
                       ),
                     ),
@@ -249,19 +251,19 @@ class _LetterboxSubviewState extends State<LetterboxSubview> {
       },
       child: Row(
         children: [
-          // Wax Seal Stamp
+          // Soft Tinted Wax Seal Emblem
           Container(
             width: 44,
             height: 44,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: sealColor,
-              border: Border.all(color: Colors.white.withValues(alpha: 0.25), width: 1.0),
+              color: sealColor.withValues(alpha: isDark ? 0.20 : 0.12),
+              border: Border.all(color: sealColor.withValues(alpha: 0.45), width: 1.0),
             ),
             alignment: Alignment.center,
             child: Text(
               isSealed ? '🔒' : '✦',
-              style: const TextStyle(fontSize: 16, color: Colors.white),
+              style: TextStyle(fontSize: 16, color: sealColor),
             ),
           ),
           const SizedBox(width: 14),

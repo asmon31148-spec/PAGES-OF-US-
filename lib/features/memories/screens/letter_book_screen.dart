@@ -138,6 +138,151 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
     } catch (_) {}
   }
 
+  void _showReaderOptionsSheet({
+    required List<LetterItem> letters,
+    required Color paperBg,
+    required Color textColor,
+    required Color subtextColor,
+    required bool isPaperDark,
+    required Color accent,
+  }) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => Container(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 26),
+          decoration: BoxDecoration(
+            color: paperBg,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            border: Border(
+              top: BorderSide(
+                color: isPaperDark ? Colors.white.withValues(alpha: 0.14) : Colors.black.withValues(alpha: 0.10),
+              ),
+            ),
+          ),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: subtextColor.withValues(alpha: 0.35),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Text Size',
+                      style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: textColor),
+                    ),
+                    Row(
+                      children: [
+                        OutlinedButton(
+                          onPressed: () {
+                            _setFontSize(_fontSize - 1);
+                            setSheetState(() {});
+                          },
+                          child: Text('A-', style: TextStyle(color: textColor, fontWeight: FontWeight.bold)),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          child: Text(
+                            '${_fontSize.toInt()}',
+                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: accent),
+                          ),
+                        ),
+                        OutlinedButton(
+                          onPressed: () {
+                            _setFontSize(_fontSize + 1);
+                            setSheetState(() {});
+                          },
+                          child: Text('A+', style: TextStyle(color: textColor, fontWeight: FontWeight.bold)),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  'Paper Mood',
+                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: textColor),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    for (final entry in [
+                      (_BookPaperTint.ivory, 'Ivory', const Color(0xFFF8F3E8), const Color(0xFF231F1A)),
+                      (_BookPaperTint.sepia, 'Sepia', const Color(0xFFEDE1CA), const Color(0xFF2C2218)),
+                      (_BookPaperTint.midnight, 'Midnight', const Color(0xFF11131B), const Color(0xFFEFE8DC)),
+                    ])
+                      Expanded(
+                        child: GestureDetector(
+                          onTap: () async {
+                            HapticFeedback.selectionClick();
+                            setState(() => _paperTint = entry.$1);
+                            setSheetState(() {});
+                            try {
+                              final prefs = await SharedPreferences.getInstance();
+                              final isDark = context.read<ThemeProvider>().isDark;
+                              await prefs.setInt(
+                                isDark ? _prefPaperTintDark : _prefPaperTintLight,
+                                entry.$1.index,
+                              );
+                            } catch (_) {}
+                          },
+                          child: Container(
+                            margin: const EdgeInsets.symmetric(horizontal: 4),
+                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            decoration: BoxDecoration(
+                              color: entry.$3,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: _paperTint == entry.$1 ? accent : subtextColor.withValues(alpha: 0.3),
+                                width: _paperTint == entry.$1 ? 2.0 : 1.0,
+                              ),
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(
+                              entry.$2,
+                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: entry.$4),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                if (letters.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        _showTableOfContents(letters, paperBg, textColor, subtextColor);
+                      },
+                      icon: Icon(Icons.menu_book_rounded, size: 17, color: accent),
+                      label: Text('Table of Contents (${letters.length})', style: TextStyle(color: textColor)),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   void dispose() {
     _pageController.dispose();
@@ -485,10 +630,12 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                               _isWriting
                                   ? (_editingLetterId != null ? 'EDITING CHAPTER' : 'NEW LETTER')
                                   : 'OUR STORYBOOK',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.bold,
-                                letterSpacing: 1.4,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 1.1,
                                 color: palette.accentColor,
                               ),
                             ),
@@ -496,6 +643,8 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                               _isWriting
                                   ? 'Auto-saving draft'
                                   : (letters.isEmpty ? 'Empty volume' : 'Chapter ${safeIdx + 1} of ${letters.length}'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w600,
@@ -507,52 +656,26 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                       ),
                       if (!_isWriting) ...[
                         IconButton(
-                          tooltip: 'Smaller text',
+                          tooltip: 'Reader Settings & Chapters',
                           visualDensity: VisualDensity.compact,
-                          onPressed: () => _setFontSize(_fontSize - 1),
+                          onPressed: () => _showReaderOptionsSheet(
+                            letters: letters,
+                            paperBg: paperBg,
+                            textColor: textColor,
+                            subtextColor: subtextColor,
+                            isPaperDark: isPaperDark,
+                            accent: palette.accentColor,
+                          ),
                           icon: Text(
-                            'A-',
+                            'Aa',
                             style: TextStyle(
-                              fontSize: 12,
+                              fontFamily: 'Georgia',
+                              fontSize: 15,
                               fontWeight: FontWeight.bold,
-                              color: textColor.withOpacity(0.85),
+                              color: textColor.withValues(alpha: 0.9),
                             ),
                           ),
                         ),
-                        IconButton(
-                          tooltip: 'Larger text',
-                          visualDensity: VisualDensity.compact,
-                          onPressed: () => _setFontSize(_fontSize + 1),
-                          icon: Text(
-                            'A+',
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.bold,
-                              color: textColor.withOpacity(0.85),
-                            ),
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: 'Change Paper Tint',
-                          visualDensity: VisualDensity.compact,
-                          onPressed: _cyclePaperTint,
-                          icon: Icon(
-                            Icons.palette_outlined,
-                            size: 18,
-                            color: textColor.withOpacity(0.85),
-                          ),
-                        ),
-                        if (letters.isNotEmpty)
-                          IconButton(
-                            tooltip: 'Table of Contents',
-                            visualDensity: VisualDensity.compact,
-                            onPressed: () => _showTableOfContents(letters, paperBg, textColor, subtextColor),
-                            icon: Icon(
-                              Icons.menu_book_rounded,
-                              size: 18,
-                              color: textColor.withOpacity(0.85),
-                            ),
-                          ),
                         if (canEditCurrent)
                           IconButton(
                             tooltip: 'Edit Letter',
@@ -982,7 +1105,7 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
     final sealColor = _getSealColor(letter.sealType);
     final dateStr = letter.writtenDate.split('T').first;
     final cleanBody = letter.body.trim();
-    final hasDropCap = cleanBody.length > 2;
+    final hasDropCap = cleanBody.length > 2 && RegExp(r'^[A-Za-z]').hasMatch(cleanBody);
     final firstChar = hasDropCap ? cleanBody.substring(0, 1) : '';
     final restBody = hasDropCap ? cleanBody.substring(1) : cleanBody;
 

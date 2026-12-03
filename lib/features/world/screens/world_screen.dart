@@ -598,13 +598,23 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
             children: [
               // Clean verified high-detail tile layer with Google Maps engine
               TileLayer(
-                key: ValueKey('tile_layer_${_mapStyle.name}'),
+                key: ValueKey('tile_layer_${_mapStyle.name}_$isDark'),
                 urlTemplate: _getTileUrl(_mapStyle),
                 subdomains: _getSubdomains(_mapStyle),
                 userAgentPackageName: 'com.pagesofus.app',
                 maxZoom: 21.0,
                 maxNativeZoom: _getMaxNativeZoom(_mapStyle),
-                tileBuilder: null,
+                tileBuilder: (isDark && _mapStyle == _WorldMapStyle.street)
+                    ? (context, tileWidget, tile) => ColorFiltered(
+                          colorFilter: const ColorFilter.matrix(<double>[
+                            -0.82, 0, 0, 0, 232,
+                            0, -0.82, 0, 0, 232,
+                            0, 0, -0.78, 0, 238,
+                            0, 0, 0, 1, 0,
+                          ]),
+                          child: tileWidget,
+                        )
+                    : null,
               ),
 
               // Polyline tether between user & partner

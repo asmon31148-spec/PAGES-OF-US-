@@ -81,6 +81,7 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
       ),
       child: Scaffold(
         backgroundColor: const Color(0xFF07100B),
+        extendBody: true,
         bottomNavigationBar: const SafeArea(
           top: false,
           child: GlassMiniPlayer(),

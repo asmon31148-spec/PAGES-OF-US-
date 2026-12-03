@@ -100,14 +100,6 @@ class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         hintStyle: TextStyle(color: palette.secondaryText),
         labelStyle: TextStyle(color: palette.secondaryText),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: borderColor),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: palette.accentColor, width: 1.5),
-        ),
       ),
       textTheme: TextTheme(
         bodyLarge: TextStyle(color: palette.primaryText),

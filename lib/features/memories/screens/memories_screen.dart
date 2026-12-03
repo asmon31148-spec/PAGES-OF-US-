@@ -101,22 +101,24 @@ class _MemoriesScreenState extends State<MemoriesScreen> {
             ],
           ),
         ),
-      floatingActionButton: LiquidGlassButton(
-        icon: Icons.add_rounded,
-        label: 'Keep Memory',
-        primaryColor: palette.accentColor,
-        onPressed: () {
-          if (user != null) {
-            AddMemoryDialog.show(
-              context,
-              spaceId: spaceId,
-              currentUserId: user.id,
-              userNickname: user.nickname,
-              memoriesProvider: memoriesProvider,
-            );
-          }
-        },
-      ),
+      floatingActionButton: _selectedSegment == 1
+          ? null
+          : LiquidGlassButton(
+              icon: Icons.add_rounded,
+              label: 'Keep Memory',
+              primaryColor: palette.accentColor,
+              onPressed: () {
+                if (user != null) {
+                  AddMemoryDialog.show(
+                    context,
+                    spaceId: spaceId,
+                    currentUserId: user.id,
+                    userNickname: user.nickname,
+                    memoriesProvider: memoriesProvider,
+                  );
+                }
+              },
+            ),
     );
   }
 }

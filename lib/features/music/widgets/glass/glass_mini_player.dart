@@ -33,32 +33,37 @@ class GlassMiniPlayer extends StatelessWidget {
           );
         },
         child: Container(
-          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          margin: const EdgeInsets.fromLTRB(14, 0, 14, 10),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(GlassTokens.radiusCard),
+            borderRadius: BorderRadius.circular(24),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.4),
-                blurRadius: 18,
-                offset: const Offset(0, 6),
+                color: Colors.black.withValues(alpha: 0.45),
+                blurRadius: 22,
+                offset: const Offset(0, 8),
               ),
             ],
           ),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(GlassTokens.radiusCard),
-            child: Container(
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    Color(0xF218281E),
-                    Color(0xFA0E1812),
-                  ],
+            borderRadius: BorderRadius.circular(24),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+              child: Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      Color.alphaBlend(song.coverColor.withValues(alpha: 0.22), const Color(0xCC12141A)),
+                      Color.alphaBlend(song.coverColor.withValues(alpha: 0.12), const Color(0xE00C0E13)),
+                    ],
+                  ),
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.16),
+                    width: 1.0,
+                  ),
                 ),
-                borderRadius: BorderRadius.circular(GlassTokens.radiusCard),
-                border: Border.all(color: Colors.white.withOpacity(0.18), width: 1.0),
-              ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -177,12 +182,14 @@ class GlassMiniPlayer extends StatelessWidget {
                             ? (livePos.inMilliseconds / dur.inMilliseconds).clamp(0.0, 1.0)
                             : 0.0;
                         return ClipRRect(
-                          borderRadius: const BorderRadius.vertical(bottom: Radius.circular(GlassTokens.radiusCard)),
+                          borderRadius: const BorderRadius.vertical(bottom: Radius.circular(24)),
                           child: LinearProgressIndicator(
                             value: progress,
-                            minHeight: 2,
-                            backgroundColor: Colors.white.withOpacity(0.08),
-                            valueColor: const AlwaysStoppedAnimation<Color>(GlassTokens.accentTerra),
+                            minHeight: 2.5,
+                            backgroundColor: Colors.white.withValues(alpha: 0.08),
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              Color.lerp(song.coverColor, Colors.white, 0.28) ?? song.coverColor,
+                            ),
                           ),
                         );
                       },
@@ -193,6 +200,7 @@ class GlassMiniPlayer extends StatelessWidget {
             ),
           ),
         ),
-      );
+      ),
+    );
   }
 }
