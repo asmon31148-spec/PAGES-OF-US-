@@ -156,10 +156,10 @@ class _TimelineSubviewState extends State<TimelineSubview> {
                     width: 64,
                     height: 64,
                     decoration: BoxDecoration(
-                      color: (isDark ? AppColors.darkSurface : AppColors.lightSurface),
+                      color: Theme.of(context).colorScheme.surface,
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+                        color: Theme.of(context).dividerColor,
                       ),
                     ),
                     alignment: Alignment.center,

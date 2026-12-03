@@ -9,6 +9,7 @@ import '../../../core/services/music_download_service.dart';
 import '../../../core/services/youtube_music_service.dart';
 import '../widgets/music_interactive_scrubber.dart';
 import '../widgets/lyrics_sheet.dart';
+import '../widgets/glass/glass_ambient_background.dart';
 import 'listen_together_screen.dart';
 
 class NowPlayingScreen extends StatelessWidget {
@@ -29,30 +30,35 @@ class NowPlayingScreen extends StatelessWidget {
 
     final coverColor = currentSong.coverColor;
 
-    return Scaffold(
-      backgroundColor: const Color(0xFF0C130E),
-      body: SafeArea(
-        child: Stack(
-          children: [
-            // Ambient Radial Aura Glow behind the album artwork
-            Positioned(
-              top: -60,
-              left: 0,
-              right: 0,
-              height: 420,
-              child: Container(
-                decoration: BoxDecoration(
-                  gradient: RadialGradient(
-                    center: Alignment.topCenter,
-                    radius: 0.9,
-                    colors: [
-                      coverColor.withOpacity(0.28),
-                      const Color(0xFF0C130E).withOpacity(0.0),
-                    ],
+    return GlassAmbientBackground(
+      imageUrl: currentSong.thumbnailUrl,
+      fallbackColor: coverColor,
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: SafeArea(
+          child: Stack(
+            children: [
+              // Soft top radial glow behind album artwork
+              Positioned(
+                top: -40,
+                left: 0,
+                right: 0,
+                height: 380,
+                child: IgnorePointer(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      gradient: RadialGradient(
+                        center: Alignment.topCenter,
+                        radius: 0.9,
+                        colors: [
+                          coverColor.withValues(alpha: 0.22),
+                          Colors.transparent,
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ),
-            ),
 
             // Main Player Column
             Padding(
@@ -509,6 +515,7 @@ class NowPlayingScreen extends StatelessWidget {
           ],
         ),
       ),
+    ),
     );
   }
 

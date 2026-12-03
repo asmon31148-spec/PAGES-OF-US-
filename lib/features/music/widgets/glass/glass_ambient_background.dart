@@ -42,9 +42,12 @@ class GlassAmbientBackground extends StatelessWidget {
                   children: [
                     if (imageUrl != null && imageUrl!.isNotEmpty)
                       ImageFiltered(
-                        imageFilter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
+                        imageFilter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
                         child: CachedNetworkImage(
                           imageUrl: imageUrl!,
+                          memCacheWidth: 96,
+                          memCacheHeight: 96,
+                          filterQuality: FilterQuality.low,
                           fit: BoxFit.cover,
                           errorWidget: (_, __, ___) => _buildFallbackMesh(),
                         ),
@@ -52,23 +55,32 @@ class GlassAmbientBackground extends StatelessWidget {
                     else
                       _buildFallbackMesh(),
 
-                    // Tint overlay for contrast
+                    // Subtle song-color bloom for cohesive, eye-comfortable warmth
                     Container(
-                      color: Colors.black.withOpacity(0.42),
+                      decoration: BoxDecoration(
+                        gradient: RadialGradient(
+                          center: const Alignment(0.0, -0.35),
+                          radius: 1.15,
+                          colors: [
+                            fallbackColor.withValues(alpha: 0.22),
+                            Colors.black.withValues(alpha: 0.46),
+                          ],
+                        ),
+                      ),
                     ),
 
-                    // Top and bottom dark gradient overlays for maximum text contrast
+                    // Top and bottom dark gradient overlays for crisp text contrast
                     Container(
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
                           colors: [
-                            GlassTokens.surfaceDark.withOpacity(0.75),
+                            GlassTokens.surfaceDark.withValues(alpha: 0.72),
                             Colors.transparent,
-                            GlassTokens.surfaceDark.withOpacity(0.92),
+                            GlassTokens.surfaceDark.withValues(alpha: 0.90),
                           ],
-                          stops: const [0.0, 0.45, 0.95],
+                          stops: const [0.0, 0.42, 0.96],
                         ),
                       ),
                     ),

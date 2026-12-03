@@ -188,50 +188,55 @@ class StageQuickPortalBar extends StatelessWidget {
     required VoidCallback onTap,
     bool isActive = false,
   }) {
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Apple Liquid Glass Circular Icon Frame (GPU-optimized without BackdropFilter)
-          Container(
-            width: 56,
-            height: 56,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: isActive
-                  ? AppColors.terra
-                  : (isDark
-                      ? Colors.white.withValues(alpha: 0.08)
-                      : Colors.white.withValues(alpha: 0.85)),
-              border: Border.all(
-                color: isActive
-                    ? AppColors.terra.withValues(alpha: 0.9)
-                    : (isDark ? Colors.white.withValues(alpha: 0.20) : Colors.black.withValues(alpha: 0.12)),
-                width: 1.0,
+    return Builder(
+      builder: (context) {
+        final theme = Theme.of(context);
+        final accent = theme.colorScheme.primary;
+        final onAccent = theme.colorScheme.onPrimary;
+        final cardBg = theme.colorScheme.surface;
+        final borderCol = theme.dividerColor;
+
+        return GestureDetector(
+          onTap: onTap,
+          behavior: HitTestBehavior.opaque,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Liquid Glass Circular Icon Frame synced to active theme
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: isActive
+                      ? accent
+                      : cardBg.withValues(alpha: isDark ? 0.85 : 0.94),
+                  border: Border.all(
+                    color: isActive ? accent : borderCol,
+                    width: 1.0,
+                  ),
+                ),
+                alignment: Alignment.center,
+                child: Icon(
+                  icon,
+                  size: 24,
+                  color: isActive ? onAccent : accent,
+                ),
               ),
-            ),
-            alignment: Alignment.center,
-            child: Icon(
-              icon,
-              size: 24,
-              color: isActive ? Colors.white : AppColors.terra,
-            ),
+              const SizedBox(height: 7),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.2,
+                  color: theme.colorScheme.onSurface,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 7),
-          // Label
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.2,
-              color: inkColor,
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 

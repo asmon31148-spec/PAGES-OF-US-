@@ -57,4 +57,34 @@ class ThemePalette {
       ThemeData.estimateBrightnessForColor(bg) == Brightness.dark
           ? Colors.white
           : const Color(0xFF1A1C22);
+
+  /// Returns an eye-comfort tuned copy of this palette:
+  /// - Light mode: warms stark white cards/canvas into soft cream paper and tones down glare.
+  /// - Dark mode: warms stark white text into soft alabaster and eases harsh OLED contrast.
+  ThemePalette withEyeComfort(bool isDark) {
+    final warmTint = isDark ? const Color(0xFFF5DFC0) : const Color(0xFFF3DEC0);
+    final warmNight = const Color(0xFF1C1917);
+    return ThemePalette(
+      gradientColors: gradientColors,
+      glassTint: Color.alphaBlend(warmTint.withValues(alpha: isDark ? 0.05 : 0.12), glassTint),
+      glassOpacity: glassOpacity,
+      primaryText: isDark
+          ? Color.alphaBlend(warmTint.withValues(alpha: 0.12), primaryText)
+          : Color.alphaBlend(const Color(0xFF3E3226).withValues(alpha: 0.10), primaryText),
+      secondaryText: isDark
+          ? Color.alphaBlend(warmTint.withValues(alpha: 0.10), secondaryText)
+          : Color.alphaBlend(const Color(0xFF4A3F35).withValues(alpha: 0.08), secondaryText),
+      accentColor: Color.alphaBlend(warmTint.withValues(alpha: isDark ? 0.10 : 0.06), accentColor),
+      iconColor: Color.alphaBlend(warmTint.withValues(alpha: isDark ? 0.10 : 0.06), iconColor),
+      dividerColor: dividerColor,
+      canvasBackground: isDark
+          ? Color.alphaBlend(warmNight.withValues(alpha: 0.22), canvasBackground)
+          : Color.alphaBlend(warmTint.withValues(alpha: 0.18), canvasBackground),
+      cardBackground: isDark
+          ? Color.alphaBlend(warmNight.withValues(alpha: 0.18), cardBackground)
+          : Color.alphaBlend(warmTint.withValues(alpha: 0.14), cardBackground),
+      specularBorderColor: specularBorderColor,
+      specularBorderOpacity: specularBorderOpacity * 0.85,
+    );
+  }
 }

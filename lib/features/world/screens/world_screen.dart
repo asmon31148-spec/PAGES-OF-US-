@@ -352,7 +352,7 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
                             child: _buildActionButton(
                               icon: Icons.gps_fixed,
                               label: worldProvider.isLoading ? 'Locating...' : 'Refresh GPS',
-                              color: AppColors.sage,
+                              color: Theme.of(context).colorScheme.primary,
                               isDark: isDark,
                               onTap: () {
                                 if (user != null) {
@@ -372,7 +372,7 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
                             child: _buildActionButton(
                               icon: Icons.label_outline,
                               label: myLoc?.customLabel ?? 'Set Status',
-                              color: AppColors.terra,
+                              color: Theme.of(context).colorScheme.primary,
                               isDark: isDark,
                               onTap: () => _showLocationTagModal(context, spaceId, user?.id),
                             ),
@@ -382,7 +382,7 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
                             child: _buildActionButton(
                               icon: Icons.add_location_alt_outlined,
                               label: 'Add Place',
-                              color: isDark ? AppColors.darkInk : AppColors.slate,
+                              color: Theme.of(context).colorScheme.onSurface,
                               isDark: isDark,
                               onTap: () => _showAddPlaceModal(context, spaceId, user?.id, defaultCenter),
                             ),

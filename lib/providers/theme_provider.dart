@@ -44,8 +44,11 @@ class ThemeProvider extends ChangeNotifier {
   String? get lastUpdatedByName => _lastUpdatedByName;
   DateTime? get lastUpdatedAt => _lastUpdatedAt;
 
-  /// Active dynamic palette for the current brightness mode
-  ThemePalette get currentPalette => _currentTheme.palette(_isDark);
+  /// Active dynamic palette for the current brightness & eye-comfort mode
+  ThemePalette get currentPalette {
+    final base = _currentTheme.palette(_isDark);
+    return _isEyeComfort ? base.withEyeComfort(_isDark) : base;
+  }
 
   ThemeProvider() {
     _loadFromLocalCache();

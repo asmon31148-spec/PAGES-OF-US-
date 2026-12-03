@@ -163,8 +163,18 @@ class PagesOfUsApp extends StatelessWidget {
     return MaterialApp(
       title: 'Pages of Us',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.fromPalette(themeProvider.currentTheme.lightPalette, isDark: false),
-      darkTheme: AppTheme.fromPalette(themeProvider.currentTheme.darkPalette, isDark: true),
+      theme: AppTheme.fromPalette(
+        themeProvider.isEyeComfort
+            ? themeProvider.currentTheme.lightPalette.withEyeComfort(false)
+            : themeProvider.currentTheme.lightPalette,
+        isDark: false,
+      ),
+      darkTheme: AppTheme.fromPalette(
+        themeProvider.isEyeComfort
+            ? themeProvider.currentTheme.darkPalette.withEyeComfort(true)
+            : themeProvider.currentTheme.darkPalette,
+        isDark: true,
+      ),
       themeMode: themeProvider.isDark ? ThemeMode.dark : ThemeMode.light,
       home: const SplashScreen(),
     );

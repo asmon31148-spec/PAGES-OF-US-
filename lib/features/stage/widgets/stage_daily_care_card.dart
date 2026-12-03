@@ -74,8 +74,8 @@ class StageDailyCareCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(
                     color: isAllDone
-                        ? AppColors.gold.withOpacity(0.35)
-                        : AppColors.sage.withOpacity(0.25),
+                        ? (isDark ? AppColors.gold : AppColors.goldDark).withOpacity(0.40)
+                        : Theme.of(context).colorScheme.primary.withOpacity(0.30),
                     width: 0.8,
                   ),
                 ),
@@ -86,28 +86,30 @@ class StageDailyCareCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 9.5,
                     fontWeight: FontWeight.bold,
-                    color: isAllDone ? AppColors.gold : AppColors.sage,
+                    color: isAllDone
+                        ? (isDark ? AppColors.gold : AppColors.goldDark)
+                        : Theme.of(context).colorScheme.primary,
                   ),
                 ),
               ),
               const Spacer(),
               GestureDetector(
                 onTap: () => DailyCareScreen.show(context),
-                child: const Row(
+                child: Row(
                   children: [
                     Text(
                       'View All',
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.rose,
+                        color: Theme.of(context).colorScheme.primary,
                       ),
                     ),
-                    SizedBox(width: 2),
+                    const SizedBox(width: 2),
                     Icon(
                       Icons.chevron_right_rounded,
                       size: 16,
-                      color: AppColors.rose,
+                      color: Theme.of(context).colorScheme.primary,
                     ),
                   ],
                 ),

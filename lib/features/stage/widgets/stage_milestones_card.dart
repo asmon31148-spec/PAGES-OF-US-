@@ -54,31 +54,31 @@ class StageMilestonesCard extends StatelessWidget {
                   child: const Text('🎯', style: TextStyle(fontSize: 16)),
                 ),
                 const SizedBox(width: 10),
-                const Text(
+                Text(
                   'MILESTONES & DREAMS',
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
-                    color: AppColors.terra,
+                    color: Theme.of(context).colorScheme.primary,
                     letterSpacing: 0.8,
                   ),
                 ),
                 const Spacer(),
-                const Row(
+                Row(
                   children: [
                     Text(
                       'Explore All',
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.terra,
+                        color: Theme.of(context).colorScheme.primary,
                       ),
                     ),
-                    SizedBox(width: 2),
+                    const SizedBox(width: 2),
                     Icon(
                       Icons.chevron_right_rounded,
                       size: 16,
-                      color: AppColors.terra,
+                      color: Theme.of(context).colorScheme.primary,
                     ),
                   ],
                 ),
@@ -108,7 +108,7 @@ class StageMilestonesCard extends StatelessWidget {
                         width: 36,
                         height: 36,
                         decoration: BoxDecoration(
-                          color: AppColors.terra.withOpacity(0.12),
+                          color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.14),
                           borderRadius: BorderRadius.circular(10),
                         ),
                         alignment: Alignment.center,

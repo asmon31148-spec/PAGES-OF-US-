@@ -124,13 +124,13 @@ class _MemoryStackViewState extends State<MemoryStackView> {
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                       decoration: BoxDecoration(
                         color: _isGridView
-                            ? AppColors.terra.withOpacity(0.18)
-                            : (isDark ? AppColors.darkSurface : AppColors.lightSurface),
+                            ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.16)
+                            : Theme.of(context).colorScheme.surface,
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(
                           color: _isGridView
-                              ? AppColors.terra
-                              : (isDark ? AppColors.darkBorder : AppColors.lightBorder),
+                              ? Theme.of(context).colorScheme.primary
+                              : Theme.of(context).dividerColor,
                           width: 1.2,
                         ),
                       ),
@@ -141,8 +141,8 @@ class _MemoryStackViewState extends State<MemoryStackView> {
                             _isGridView ? Icons.view_agenda_rounded : Icons.grid_view_rounded,
                             size: 15,
                             color: _isGridView
-                                ? AppColors.terra
-                                : (isDark ? AppColors.darkSoft : AppColors.lightSoft),
+                                ? Theme.of(context).colorScheme.primary
+                                : Theme.of(context).textTheme.bodySmall?.color,
                           ),
                           const SizedBox(width: 4),
                           Text(
@@ -151,8 +151,8 @@ class _MemoryStackViewState extends State<MemoryStackView> {
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
                               color: _isGridView
-                                  ? AppColors.terra
-                                  : (isDark ? AppColors.darkInk : AppColors.lightInk),
+                                  ? Theme.of(context).colorScheme.primary
+                                  : Theme.of(context).colorScheme.onSurface,
                             ),
                           ),
                         ],
@@ -274,36 +274,37 @@ class _MemoryStackViewState extends State<MemoryStackView> {
     bool isDark,
   ) {
     final isSelected = provider.mediaFilter == filterKey;
-    return GestureDetector(
-      onTap: () {
-        HapticFeedback.selectionClick();
-        provider.setFilter(filterKey);
+    return Builder(
+      builder: (context) {
+        final theme = Theme.of(context);
+        return GestureDetector(
+          onTap: () {
+            HapticFeedback.selectionClick();
+            provider.setFilter(filterKey);
+          },
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6.5),
+            decoration: BoxDecoration(
+              color: isSelected
+                  ? theme.colorScheme.primary
+                  : theme.colorScheme.surface.withValues(alpha: isDark ? 0.72 : 0.88),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: isSelected ? theme.colorScheme.primary : theme.dividerColor,
+                width: 1.0,
+              ),
+            ),
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.bold,
+                color: isSelected ? theme.colorScheme.onPrimary : theme.colorScheme.onSurface,
+              ),
+            ),
+          ),
+        );
       },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6.5),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? AppColors.terra
-              : (isDark ? Colors.white.withOpacity(0.08) : Colors.white.withOpacity(0.64)),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: isSelected
-                ? AppColors.terra
-                : (isDark ? Colors.white.withValues(alpha: 0.16) : Colors.black.withValues(alpha: 0.12)),
-            width: 1.0,
-          ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.bold,
-            color: isSelected
-                ? Colors.white
-                : (isDark ? AppColors.darkInk : AppColors.lightInk),
-          ),
-        ),
-      ),
     );
   }
 

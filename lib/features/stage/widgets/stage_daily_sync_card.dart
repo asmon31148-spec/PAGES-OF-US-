@@ -107,17 +107,17 @@ class _StageDailySyncCardState extends State<StageDailySyncCard> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: AppColors.terra.withOpacity(0.12),
+                    color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
                     vibeTag.toUpperCase(),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.bold,
-                      color: AppColors.terra,
+                      color: Theme.of(context).colorScheme.primary,
                       letterSpacing: 0.4,
                     ),
                   ),
@@ -138,21 +138,23 @@ class _StageDailySyncCardState extends State<StageDailySyncCard> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
                       decoration: BoxDecoration(
-                        color: AppColors.terra.withOpacity(0.14),
+                        color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.14),
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: AppColors.terra.withOpacity(0.3)),
+                        border: Border.all(
+                          color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.35),
+                        ),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
-                        children: const [
-                          Icon(Icons.auto_awesome, size: 11, color: AppColors.terra),
-                          SizedBox(width: 3),
+                        children: [
+                          Icon(Icons.auto_awesome, size: 11, color: Theme.of(context).colorScheme.primary),
+                          const SizedBox(width: 3),
                           Text(
                             'Studio ✦',
                             style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.bold,
-                              color: AppColors.terra,
+                              color: Theme.of(context).colorScheme.primary,
                             ),
                           ),
                         ],

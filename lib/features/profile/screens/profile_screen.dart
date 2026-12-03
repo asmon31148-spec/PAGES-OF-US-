@@ -117,7 +117,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               const SizedBox(height: 16),
               ListTile(
-                leading: const Icon(Icons.photo_library_outlined, color: AppColors.sage),
+                leading: Icon(Icons.photo_library_outlined, color: Theme.of(context).colorScheme.primary),
                 title: Text(
                   'Choose from Gallery',
                   style: TextStyle(
@@ -128,7 +128,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 onTap: () => _pickAndUploadAvatar(ImageSource.gallery),
               ),
               ListTile(
-                leading: const Icon(Icons.camera_alt_outlined, color: AppColors.sage),
+                leading: Icon(Icons.camera_alt_outlined, color: Theme.of(context).colorScheme.primary),
                 title: Text(
                   'Take Photo with Camera',
                   style: TextStyle(
@@ -159,10 +159,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Profile saved successfully ✦'),
-          backgroundColor: AppColors.sage,
-          duration: Duration(seconds: 2),
+        SnackBar(
+          content: const Text('Profile saved successfully ✦'),
+          backgroundColor: Theme.of(context).colorScheme.primary,
+          duration: const Duration(seconds: 2),
         ),
       );
     }
