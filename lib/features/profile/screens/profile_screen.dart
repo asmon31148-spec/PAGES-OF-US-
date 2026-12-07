@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:geolocator/geolocator.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/liquid_glass/liquid_glass_background.dart';
 import '../../../providers/theme_provider.dart';
@@ -834,6 +835,110 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           Icon(Icons.arrow_forward_ios_rounded, size: 14, color: soft),
                         ],
                       ),
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 16),
+
+              // 4b. Permissions & Location Sharing (Moved from World)
+              Consumer<WorldProvider>(
+                builder: (context, worldProvider, _) {
+                  final spaceId = authProvider.effectiveSpaceId ?? '';
+                  return Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: surface,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: border),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(Icons.security_rounded, color: AppColors.sage, size: 18),
+                            const SizedBox(width: 8),
+                            Text(
+                              'Permissions & Location Sharing',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.bold,
+                                color: ink,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Mutual Location Tether',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: ink,
+                                    ),
+                                  ),
+                                  Text(
+                                    worldProvider.isSharing
+                                        ? 'Live location is shared with your partner'
+                                        : 'Paused — solo map mode active',
+                                    style: TextStyle(fontSize: 11, color: soft),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Switch(
+                              value: worldProvider.isSharing,
+                              activeColor: AppColors.sage,
+                              onChanged: (_) {
+                                if (user != null && spaceId.isNotEmpty) {
+                                  worldProvider.toggleSharing(
+                                    spaceId: spaceId,
+                                    currentUserId: user.id,
+                                  );
+                                }
+                              },
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: () => Geolocator.openAppSettings(),
+                                icon: const Icon(Icons.tune_rounded, size: 15),
+                                label: const Text('App Permissions', style: TextStyle(fontSize: 12)),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: () {
+                                  if (spaceId.isNotEmpty) {
+                                    worldProvider.clearLocationHistory(spaceId);
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text('Location history cleared'),
+                                        behavior: SnackBarBehavior.floating,
+                                      ),
+                                    );
+                                  }
+                                },
+                                icon: const Icon(Icons.delete_sweep_outlined, size: 15),
+                                label: const Text('Clear History', style: TextStyle(fontSize: 12)),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   );
                 },

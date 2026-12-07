@@ -25,7 +25,7 @@ class MemoryStackView extends StatefulWidget {
 }
 
 class _MemoryStackViewState extends State<MemoryStackView> {
-  bool _isGridView = false;
+  final bool _isGridView = true;
   Timer? _searchDebounce;
 
   @override
@@ -92,74 +92,20 @@ class _MemoryStackViewState extends State<MemoryStackView> {
               ),
               const SizedBox(height: 8),
 
-              // Filter Chips + Grid/Feed Switcher
-              Row(
-                children: [
-                  Expanded(
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          _buildFilterChip('all', 'All (${memoriesProvider.memories.length})', memoriesProvider, isDark),
-                          const SizedBox(width: 8),
-                          _buildFilterChip('photos', 'Photos 📷', memoriesProvider, isDark),
-                          const SizedBox(width: 8),
-                          _buildFilterChip('videos', 'Videos 🎬', memoriesProvider, isDark),
-                          const SizedBox(width: 8),
-                          _buildFilterChip('audio', 'Voice 🎙️', memoriesProvider, isDark),
-                        ],
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(width: 8),
-
-                  // Grid / Feed View Switcher Toggle
-                  GestureDetector(
-                    onTap: () {
-                      HapticFeedback.selectionClick();
-                      setState(() => _isGridView = !_isGridView);
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: _isGridView
-                            ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.16)
-                            : Theme.of(context).colorScheme.surface,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: _isGridView
-                              ? Theme.of(context).colorScheme.primary
-                              : Theme.of(context).dividerColor,
-                          width: 1.2,
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            _isGridView ? Icons.view_agenda_rounded : Icons.grid_view_rounded,
-                            size: 15,
-                            color: _isGridView
-                                ? Theme.of(context).colorScheme.primary
-                                : Theme.of(context).textTheme.bodySmall?.color,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            _isGridView ? 'Feed' : 'Grid',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                              color: _isGridView
-                                  ? Theme.of(context).colorScheme.primary
-                                  : Theme.of(context).colorScheme.onSurface,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
+              // Filter Chips
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    _buildFilterChip('all', 'All (${memoriesProvider.memories.length})', memoriesProvider, isDark),
+                    const SizedBox(width: 8),
+                    _buildFilterChip('photos', 'Photos 📷', memoriesProvider, isDark),
+                    const SizedBox(width: 8),
+                    _buildFilterChip('videos', 'Videos 🎬', memoriesProvider, isDark),
+                    const SizedBox(width: 8),
+                    _buildFilterChip('audio', 'Voice 🎙️', memoriesProvider, isDark),
+                  ],
+                ),
               ),
             ],
           ),

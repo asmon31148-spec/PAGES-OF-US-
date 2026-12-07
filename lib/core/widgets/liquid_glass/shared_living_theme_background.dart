@@ -21,16 +21,16 @@ class SharedLivingThemeBackground extends StatelessWidget {
     final c1 = palette.gradientColors.length > 1 ? palette.gradientColors[1] : c0;
     final c2 = palette.gradientColors.length > 2 ? palette.gradientColors[2] : c1;
 
-    final topColor = Color.alphaBlend(c0.withValues(alpha: isDark ? 0.11 : 0.08), palette.canvasBackground);
-    final midColor = Color.alphaBlend(c1.withValues(alpha: isDark ? 0.06 : 0.05), palette.canvasBackground);
-    final bottomColor = Color.alphaBlend(c2.withValues(alpha: isDark ? 0.09 : 0.06), palette.canvasBackground);
+    final topColor = Color.alphaBlend(c0.withValues(alpha: isDark ? 0.22 : 0.16), palette.canvasBackground);
+    final midColor = Color.alphaBlend(c1.withValues(alpha: isDark ? 0.12 : 0.09), palette.canvasBackground);
+    final bottomColor = Color.alphaBlend(c2.withValues(alpha: isDark ? 0.18 : 0.14), palette.canvasBackground);
 
     return BoxDecoration(
       gradient: LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
         colors: [topColor, midColor, palette.canvasBackground, bottomColor],
-        stops: const [0.0, 0.35, 0.68, 1.0],
+        stops: const [0.0, 0.34, 0.66, 1.0],
       ),
     );
   }
@@ -58,7 +58,7 @@ class SharedLivingThemeBackground extends StatelessWidget {
                       center: const Alignment(-0.75, -0.78),
                       radius: 1.05,
                       colors: [
-                        c0.withValues(alpha: isDark ? 0.10 : 0.08),
+                        c0.withValues(alpha: isDark ? 0.22 : 0.18),
                         Colors.transparent,
                       ],
                     ),
@@ -70,7 +70,7 @@ class SharedLivingThemeBackground extends StatelessWidget {
                       center: const Alignment(0.80, 0.72),
                       radius: 1.0,
                       colors: [
-                        c2.withValues(alpha: isDark ? 0.08 : 0.06),
+                        c2.withValues(alpha: isDark ? 0.16 : 0.14),
                         Colors.transparent,
                       ],
                     ),

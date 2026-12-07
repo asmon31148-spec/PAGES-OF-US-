@@ -28,8 +28,6 @@ import '../../music/theme/glass_tokens.dart';
 enum MapBasemapStyle {
   streets,
   satellite,
-  dark,
-  terrain,
 }
 
 class WorldScreen extends StatefulWidget {
@@ -102,10 +100,6 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
         return '🗺️ Street';
       case MapBasemapStyle.satellite:
         return '🛰️ Satellite';
-      case MapBasemapStyle.dark:
-        return '🌙 Dark';
-      case MapBasemapStyle.terrain:
-        return '🏔️ Terrain';
     }
   }
 
@@ -149,14 +143,7 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
       case MapBasemapStyle.satellite:
         // Google Maps Hybrid: Ultra high-resolution satellite WITH all place names and road networks
         return 'https://mt{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}';
-      case MapBasemapStyle.dark:
-        // Google Maps Standard (zero Carto API key watermark)
-        return 'https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}';
-      case MapBasemapStyle.terrain:
-        // Google Maps Terrain: Physical relief with complete place names & roads
-        return 'https://mt{s}.google.com/vt/lyrs=p&x={x}&y={y}&z={z}';
       case MapBasemapStyle.streets:
-      default:
         // Google Maps Standard: 100% full detail, shops, restaurants, buildings, local landmarks, lanes
         return 'https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}';
     }
@@ -169,13 +156,7 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
   int _getMaxNativeZoom(MapBasemapStyle style) {
     switch (style) {
       case MapBasemapStyle.satellite:
-        return 20;
-      case MapBasemapStyle.dark:
-        return 20;
-      case MapBasemapStyle.terrain:
-        return 18;
       case MapBasemapStyle.streets:
-      default:
         return 20;
     }
   }
@@ -397,101 +378,6 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
                         ],
                       ),
                     ),
-
-                    // 7. Mutual Location Tether Card (Clean & Compact)
-                    Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                      decoration: BoxDecoration(
-                        color: isDark ? const Color(0xFF141722).withOpacity(0.78) : Colors.white.withOpacity(0.66),
-                        borderRadius: BorderRadius.circular(24),
-                        border: Border.all(
-                          color: isDark ? Colors.white.withOpacity(0.16) : Colors.white.withOpacity(0.78),
-                          width: 1.0,
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Row(
-                            children: [
-                              const Icon(Icons.security, size: 16, color: AppColors.sage),
-                              const SizedBox(width: 8),
-                              Text(
-                                'Mutual Location Tether',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                  color: isDark ? AppColors.darkInk : AppColors.lightInk,
-                                ),
-                              ),
-                            ],
-                          ),
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              TextButton(
-                                style: TextButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                  minimumSize: Size.zero,
-                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                  foregroundColor: isDark ? AppColors.darkSoft : AppColors.lightSoft,
-                                ),
-                                onPressed: () {
-                                  if (spaceId.isNotEmpty) {
-                                    worldProvider.clearLocationHistory(spaceId);
-                                  }
-                                },
-                                child: const Text('Clear History', style: TextStyle(fontSize: 10.5)),
-                              ),
-                              const SizedBox(width: 4),
-                              Switch(
-                                value: worldProvider.isSharing,
-                                activeColor: AppColors.sage,
-                                onChanged: (val) {
-                                  if (user != null && spaceId.isNotEmpty) {
-                                    worldProvider.toggleSharing(
-                                      spaceId: spaceId,
-                                      currentUserId: user.id,
-                                    );
-                                  }
-                                },
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    // 8. Date Planner AI (Part C)
-                    DatePlannerCard(
-                      isTetherOn: worldProvider.isSharing,
-                      isDark: isDark,
-                      userLat: myLoc?.lat ?? 0.0,
-                      userLng: myLoc?.lng ?? 0.0,
-                      userCity: myLoc?.placeName ?? 'Your Location',
-                      partnerLat: worldProvider.isSharing ? (partnerLoc?.lat ?? 0.0) : 0.0,
-                      partnerLng: worldProvider.isSharing ? (partnerLoc?.lng ?? 0.0) : 0.0,
-                      partnerCity: worldProvider.isSharing ? (partnerLoc?.placeName ?? 'Partner Location') : '',
-                      partnerNickname: partner?.nickname ?? 'Partner',
-                      onPlaceSelected: (pLat, pLng, [pName, pCat]) {
-                        HapticFeedback.lightImpact();
-                        setState(() {
-                          _selectedDatePlacePos = LatLng(pLat, pLng);
-                          _selectedDatePlaceName = pName;
-                          _selectedDatePlaceCategory = pCat;
-                          _isFullScreenMap = true;
-                        });
-                        _mapController.move(LatLng(pLat, pLng), 15.5);
-                      },
-                    ),
-
-                    // 9. Shared Date Bucket List
-                    _buildBucketListCard(
-                      isDark: isDark,
-                      worldProvider: worldProvider,
-                      spaceId: spaceId,
-                    ),
                   ],
                 ),
               ),
@@ -611,7 +497,7 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
                 userAgentPackageName: 'com.pagesofus.app',
                 maxZoom: 21.0,
                 maxNativeZoom: _getMaxNativeZoom(_mapStyle),
-                tileBuilder: (isDark && (_mapStyle == MapBasemapStyle.streets || _mapStyle == MapBasemapStyle.dark))
+                tileBuilder: (isDark && _mapStyle == MapBasemapStyle.streets)
                     ? (context, tileWidget, tile) => ColorFiltered(
                           colorFilter: const ColorFilter.matrix(<double>[
                             -0.82, 0, 0, 0, 232,
