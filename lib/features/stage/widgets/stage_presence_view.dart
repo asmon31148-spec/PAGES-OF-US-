@@ -658,6 +658,7 @@ class StagePresenceView extends StatelessWidget {
                     ),
               ],
             ),
+            ],
           ),
           const SizedBox(height: 16),
           Row(
