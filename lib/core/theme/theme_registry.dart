@@ -50,47 +50,47 @@ class ThemeRegistry {
     ),
   );
 
-  // 2. SUNSET CHAI (Warm Terracotta, Cinnamon Chai, Golden Dusk)
+  // 2. SUNSET CHAI (Editorial Warm Cream & Rosewine / Deep Espresso & Blush)
   static const AppThemeData sunsetChai = AppThemeData(
     id: 'sunset_chai',
     name: 'Sunset Chai',
-    description: 'Warm earthen cinnamon, spiced tea, and sun-drenched evening dusk',
+    description: 'Warm alabaster cream, editorial rosewine & eye-comforting espresso dusk',
     emoji: '☕',
     lightPalette: ThemePalette(
       gradientColors: [
-        Color(0xFFE27D60), // Spiced Chai
-        Color(0xFFE8A87C), // Apricot Clay
-        Color(0xFFC38D9E), // Dusky Rose
+        Color(0xFF8A3046), // Editorial Rosewine
+        Color(0xFFD48C84), // Soft Terracotta Blush
+        Color(0xFFE6C5B0), // Warm Sand
       ],
       glassTint: Color(0xFFFFFFFF),
-      glassOpacity: 0.90,
-      primaryText: Color(0xFF1E1A17),
-      secondaryText: Color(0xFF63564F),
-      accentColor: Color(0xFFE07A5F),
-      iconColor: Color(0xFFE07A5F),
-      dividerColor: Color(0x228B4513),
-      canvasBackground: Color(0xFFF5EFE6),
+      glassOpacity: 0.94,
+      primaryText: Color(0xFF1E171A),
+      secondaryText: Color(0xFF6B5D63),
+      accentColor: Color(0xFF8A3046),
+      iconColor: Color(0xFF8A3046),
+      dividerColor: Color(0x1C3B242B),
+      canvasBackground: Color(0xFFFAF6F2),
       cardBackground: Color(0xFFFFFFFF),
       specularBorderColor: Color(0xFFFFFFFF),
-      specularBorderOpacity: 0.65,
+      specularBorderOpacity: 0.70,
     ),
     darkPalette: ThemePalette(
       gradientColors: [
-        Color(0xFFB85042), // Burnt Cinnamon
-        Color(0xFFE7717D), // Soft Crimson
-        Color(0xFFC2956E), // Golden Spice
+        Color(0xFFD97C8D), // Soft Rose Blush
+        Color(0xFF9E475C), // Deep Rosewine
+        Color(0xFFC2956E), // Warm Amber
       ],
-      glassTint: Color(0xFF191316),
-      glassOpacity: 0.90,
-      primaryText: Color(0xFFFAF5F0),
-      secondaryText: Color(0xFFB8A89C),
-      accentColor: Color(0xFFE07A5F),
-      iconColor: Color(0xFFE28468),
-      dividerColor: Color(0x28FFFFFF),
-      canvasBackground: Color(0xFF110D10),
-      cardBackground: Color(0xFF1C1417),
+      glassTint: Color(0xFF171319),
+      glassOpacity: 0.92,
+      primaryText: Color(0xFFF9F4F0),
+      secondaryText: Color(0xFFB3A4AA),
+      accentColor: Color(0xFFD97C8D),
+      iconColor: Color(0xFFD97C8D),
+      dividerColor: Color(0x22FFFFFF),
+      canvasBackground: Color(0xFF0E0C10),
+      cardBackground: Color(0xFF171319),
       specularBorderColor: Color(0xFFFFFFFF),
-      specularBorderOpacity: 0.35,
+      specularBorderOpacity: 0.30,
     ),
   );
 

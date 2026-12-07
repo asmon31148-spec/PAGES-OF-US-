@@ -25,6 +25,7 @@ import '../../../core/services/update_service.dart';
 import '../../../core/services/notification_service.dart';
 import '../../music/widgets/glass/glass_ambient_background.dart';
 import '../../music/widgets/glass/glass_card.dart';
+import '../../../widgets/editorial_header.dart';
 import '../../music/theme/glass_tokens.dart';
 
 class StageScreen extends StatefulWidget {
@@ -125,6 +126,11 @@ class _StageScreenState extends State<StageScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      const EditorialHeader(
+                        eyebrow: '01 / THE DAILY PAGE',
+                        title: 'Today, with you',
+                        padding: EdgeInsets.fromLTRB(20, 4, 20, 10),
+                      ),
                       // Greeting & Anniversary Glass Pill Header
                       Container(
                         margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),

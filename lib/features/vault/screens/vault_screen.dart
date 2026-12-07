@@ -16,6 +16,7 @@ import '../../music/theme/glass_tokens.dart';
 import '../../music/widgets/glass/glass_ambient_background.dart';
 import '../widgets/vault_emblem.dart';
 import 'new_vault_screen.dart';
+import '../../../widgets/editorial_header.dart';
 import 'vault_detail_screen.dart';
 
 class VaultScreen extends StatefulWidget {
@@ -385,9 +386,15 @@ class _VaultScreenState extends State<VaultScreen> {
             // 1. Top Bar with Frosted Glass Elegance
             AppTopBar(
               onAvatarTap: _openProfileModal,
-              overrideTitle: 'Our Vaults',
+              overrideTitle: 'The Vault',
               overrideSubtitle: '$allCount vaults · $lockedCount locked',
               showThemeToggle: true,
+            ),
+
+            const EditorialHeader(
+              eyebrow: '04 / KEPT FOR LATER',
+              title: 'The vault',
+              padding: EdgeInsets.fromLTRB(20, 2, 20, 8),
             ),
 
             // 2. Liquid Glass Filter Chips (Wrap prevents overflow on long partner names)

@@ -11,6 +11,7 @@ import '../../stage/widgets/profile_modal.dart';
 import '../widgets/memory_stack_view.dart';
 import '../widgets/letterbox_subview.dart';
 import '../widgets/timeline_subview.dart';
+import '../../../widgets/editorial_header.dart';
 import '../widgets/add_memory_dialog.dart';
 
 class MemoriesScreen extends StatefulWidget {
@@ -58,9 +59,18 @@ class _MemoriesScreenState extends State<MemoriesScreen> {
             children: [
               // Top Bar
               AppTopBar(
-                title: 'Our Memories',
+                title: 'Our Library',
                 subtitle: 'Moments, letters & keepsakes',
                 onOpenProfile: () => ProfileModal.show(context),
+              ),
+
+              const Align(
+                alignment: Alignment.centerLeft,
+                child: EditorialHeader(
+                  eyebrow: '03 / THE SHARED ARCHIVE',
+                  title: 'Our library',
+                  padding: EdgeInsets.fromLTRB(20, 2, 20, 10),
+                ),
               ),
 
               // True Apple Liquid Glass Segment Control

@@ -22,6 +22,7 @@ import '../widgets/journey_stats_card.dart';
 import '../widgets/date_planner_card.dart';
 import '../../music/widgets/glass/glass_ambient_background.dart';
 import '../../music/widgets/glass/glass_card.dart';
+import '../../../widgets/editorial_header.dart';
 import '../../music/theme/glass_tokens.dart';
 
 enum MapBasemapStyle {
@@ -297,7 +298,13 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
                       child: SingleChildScrollView(
                         padding: const EdgeInsets.only(bottom: 24),
                         child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            const EditorialHeader(
+                              eyebrow: '02 / OUR WORLD',
+                              title: 'Our world',
+                              padding: EdgeInsets.fromLTRB(20, 4, 20, 10),
+                            ),
                             // 1. World Clocks Header Card (Dual if paired, Solo if single)
                             _buildDualClocksCard(
                               isDark: isDark,

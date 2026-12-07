@@ -27,12 +27,14 @@ import 'features/stage/screens/stage_screen.dart';
 import 'features/world/screens/world_screen.dart';
 import 'features/memories/screens/memories_screen.dart';
 import 'features/vault/screens/vault_screen.dart';
+import 'features/together/screens/together_screen.dart';
 import 'features/splash/screens/splash_screen.dart';
 import 'features/music/screens/listen_together_screen.dart';
 import 'features/stage/screens/daily_care_screen.dart';
 import 'features/dossier/screens/obsession_dossier_screen.dart';
 import 'features/watch_together/screens/watch_lobby_screen.dart';
 import 'widgets/custom_bottom_nav.dart';
+import 'widgets/directional_tab_view.dart';
 import 'core/services/update_service.dart';
 import 'core/widgets/liquid_glass/shared_living_theme_background.dart';
 
@@ -455,6 +457,9 @@ class _MainNavigationScaffoldState extends State<MainNavigationScaffold> with Wi
       RepaintBoundary(
         child: _loadedTabs.contains(3) ? const VaultScreen() : const SizedBox.shrink(),
       ),
+      RepaintBoundary(
+        child: _loadedTabs.contains(4) ? const TogetherScreen() : const SizedBox.shrink(),
+      ),
     ];
 
     return PopScope(
@@ -476,8 +481,8 @@ class _MainNavigationScaffoldState extends State<MainNavigationScaffold> with Wi
           backgroundColor: Colors.transparent,
           extendBody: false,
           body: SharedLivingThemeBackground(
-            child: IndexedStack(
-              index: _currentIndex,
+            child: DirectionalTabView(
+              currentIndex: _currentIndex,
               children: screens,
             ),
           ),
