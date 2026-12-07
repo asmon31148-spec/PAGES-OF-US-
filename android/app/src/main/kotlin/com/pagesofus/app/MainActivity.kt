@@ -419,5 +419,27 @@ class MainActivity : AudioServiceActivity() {
                 else -> result.notImplemented()
             }
         }
+
+        val videoChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.pagesofus.app/video_compress")
+        videoChannel.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "compressVideo" -> {
+                    val path = call.argument<String>("path") ?: ""
+                    val height = call.argument<Int>("targetHeight") ?: 720
+                    if (path.isEmpty()) {
+                        result.success(null)
+                    } else {
+                        VideoCompressor.compressVideo(
+                            applicationContext,
+                            path,
+                            height,
+                            videoChannel,
+                            result
+                        )
+                    }
+                }
+                else -> result.notImplemented()
+            }
+        }
     }
 }

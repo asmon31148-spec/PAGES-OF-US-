@@ -45,6 +45,119 @@ class _MemoryStackViewState extends State<MemoryStackView> {
 
     return Column(
       children: [
+        // 0. Live Background Upload Banner
+        if (memoriesProvider.isUploadingMemory)
+          Builder(
+            builder: (context) {
+              final palette = context.watch<ThemeProvider>().currentPalette;
+              final pct = (memoriesProvider.uploadProgress * 100).clamp(0, 100).toInt();
+              return Container(
+                margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: palette.flatSurfaceColor(isDark),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: palette.accentColor.withValues(alpha: 0.4)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        SizedBox(
+                          width: 15,
+                          height: 15,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: palette.accentColor,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            memoriesProvider.uploadingTitle?.isNotEmpty == true
+                                ? 'Preserving "${memoriesProvider.uploadingTitle}"'
+                                : 'Preserving memory in background',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: palette.primaryText,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          '$pct%',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: palette.accentColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(999),
+                      child: LinearProgressIndicator(
+                        value: memoriesProvider.uploadProgress > 0
+                            ? memoriesProvider.uploadProgress
+                            : null,
+                        minHeight: 5,
+                        color: palette.accentColor,
+                        backgroundColor: palette.mutedTrackColor(isDark),
+                      ),
+                    ),
+                    if (memoriesProvider.uploadStatusText.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        memoriesProvider.uploadStatusText,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: palette.secondaryText,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              );
+            },
+          )
+        else if (memoriesProvider.uploadError != null)
+          Builder(
+            builder: (context) {
+              final palette = context.watch<ThemeProvider>().currentPalette;
+              return Container(
+                margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                decoration: BoxDecoration(
+                  color: Colors.redAccent.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: Colors.redAccent.withValues(alpha: 0.45)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.error_outline_rounded, color: Colors.redAccent, size: 18),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        memoriesProvider.uploadError!,
+                        style: TextStyle(fontSize: 12, color: palette.primaryText),
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: memoriesProvider.clearUploadError,
+                      icon: const Icon(Icons.close_rounded, size: 18),
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+
         // 1. Search Bar & Filter Controls
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),

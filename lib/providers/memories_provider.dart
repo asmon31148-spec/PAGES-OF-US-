@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math';
 import 'package:flutter/foundation.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:cloud_firestore/cloud_firestore.dart' hide Source;
@@ -28,6 +30,24 @@ class MemoriesProvider extends ChangeNotifier {
   String _mediaFilter = 'all'; // 'all', 'photos', 'videos', 'audio'
   String _searchQuery = '';
   int _activeStackIndex = 0;
+
+  // Background upload queue state
+  bool _isUploadingMemory = false;
+  double _uploadProgress = 0.0;
+  String _uploadStatusText = '';
+  String? _uploadError;
+  String? _uploadingTitle;
+
+  bool get isUploadingMemory => _isUploadingMemory;
+  double get uploadProgress => _uploadProgress;
+  String get uploadStatusText => _uploadStatusText;
+  String? get uploadError => _uploadError;
+  String? get uploadingTitle => _uploadingTitle;
+
+  void clearUploadError() {
+    _uploadError = null;
+    notifyListeners();
+  }
 
   // Voice whisper playback via VoicePlaybackService
   VoicePlaybackService get _voiceService => VoicePlaybackService.instance;
@@ -1244,6 +1264,128 @@ class MemoriesProvider extends ChangeNotifier {
     } catch (e) {
       await DeviceStatusService.recordSyncError('delete_milestone', e.toString());
       return false;
+    }
+  }
+
+  /// Runs media compression + streaming upload + Firestore/Supabase save inside
+  /// the provider so closing the dialog or backgrounding the app never aborts it.
+  Future<void> startBackgroundMemoryUpload({
+    required String spaceId,
+    required String title,
+    required String caption,
+    required String author,
+    required String currentUserId,
+    File? mediaFile,
+    File? audioFile,
+    bool isStandaloneVoice = false,
+  }) async {
+    if (_isUploadingMemory) return;
+
+    _isUploadingMemory = true;
+    _uploadProgress = 0.01;
+    _uploadStatusText = 'Preparing memory...';
+    _uploadError = null;
+    _uploadingTitle = title;
+    notifyListeners();
+
+    int lastNotifPct = -5;
+    DateTime lastNotifAt = DateTime.fromMillisecondsSinceEpoch(0);
+
+    void updateStatus(double progress, String status) {
+      _uploadProgress = progress.clamp(0.0, 1.0);
+      _uploadStatusText = status;
+      notifyListeners();
+
+      final pct = (_uploadProgress * 100).round();
+      final now = DateTime.now();
+      if (pct - lastNotifPct >= 3 ||
+          now.difference(lastNotifAt).inMilliseconds >= 900) {
+        lastNotifPct = pct;
+        lastNotifAt = now;
+        NotificationService.showUploadProgress(
+          progress: pct,
+          title: title.isNotEmpty ? 'Uploading "$title"' : 'Uploading memory',
+          body: status,
+        );
+      }
+    }
+
+    try {
+      try {
+        await WakelockPlus.enable();
+      } catch (_) {}
+
+      String mediaUrl = '';
+      String? voiceUrl;
+      final hasAudio = audioFile != null;
+
+      if (mediaFile != null) {
+        final result = await MediaUploadService.uploadFile(
+          mediaFile,
+          folder: 'memories',
+          onProgress: (p) => updateStatus(
+            hasAudio ? p * 0.85 : p,
+            _uploadStatusText.isNotEmpty
+                ? _uploadStatusText
+                : 'Uploading... ${(p * 100).toInt()}%',
+          ),
+          onStatus: (status) => updateStatus(_uploadProgress, status),
+        );
+        mediaUrl = result.url;
+      }
+
+      if (audioFile != null) {
+        final base = mediaFile != null ? 0.85 : 0.0;
+        final span = mediaFile != null ? 0.15 : 1.0;
+        final audioResult = await MediaUploadService.uploadFile(
+          audioFile,
+          folder: 'audio',
+          onProgress: (p) => updateStatus(
+            base + (p * span),
+            'Uploading voice note... ${(p * 100).toInt()}%',
+          ),
+        );
+        if (isStandaloneVoice) {
+          mediaUrl = '';
+          voiceUrl = audioResult.url;
+        } else {
+          voiceUrl = audioResult.url;
+        }
+      }
+
+      updateStatus(0.99, 'Saving to your library...');
+      await addMemory(
+        spaceId: spaceId,
+        title: title,
+        caption: caption,
+        mediaUrl: mediaUrl,
+        voiceUrl: voiceUrl,
+        author: author,
+        currentUserId: currentUserId,
+      );
+
+      await NotificationService.showUploadComplete(
+        title: 'Memory preserved ✦',
+        body: title.isNotEmpty
+            ? '"$title" is now saved in your library.'
+            : 'Your memory is now saved in your library.',
+      );
+    } catch (e) {
+      final msg = e.toString().replaceFirst('Exception: ', '');
+      _uploadError = msg;
+      await NotificationService.showUploadComplete(
+        title: 'Upload failed',
+        body: msg,
+      );
+    } finally {
+      _isUploadingMemory = false;
+      _uploadProgress = 0.0;
+      _uploadStatusText = '';
+      _uploadingTitle = null;
+      notifyListeners();
+      try {
+        await WakelockPlus.disable();
+      } catch (_) {}
     }
   }
 }

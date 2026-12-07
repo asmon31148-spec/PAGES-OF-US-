@@ -7,7 +7,6 @@ import 'package:record/record.dart';
 import 'package:path_provider/path_provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/author_identity.dart';
-import '../../../core/services/media_upload_service.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../providers/memories_provider.dart';
 import '../../../widgets/sanctuary_voice_player.dart';
@@ -174,78 +173,43 @@ class _AddMemoryDialogState extends State<AddMemoryDialog> {
       return;
     }
 
-    setState(() {
-      _isUploading = true;
-      _uploadProgress = 0.0;
-    });
+    if (widget.memoriesProvider.isUploadingMemory) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Another memory is currently uploading in the background.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
 
-    try {
-      String mediaUrl = '';
-      String? voiceUrl;
-      final hasVoice = _recordedAudioFile != null;
-
-      // Upload main media (Photo or Video)
-      if (_selectedMediaFile != null) {
-        final result = await MediaUploadService.uploadFile(
-          _selectedMediaFile!,
-          folder: 'memories',
-          onProgress: (p) {
-            if (mounted) {
-              setState(() => _uploadProgress = hasVoice ? p * 0.7 : p);
-            }
-          },
-        );
-        mediaUrl = result.url;
-      }
-
-      // Upload attached Voice Whisper or standalone audio
-      if (_recordedAudioFile != null) {
-        final audioResult = await MediaUploadService.uploadFile(
-          _recordedAudioFile!,
-          folder: 'audio',
-          onProgress: (p) {
-            if (mounted) {
-              final base = _selectedMediaFile != null ? 0.7 : 0.0;
-              final span = _selectedMediaFile != null ? 0.3 : 1.0;
-              setState(() => _uploadProgress = base + (p * span));
-            }
-          },
-        );
-        if (_selectedType == AddMemoryType.voice) {
-          mediaUrl = ''; // Standalone audio uses voiceUrl / thumbnail_url
-          voiceUrl = audioResult.url;
-        } else {
-          voiceUrl = audioResult.url;
-        }
-      }
-
-      await widget.memoriesProvider.addMemory(
+    // Launch upload in MemoriesProvider so closing this sheet or backgrounding
+    // the app keeps compression + upload running with live notification progress.
+    unawaited(
+      widget.memoriesProvider.startBackgroundMemoryUpload(
         spaceId: widget.spaceId,
         title: _titleController.text.trim(),
         caption: _captionController.text.trim(),
-        mediaUrl: mediaUrl,
-        voiceUrl: voiceUrl,
         author: AuthorIdentity.formatAuthorToken(
           userId: widget.currentUserId,
           userNickname: widget.userNickname,
         ),
         currentUserId: widget.currentUserId,
-      );
+        mediaFile: _selectedMediaFile,
+        audioFile: _recordedAudioFile,
+        isStandaloneVoice: _selectedType == AddMemoryType.voice,
+      ),
+    );
 
-      if (mounted) {
-        Navigator.pop(context);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Memory preserved in your sanctuary ✦')),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString())),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _isUploading = false);
+    if (mounted) {
+      Navigator.pop(context);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Uploading in background — progress shown in Library & notifications ✦'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
     }
   }
 

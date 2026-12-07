@@ -1402,4 +1402,73 @@ class NotificationService {
       await _localNotifications.cancel(legacyHashId);
     } catch (_) {}
   }
+
+  static const int _uploadNotificationId = 9901;
+  static const String uploadChannelId = 'com.pagesofus.app.uploads';
+  static const String uploadChannelName = 'Media Uploads';
+
+  static Future<void> showUploadProgress({
+    required int progress,
+    required String title,
+    required String body,
+  }) async {
+    try {
+      final androidDetails = AndroidNotificationDetails(
+        uploadChannelId,
+        uploadChannelName,
+        channelDescription: 'Background photo and video upload progress',
+        importance: Importance.low,
+        priority: Priority.low,
+        onlyAlertOnce: true,
+        ongoing: true,
+        autoCancel: false,
+        showProgress: true,
+        maxProgress: 100,
+        progress: progress.clamp(0, 100),
+        icon: _smallIcon,
+        color: _brandColor,
+      );
+      await _localNotifications.show(
+        _uploadNotificationId,
+        title,
+        body,
+        NotificationDetails(android: androidDetails),
+        payload: 'tab_2',
+      );
+    } catch (_) {}
+  }
+
+  static Future<void> showUploadComplete({
+    required String title,
+    required String body,
+  }) async {
+    try {
+      final androidDetails = AndroidNotificationDetails(
+        uploadChannelId,
+        uploadChannelName,
+        channelDescription: 'Background photo and video upload progress',
+        importance: Importance.defaultImportance,
+        priority: Priority.defaultPriority,
+        onlyAlertOnce: false,
+        ongoing: false,
+        autoCancel: true,
+        showProgress: false,
+        icon: _smallIcon,
+        color: _brandColor,
+      );
+      await _localNotifications.show(
+        _uploadNotificationId,
+        title,
+        body,
+        NotificationDetails(android: androidDetails),
+        payload: 'tab_2',
+      );
+    } catch (_) {}
+  }
+
+  static Future<void> cancelUploadProgress() async {
+    try {
+      await _localNotifications.cancel(_uploadNotificationId);
+    } catch (_) {}
+  }
 }
