@@ -15,6 +15,7 @@ import '../../stage/widgets/profile_modal.dart';
 import '../../music/theme/glass_tokens.dart';
 import '../../music/widgets/glass/glass_ambient_background.dart';
 import '../widgets/vault_emblem.dart';
+import '../widgets/animated_vault_cover.dart';
 import 'new_vault_screen.dart';
 import '../../../widgets/editorial_header.dart';
 import 'vault_detail_screen.dart';
@@ -681,9 +682,11 @@ class _VaultScreenState extends State<VaultScreen> {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            // 1. Cover Image or Liquid Jewel Vault Base
+            // 1. Cover Image (Animated Preset or Network Photo) or Liquid Jewel Vault Base
             if (hasCoverImage)
-              CachedNetworkImage(
+              AnimatedVaultCover.isPreset(vault.coverImageUrl)
+                  ? AnimatedVaultCover(coverToken: vault.coverImageUrl!)
+                  : CachedNetworkImage(
                 imageUrl: vault.coverImageUrl!,
                 memCacheWidth: 600,
                 fit: BoxFit.cover,

@@ -20,6 +20,7 @@ import '../../../providers/vault_provider.dart';
 import '../../music/theme/glass_tokens.dart';
 import '../../music/widgets/glass/glass_ambient_background.dart';
 import '../widgets/vault_emblem.dart';
+import '../widgets/animated_vault_cover.dart';
 import '../widgets/downloaded_music_picker_sheet.dart';
 import '../../../core/services/youtube_music_service.dart';
 import 'new_vault_screen.dart';
@@ -911,8 +912,11 @@ class _VaultDetailScreenState extends State<VaultDetailScreen> {
     final hasCover = _vault.coverImageUrl != null && _vault.coverImageUrl!.isNotEmpty;
 
     if (hasCover) {
+      final isPreset = AnimatedVaultCover.isPreset(_vault.coverImageUrl);
       return GestureDetector(
-        onTap: () => _openFullScreenPhotos(context, [_vault.coverImageUrl!], 0),
+        onTap: isPreset
+            ? null
+            : () => _openFullScreenPhotos(context, [_vault.coverImageUrl!], 0),
         child: Container(
           width: double.infinity,
           decoration: BoxDecoration(
@@ -929,7 +933,9 @@ class _VaultDetailScreenState extends State<VaultDetailScreen> {
               // Portrait-Friendly Aspect Ratio so top & bottom are NOT sliced off!
               AspectRatio(
                 aspectRatio: 1.08,
-                child: CachedNetworkImage(
+                child: isPreset
+                    ? AnimatedVaultCover(coverToken: _vault.coverImageUrl!)
+                    : CachedNetworkImage(
                   imageUrl: _vault.coverImageUrl!,
                   fit: BoxFit.cover,
                   alignment: Alignment.topCenter,
@@ -1073,6 +1079,9 @@ class _VaultDetailScreenState extends State<VaultDetailScreen> {
   Widget _buildHeroVisual() {
     // 1. If cover image is present, display it cleanly in all its glory (NEVER overlay video play icon!)
     if (_vault.coverImageUrl != null && _vault.coverImageUrl!.isNotEmpty) {
+      if (AnimatedVaultCover.isPreset(_vault.coverImageUrl)) {
+        return AnimatedVaultCover(coverToken: _vault.coverImageUrl!);
+      }
       return CachedNetworkImage(
         imageUrl: _vault.coverImageUrl!,
         memCacheWidth: 800,

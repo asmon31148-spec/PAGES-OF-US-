@@ -1,7 +1,7 @@
 name: pages_of_us
 description: "Pages of Us — Sanctuary for Two"
 publish_to: "none"
-version: 1.0.180+181
+version: 1.0.181+182
 
 environment:
   sdk: ">=3.3.0 <4.0.0"
@@ -75,3 +75,4 @@ flutter:
   assets:
     - assets/
     - assets/audio/
+    - assets/vault_covers/

@@ -19,6 +19,7 @@ import '../../../providers/vault_provider.dart';
 import '../../music/theme/glass_tokens.dart';
 import '../../music/widgets/glass/glass_ambient_background.dart';
 import '../widgets/vault_emblem.dart';
+import '../widgets/animated_vault_cover.dart';
 import '../../../widgets/sanctuary_voice_player.dart';
 import '../widgets/downloaded_music_picker_sheet.dart';
 
@@ -780,11 +781,17 @@ class _NewVaultScreenState extends State<NewVaultScreen> {
                   : (_remoteCoverUrl != null && _remoteCoverUrl!.isNotEmpty)
                       ? ClipRRect(
                           borderRadius: BorderRadius.circular(18),
-                          child: CachedNetworkImage(
-                            imageUrl: _remoteCoverUrl!,
+                          child: SizedBox(
                             width: 96,
                             height: 96,
-                            fit: BoxFit.cover,
+                            child: AnimatedVaultCover.isPreset(_remoteCoverUrl)
+                                ? AnimatedVaultCover(coverToken: _remoteCoverUrl!)
+                                : CachedNetworkImage(
+                                    imageUrl: _remoteCoverUrl!,
+                                    width: 96,
+                                    height: 96,
+                                    fit: BoxFit.cover,
+                                  ),
                           ),
                         )
                       : Container(
@@ -847,88 +854,174 @@ class _NewVaultScreenState extends State<NewVaultScreen> {
   }
 
   Widget _buildCoverUploadArea() {
-    if (_localCoverFile != null || (_remoteCoverUrl != null && _remoteCoverUrl!.isNotEmpty)) {
-      return Container(
-        height: 120,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: Colors.white24),
-        ),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(14),
-              child: _localCoverFile != null
-                  ? Image.file(_localCoverFile!, fit: BoxFit.cover)
-                  : CachedNetworkImage(imageUrl: _remoteCoverUrl!, fit: BoxFit.cover),
+    final hasSelection = _localCoverFile != null ||
+        (_remoteCoverUrl != null && _remoteCoverUrl!.isNotEmpty);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (hasSelection)
+          Container(
+            height: 128,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: Colors.white24),
             ),
-            Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(14),
-                color: Colors.black38,
-              ),
-            ),
-            Positioned(
-              bottom: 10,
-              right: 10,
-              child: Row(
-                children: [
-                  ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.black54,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    ),
-                    onPressed: _pickCoverPhoto,
-                    child: const Text('Change', style: TextStyle(fontSize: 12)),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(15),
+                  child: _localCoverFile != null
+                      ? Image.file(_localCoverFile!, fit: BoxFit.cover)
+                      : (AnimatedVaultCover.isPreset(_remoteCoverUrl)
+                          ? AnimatedVaultCover(coverToken: _remoteCoverUrl!)
+                          : CachedNetworkImage(
+                              imageUrl: _remoteCoverUrl!,
+                              fit: BoxFit.cover,
+                            )),
+                ),
+                Container(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(15),
+                    color: Colors.black26,
                   ),
+                ),
+                Positioned(
+                  bottom: 10,
+                  right: 10,
+                  child: Row(
+                    children: [
+                      ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.black54,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        ),
+                        onPressed: _pickCoverPhoto,
+                        child: const Text('Custom Photo', style: TextStyle(fontSize: 12)),
+                      ),
+                      const SizedBox(width: 8),
+                      ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF9E2A2B),
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        ),
+                        onPressed: () {
+                          setState(() {
+                            _localCoverFile = null;
+                            _remoteCoverUrl = null;
+                          });
+                        },
+                        child: const Text('Remove', style: TextStyle(fontSize: 12)),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          )
+        else
+          InkWell(
+            onTap: _pickCoverPhoto,
+            borderRadius: BorderRadius.circular(14),
+            child: Container(
+              height: 76,
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: const Color(0xFF16141F),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: Colors.white24, style: BorderStyle.solid),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.add_photo_alternate_outlined, color: Color(0xFFD4AF37), size: 22),
                   const SizedBox(width: 8),
-                  ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF9E2A2B),
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    ),
-                    onPressed: () {
-                      setState(() {
-                        _localCoverFile = null;
-                        _remoteCoverUrl = null;
-                      });
-                    },
-                    child: const Text('Remove', style: TextStyle(fontSize: 12)),
+                  Text(
+                    '+ Upload custom cover photo',
+                    style: TextStyle(color: Colors.white.withValues(alpha: 0.78), fontSize: 13),
                   ),
                 ],
               ),
             ),
-          ],
+          ),
+        const SizedBox(height: 12),
+        Text(
+          'ANIMATED COVER PICKS',
+          style: TextStyle(
+            fontSize: 10,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 1.4,
+            color: Colors.white.withValues(alpha: 0.65),
+          ),
         ),
-      );
-    }
-
-    return InkWell(
-      onTap: _pickCoverPhoto,
-      borderRadius: BorderRadius.circular(14),
-      child: Container(
-        height: 80,
-        width: double.infinity,
-        decoration: BoxDecoration(
-          color: const Color(0xFF16141F),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: Colors.white24, style: BorderStyle.solid),
+        const SizedBox(height: 8),
+        SizedBox(
+          height: 92,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            physics: const BouncingScrollPhysics(),
+            itemCount: kVaultCoverPresets.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 10),
+            itemBuilder: (context, index) {
+              final preset = kVaultCoverPresets[index];
+              final isSelected =
+                  _localCoverFile == null && _remoteCoverUrl == preset.token;
+              return GestureDetector(
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  setState(() {
+                    _localCoverFile = null;
+                    _remoteCoverUrl = preset.token;
+                  });
+                },
+                child: Column(
+                  children: [
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      width: 68,
+                      height: 68,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: isSelected
+                              ? const Color(0xFFD4AF37)
+                              : Colors.white24,
+                          width: isSelected ? 2.2 : 1.0,
+                        ),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: AnimatedVaultCover(
+                        coverToken: preset.token,
+                        animate: isSelected,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    SizedBox(
+                      width: 68,
+                      child: Text(
+                        preset.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                          color: isSelected
+                              ? const Color(0xFFD4AF37)
+                              : Colors.white70,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
         ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(Icons.add_photo_alternate_outlined, color: Color(0xFFD4AF37), size: 24),
-            const SizedBox(height: 6),
-            Text(
-              '+ Add a cover photo',
-              style: TextStyle(color: Colors.white.withOpacity(0.7), fontSize: 13),
-            ),
-          ],
-        ),
-      ),
+      ],
     );
   }
 
