@@ -405,7 +405,7 @@ class _StageMemoryHeroCardState extends State<StageMemoryHeroCard> {
             onLongPressStart: (_) => setState(() => _isUserHolding = true),
             onLongPressEnd: (_) => setState(() => _isUserHolding = false),
             child: SizedBox(
-              height: 165,
+              height: 205,
               child: PageView.builder(
                 controller: _pageController,
                 itemCount: 10000, // Infinite smooth loop
@@ -432,20 +432,29 @@ class _StageMemoryHeroCardState extends State<StageMemoryHeroCard> {
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 2),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
-          color: isDark ? const Color(0xFF161F1A) : const Color(0xFFEBE6DC),
+          borderRadius: BorderRadius.circular(24),
+          color: isDark ? const Color(0xFF171319) : const Color(0xFFEBE6DC),
           border: Border.all(
-            color: item.tagColor.withOpacity(0.40),
+            color: item.tagColor.withValues(alpha: 0.32),
             width: 1.0,
           ),
+          boxShadow: isDark
+              ? null
+              : [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.06),
+                    blurRadius: 18,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
         ),
         child: Stack(
           fit: StackFit.expand,
           children: [
-            // 1. If photo/video has an imageUrl, render image with vignette
+            // 1. Vivid rounded hero photo or artistic backdrop
             if (hasImage) ...[
               ClipRRect(
-                borderRadius: BorderRadius.circular(17),
+                borderRadius: BorderRadius.circular(23),
                 child: CachedNetworkImage(
                   imageUrl: item.imageUrl!,
                   fit: BoxFit.cover,
@@ -455,54 +464,108 @@ class _StageMemoryHeroCardState extends State<StageMemoryHeroCard> {
               ),
               Container(
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(17),
-                  color: Colors.black.withValues(alpha: 0.45),
+                  borderRadius: BorderRadius.circular(23),
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.black.withValues(alpha: 0.12),
+                      Colors.black.withValues(alpha: 0.25),
+                      Colors.black.withValues(alpha: 0.72),
+                    ],
+                  ),
                 ),
               ),
             ] else ...[
-              // 2. Beautiful category-specific artistic backdrop (Voice, Tether, Dreams, etc.)
-              _buildArtisticBackdrop(item, isDark),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(23),
+                child: _buildArtisticBackdrop(item, isDark),
+              ),
             ],
 
-            // Text & Action Content
-            Padding(
-              padding: const EdgeInsets.all(15),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            // Floating top tag + circular arrow/favorite button (Wanderly-style)
+            Positioned(
+              top: 14,
+              left: 14,
+              right: 14,
+              child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 220),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          item.title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 15.5,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                            height: 1.25,
-                          ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: ShapeDecoration(
+                      color: Colors.black.withValues(alpha: 0.42),
+                      shape: StadiumBorder(
+                        side: BorderSide(
+                          color: Colors.white.withValues(alpha: 0.22),
                         ),
-                        const SizedBox(height: 4),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(item.tagIcon, size: 12, color: Colors.white),
+                        const SizedBox(width: 5),
                         Text(
-                          item.subtitle,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            color: Colors.white.withOpacity(0.85),
-                            height: 1.3,
+                          item.tag,
+                          style: const TextStyle(
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 1.0,
+                            color: Colors.white,
                           ),
                         ),
                       ],
                     ),
                   ),
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.white.withValues(alpha: 0.92),
+                    ),
+                    child: Icon(
+                      Icons.arrow_outward_rounded,
+                      size: 16,
+                      color: const Color(0xFF1E171A),
+                    ),
+                  ),
+                ],
+              ),
+            ),
 
-                  // Bottom Action Row
+            // Bottom editorial serif title + caption + action pill
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 56, 16, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  Text(
+                    item.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontFamily: 'serif',
+                      fontSize: 19,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                      height: 1.18,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    item.subtitle,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Colors.white.withValues(alpha: 0.88),
+                      height: 1.32,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [

@@ -202,130 +202,197 @@ class _AuthScreenState extends State<AuthScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = context.watch<ThemeProvider>().isDark;
+    final themeProv = context.watch<ThemeProvider>();
+    final isDark = themeProv.isDark;
+    final palette = themeProv.currentPalette;
 
     return Scaffold(
-      backgroundColor: Colors.transparent,
+      backgroundColor: palette.canvasBackground,
       body: LiquidGlassBackground(
         child: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 28.0, vertical: 24.0),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                // Top Brand Crest
-                Container(
-                  width: 80,
-                  height: 80,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(22),
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.25), width: 1.0),
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: Image.asset('assets/icon.png', fit: BoxFit.cover),
-                ),
-                const SizedBox(height: 20),
-
-                // App Title & Subtitle
-                Text(
-                  'Pages of Us',
-                  style: TextStyle(
-                    fontSize: 32,
-                    fontWeight: FontWeight.bold,
-                    color: isDark ? AppColors.darkInk : AppColors.lightInk,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'A quiet digital sanctuary for two.',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontStyle: FontStyle.italic,
-                    color: isDark ? AppColors.darkSoft : AppColors.lightSoft,
-                  ),
-                ),
-                const SizedBox(height: 32),
-
-                // Card Container
-                Container(
-                  padding: const EdgeInsets.all(22),
-                  decoration: BoxDecoration(
-                    color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
-                    borderRadius: BorderRadius.circular(28),
-                    border: Border.all(
-                      color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 22.0, vertical: 20.0),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Wanderly-inspired Editorial Hero Banner
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(22, 24, 22, 24),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(28),
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: isDark
+                            ? [
+                                const Color(0xFF281920),
+                                const Color(0xFF171319),
+                              ]
+                            : [
+                                palette.accentColor.withValues(alpha: 0.94),
+                                Color.lerp(palette.accentColor, const Color(0xFF3E1924), 0.35)!,
+                              ],
+                      ),
+                      boxShadow: isDark
+                          ? null
+                          : [
+                              BoxShadow(
+                                color: palette.accentColor.withValues(alpha: 0.22),
+                                blurRadius: 22,
+                                offset: const Offset(0, 10),
+                              ),
+                            ],
                     ),
-                  ),
-                  child: Column(
-                    children: [
-                      // Toggle Switch
-                      Container(
-                        padding: const EdgeInsets.all(3),
-                        decoration: BoxDecoration(
-                          color: isDark ? AppColors.darkCard : AppColors.lightCard,
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: Row(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Expanded(
-                              child: GestureDetector(
-                                onTap: () => setState(() => _isRegister = false),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(vertical: 8),
-                                  decoration: BoxDecoration(
-                                    color: !_isRegister
-                                        ? AppColors.sage
-                                        : Colors.transparent,
-                                    borderRadius: BorderRadius.circular(14),
-                                  ),
-                                  alignment: Alignment.center,
-                                  child: Text(
-                                    'Sign In',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.bold,
-                                      color: !_isRegister
-                                          ? Colors.white
-                                          : (isDark
-                                              ? AppColors.darkSoft
-                                              : AppColors.lightSoft),
-                                    ),
-                                  ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                              decoration: ShapeDecoration(
+                                color: Colors.white.withValues(alpha: 0.16),
+                                shape: const StadiumBorder(),
+                              ),
+                              child: const Text(
+                                'PAGES OF US · PRIVATE SPACE',
+                                style: TextStyle(
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 1.5,
+                                  color: Colors.white,
                                 ),
                               ),
                             ),
-                            Expanded(
-                              child: GestureDetector(
-                                onTap: () => setState(() => _isRegister = true),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(vertical: 8),
-                                  decoration: BoxDecoration(
-                                    color: _isRegister
-                                        ? AppColors.sage
-                                        : Colors.transparent,
-                                    borderRadius: BorderRadius.circular(14),
-                                  ),
-                                  alignment: Alignment.center,
-                                  child: Text(
-                                    'Create Space',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.bold,
-                                      color: _isRegister
-                                          ? Colors.white
-                                          : (isDark
-                                              ? AppColors.darkSoft
-                                              : AppColors.lightSoft),
-                                    ),
-                                  ),
+                            Container(
+                              width: 40,
+                              height: 40,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.30),
                                 ),
                               ),
+                              clipBehavior: Clip.antiAlias,
+                              child: Image.asset('assets/icon.png', fit: BoxFit.cover),
                             ),
                           ],
                         ),
+                        const SizedBox(height: 18),
+                        const Text(
+                          'A quiet corner\nof the world.',
+                          style: TextStyle(
+                            fontFamily: 'serif',
+                            fontSize: 30,
+                            fontWeight: FontWeight.w700,
+                            height: 1.08,
+                            letterSpacing: -0.5,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Just for the two of you — shared moments, sealed letters & live tether.',
+                          style: TextStyle(
+                            fontSize: 13,
+                            height: 1.38,
+                            color: Colors.white.withValues(alpha: 0.86),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Crisp Overlapping Sheet Card Container
+                  Container(
+                    padding: const EdgeInsets.all(22),
+                    decoration: BoxDecoration(
+                      color: palette.flatSurfaceColor(isDark),
+                      borderRadius: BorderRadius.circular(28),
+                      border: Border.all(
+                        color: palette.crispBorderColor(isDark),
                       ),
-                      const SizedBox(height: 20),
+                      boxShadow: isDark
+                          ? null
+                          : [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.04),
+                                blurRadius: 18,
+                                offset: const Offset(0, 6),
+                              ),
+                            ],
+                    ),
+                    child: Column(
+                      children: [
+                        // Toggle Switch (Pill Style)
+                        Container(
+                          padding: const EdgeInsets.all(4),
+                          decoration: ShapeDecoration(
+                            color: palette.subtleFillColor(isDark),
+                            shape: const StadiumBorder(),
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: GestureDetector(
+                                  onTap: () => setState(() => _isRegister = false),
+                                  child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 200),
+                                    padding: const EdgeInsets.symmetric(vertical: 10),
+                                    decoration: ShapeDecoration(
+                                      color: !_isRegister
+                                          ? palette.accentColor
+                                          : Colors.transparent,
+                                      shape: const StadiumBorder(),
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: Text(
+                                      'Sign in',
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w700,
+                                        color: !_isRegister
+                                            ? palette.onAccentText
+                                            : palette.secondaryText,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              Expanded(
+                                child: GestureDetector(
+                                  onTap: () => setState(() => _isRegister = true),
+                                  child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 200),
+                                    padding: const EdgeInsets.symmetric(vertical: 10),
+                                    decoration: ShapeDecoration(
+                                      color: _isRegister
+                                          ? palette.accentColor
+                                          : Colors.transparent,
+                                      shape: const StadiumBorder(),
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: Text(
+                                      'Create space',
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w700,
+                                        color: _isRegister
+                                            ? palette.onAccentText
+                                            : palette.secondaryText,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 20),
 
                       // Nickname input (only in register)
                       if (_isRegister) ...[

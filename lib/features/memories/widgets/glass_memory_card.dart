@@ -88,9 +88,18 @@ class GlassMemoryCard extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(
-          color: isDark ? Colors.white.withValues(alpha: 0.14) : Colors.black.withValues(alpha: 0.10),
+          color: isDark ? Colors.white.withValues(alpha: 0.14) : Colors.black.withValues(alpha: 0.08),
           width: 1.0,
         ),
+        boxShadow: isDark
+            ? null
+            : [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.06),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+              ],
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular((radius - 1.0).clamp(0.0, 999.0)),
@@ -213,7 +222,7 @@ class GlassMemoryCard extends StatelessWidget {
                 },
               ),
 
-            // 2. Soft Translucent Bottom Glass Strip (Title, Date & Type Badge)
+            // 2. Smooth Editorial Gradient Scrim & Serif Caption Overlay
             Positioned(
               bottom: 0,
               left: 0,
@@ -223,14 +232,16 @@ class GlassMemoryCard extends StatelessWidget {
                   bottom: Radius.circular((radius - 0.5).clamp(0.0, 999.0)),
                 ),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+                  padding: const EdgeInsets.fromLTRB(13, 28, 13, 12),
                   decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.62),
-                    border: Border(
-                      top: BorderSide(
-                        color: Colors.white.withValues(alpha: 0.16),
-                        width: 1.0,
-                      ),
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.transparent,
+                        Colors.black.withValues(alpha: 0.45),
+                        Colors.black.withValues(alpha: 0.78),
+                      ],
                     ),
                   ),
                   child: Column(
@@ -245,20 +256,21 @@ class GlassMemoryCard extends StatelessWidget {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
-                                  fontSize: 12.5,
+                                  fontFamily: 'serif',
+                                  fontSize: 15,
                                   fontWeight: FontWeight.w700,
                                   color: Colors.white,
-                                  letterSpacing: 0.1,
+                                  letterSpacing: -0.1,
                                 ),
                               ),
                             ),
                             const SizedBox(width: 6),
-                            // Clean media type badge
+                            // Clean pill media type badge
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(0.20),
-                                borderRadius: BorderRadius.circular(8),
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              decoration: ShapeDecoration(
+                                color: Colors.white.withValues(alpha: 0.22),
+                                shape: const StadiumBorder(),
                               ),
                               child: Text(
                                 memory.mediaType.toUpperCase(),

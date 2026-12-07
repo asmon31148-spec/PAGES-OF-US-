@@ -8,6 +8,7 @@ import '../../../providers/theme_provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/stage_provider.dart';
 import '../../../providers/world_provider.dart';
+import '../../../widgets/editorial_ui.dart';
 
 class StagePresenceView extends StatelessWidget {
   final VoidCallback onOpenMoodModal;
@@ -255,11 +256,72 @@ class StagePresenceView extends StatelessWidget {
       }
     }
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 4.0),
-      child: Stack(
-        alignment: Alignment.center,
+    final palette = context.watch<ThemeProvider>().currentPalette;
+    final isHelloSent = isPulsing;
+
+    return EditorialCard(
+      margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+      radius: 24,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'LIVE PRESENCE',
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.7,
+                  color: palette.accentColor,
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: ShapeDecoration(
+                  color: palette.accentColor.withValues(alpha: isDark ? 0.18 : 0.10),
+                  shape: const StadiumBorder(),
+                ),
+                child: Text(
+                  isHelloSent
+                      ? 'Hello sent ✓'
+                      : (isPaired ? 'Connected' : 'Solo'),
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    color: palette.accentColor,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Send a little hello',
+            style: TextStyle(
+              fontFamily: 'serif',
+              fontSize: 21,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.3,
+              color: palette.primaryText,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            isHelloSent
+                ? 'A little hello is on its way.'
+                : 'Tap to say hello · Hold center orb for a heartbeat',
+            style: TextStyle(
+              fontSize: 12,
+              color: palette.secondaryText,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Stack(
+            alignment: Alignment.center,
+            children: [
           // Background Tether Line connecting User and Partner
           if (isPaired && partner != null)
             Positioned(
@@ -594,6 +656,31 @@ class StagePresenceView extends StatelessWidget {
                         ],
                       ),
                     ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: EditorialPillButton(
+                  label: isHelloSent ? 'Hello sent ✓' : 'Send hello',
+                  icon: isHelloSent
+                      ? Icons.check_rounded
+                      : Icons.favorite_outline_rounded,
+                  onTap: () =>
+                      _sendHello(context, authProvider, stageProvider, isDark),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: EditorialPillButton(
+                  label: 'Set mood aura',
+                  icon: Icons.auto_awesome_outlined,
+                  outlined: true,
+                  onTap: onOpenMoodModal,
+                ),
+              ),
             ],
           ),
         ],

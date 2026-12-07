@@ -7,6 +7,7 @@ import '../../../providers/audio_provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/stage_provider.dart';
 import '../../../widgets/editorial_header.dart';
+import '../../../widgets/editorial_ui.dart';
 import '../../stage/widgets/app_top_bar.dart';
 import '../../stage/widgets/profile_modal.dart';
 import '../../watch_together/screens/watch_lobby_screen.dart';
@@ -46,8 +47,6 @@ class _TogetherScreenState extends State<TogetherScreen>
     final isGentleMode =
         context.select<StageProvider, bool>((s) => s.isGentleMode);
 
-    final surfaceColor = palette.flatSurfaceColor(isDark);
-    final borderColor = palette.crispBorderColor(isDark);
     final accent = palette.accentColor;
     final ink = palette.primaryText;
     final muted = palette.secondaryText;
@@ -66,33 +65,149 @@ class _TogetherScreenState extends State<TogetherScreen>
               physics: const BouncingScrollPhysics(
                 parent: AlwaysScrollableScrollPhysics(),
               ),
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
               children: [
-                // Editorial Header
                 const EditorialHeader(
                   eyebrow: '05 / THINGS TO DO TOGETHER',
                   title: 'Make time for us',
-                  subtitle:
-                      'Cinema rooms, synchronized music, touch canvas & live partner care.',
+                  subtitle: 'Pick something to share, wherever you are.',
                   padding: EdgeInsets.zero,
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 18),
 
-                // 1. Cinema for two
-                _TogetherActionCard(
-                  icon: Icons.movie_creation_outlined,
-                  title: 'Cinema for two',
-                  subtitle: 'Watch movies, clips & links in real-time sync',
-                  surfaceColor: surfaceColor,
-                  borderColor: borderColor,
-                  accentColor: accent,
-                  inkColor: ink,
-                  mutedColor: muted,
-                  isDark: isDark,
-                  badgeText: 'SYNC ROOM',
+                // Featured Hero Card: WATCH TOGETHER -> Cinema for two (PDF #5 + Wanderly Hero)
+                GestureDetector(
                   onTap: () => _push(context, const WatchLobbyScreen()),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(24),
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: isDark
+                            ? [
+                                const Color(0xFF281920),
+                                const Color(0xFF171319),
+                              ]
+                            : [
+                                accent.withValues(alpha: 0.94),
+                                Color.lerp(accent, const Color(0xFF3E1924), 0.35)!,
+                              ],
+                      ),
+                      border: Border.all(
+                        color: accent.withValues(alpha: 0.35),
+                      ),
+                      boxShadow: isDark
+                          ? null
+                          : [
+                              BoxShadow(
+                                color: accent.withValues(alpha: 0.22),
+                                blurRadius: 20,
+                                offset: const Offset(0, 10),
+                              ),
+                            ],
+                    ),
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 4,
+                              ),
+                              decoration: ShapeDecoration(
+                                color: Colors.white.withValues(alpha: 0.16),
+                                shape: const StadiumBorder(),
+                              ),
+                              child: const Text(
+                                'WATCH TOGETHER',
+                                style: TextStyle(
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 1.4,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                            Container(
+                              width: 36,
+                              height: 36,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: Colors.white.withValues(alpha: 0.16),
+                              ),
+                              child: const Icon(
+                                Icons.movie_creation_outlined,
+                                size: 18,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        const Text(
+                          'Cinema for two',
+                          style: TextStyle(
+                            fontFamily: 'serif',
+                            fontSize: 24,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                            letterSpacing: -0.4,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Start a private room or join your partner for synced movies & video calls.',
+                          style: TextStyle(
+                            fontSize: 13,
+                            height: 1.38,
+                            color: Colors.white.withValues(alpha: 0.85),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 18,
+                            vertical: 11,
+                          ),
+                          decoration: const ShapeDecoration(
+                            color: Colors.white,
+                            shape: StadiumBorder(),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.play_arrow_rounded,
+                                size: 18,
+                                color: isDark
+                                    ? const Color(0xFF1E171A)
+                                    : accent,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                'Open cinema',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: isDark
+                                      ? const Color(0xFF1E171A)
+                                      : accent,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-                const SizedBox(height: 12),
+
+                const SizedBox(height: 14),
 
                 // 2. Listen Together
                 _TogetherActionCard(
@@ -100,9 +215,7 @@ class _TogetherScreenState extends State<TogetherScreen>
                   title: 'Listen Together',
                   subtitle: isPlaying && currentTrack != null
                       ? 'Playing: $currentTrack'
-                      : 'Shared queue & real-time listening room',
-                  surfaceColor: surfaceColor,
-                  borderColor: borderColor,
+                      : 'Start a shared queue and listen in sync.',
                   accentColor: accent,
                   inkColor: ink,
                   mutedColor: muted,
@@ -111,37 +224,33 @@ class _TogetherScreenState extends State<TogetherScreen>
                   isBadgeHighlighted: isPlaying,
                   onTap: () => _push(context, const ListenTogetherScreen()),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 11),
 
                 // 3. Touch Sanctuary
                 _TogetherActionCard(
                   icon: Icons.touch_app_outlined,
                   title: 'Touch Sanctuary',
-                  subtitle: 'Draw together, tap & send warm haptic touches',
-                  surfaceColor: surfaceColor,
-                  borderColor: borderColor,
+                  subtitle: 'Send a kiss, draw, or share a live pulse.',
                   accentColor: accent,
                   inkColor: ink,
                   mutedColor: muted,
                   isDark: isDark,
                   onTap: () => _push(context, const TouchSanctuaryScreen()),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 11),
 
                 // 4. Music Sanctuary
                 _TogetherActionCard(
                   icon: Icons.library_music_outlined,
                   title: 'Music Sanctuary',
-                  subtitle: 'Curated playlists, saved tracks & ambient player',
-                  surfaceColor: surfaceColor,
-                  borderColor: borderColor,
+                  subtitle: 'Songs, playlists, offline music & atmosphere mixer.',
                   accentColor: accent,
                   inkColor: ink,
                   mutedColor: muted,
                   isDark: isDark,
                   onTap: () => _push(context, const MusicSanctuaryScreen()),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 11),
 
                 // 5. Partner Dossier
                 _TogetherActionCard(
@@ -149,9 +258,7 @@ class _TogetherScreenState extends State<TogetherScreen>
                   title: partnerName != null && partnerName.isNotEmpty
                       ? '$partnerName’s Dossier'
                       : 'Partner Dossier',
-                  subtitle: 'Live presence, device state & daily route pulse',
-                  surfaceColor: surfaceColor,
-                  borderColor: borderColor,
+                  subtitle: 'See shared signals, route & send a whisper.',
                   accentColor: accent,
                   inkColor: ink,
                   mutedColor: muted,
@@ -160,7 +267,7 @@ class _TogetherScreenState extends State<TogetherScreen>
                   isBadgeHighlighted: isPartnerUnlocked,
                   onTap: () => _push(context, const ObsessionDossierScreen()),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 11),
 
                 // 6. Daily Care & Gentle Mode
                 _TogetherActionCard(
@@ -168,9 +275,7 @@ class _TogetherScreenState extends State<TogetherScreen>
                   title: 'Daily Care & Comfort',
                   subtitle: isGentleMode
                       ? 'Gentle Mode is active — soft check-ins enabled'
-                      : 'Hydration, mood check-ins & gentle care nudges',
-                  surfaceColor: surfaceColor,
-                  borderColor: borderColor,
+                      : 'Hydration, mood check-ins & gentle care nudges.',
                   accentColor: accent,
                   inkColor: ink,
                   mutedColor: muted,
@@ -200,8 +305,6 @@ class _TogetherActionCard extends StatelessWidget {
   final IconData icon;
   final String title;
   final String subtitle;
-  final Color surfaceColor;
-  final Color borderColor;
   final Color accentColor;
   final Color inkColor;
   final Color mutedColor;
@@ -214,8 +317,6 @@ class _TogetherActionCard extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.subtitle,
-    required this.surfaceColor,
-    required this.borderColor,
     required this.accentColor,
     required this.inkColor,
     required this.mutedColor,
@@ -229,103 +330,85 @@ class _TogetherActionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final iconBg = accentColor.withValues(alpha: isDark ? 0.14 : 0.09);
 
-    return Material(
-      color: surfaceColor,
-      borderRadius: BorderRadius.circular(18),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: borderColor, width: 1),
+    return EditorialCard(
+      onTap: onTap,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+      radius: 20,
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: iconBg,
+              borderRadius: BorderRadius.circular(13),
+            ),
+            child: Icon(icon, size: 21, color: accentColor),
           ),
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: iconBg,
-                  borderRadius: BorderRadius.circular(13),
-                ),
-                child: Icon(
-                  icon,
-                  size: 21,
-                  color: accentColor,
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
                   children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 15.5,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: -0.2,
-                              color: inkColor,
-                            ),
-                          ),
+                    Flexible(
+                      child: Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: 'serif',
+                          fontSize: 16.5,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.2,
+                          color: inkColor,
                         ),
-                        if (badgeText != null) ...[
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 7,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: isBadgeHighlighted
-                                  ? accentColor.withValues(alpha: 0.16)
-                                  : mutedColor.withValues(alpha: 0.12),
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Text(
-                              badgeText!,
-                              style: TextStyle(
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 0.8,
-                                color: isBadgeHighlighted
-                                    ? accentColor
-                                    : mutedColor,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: mutedColor,
                       ),
                     ),
+                    if (badgeText != null) ...[
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 2,
+                        ),
+                        decoration: ShapeDecoration(
+                          color: isBadgeHighlighted
+                              ? accentColor.withValues(alpha: 0.16)
+                              : mutedColor.withValues(alpha: 0.12),
+                          shape: const StadiumBorder(),
+                        ),
+                        child: Text(
+                          badgeText!,
+                          style: TextStyle(
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.8,
+                            color: isBadgeHighlighted ? accentColor : mutedColor,
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
-              ),
-              const SizedBox(width: 8),
-              Icon(
-                Icons.chevron_right_rounded,
-                size: 20,
-                color: mutedColor.withValues(alpha: 0.7),
-              ),
-            ],
+                const SizedBox(height: 3),
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12.5, color: mutedColor),
+                ),
+              ],
+            ),
           ),
-        ),
+          const SizedBox(width: 8),
+          Icon(
+            Icons.chevron_right_rounded,
+            size: 20,
+            color: mutedColor.withValues(alpha: 0.7),
+          ),
+        ],
       ),
     );
   }

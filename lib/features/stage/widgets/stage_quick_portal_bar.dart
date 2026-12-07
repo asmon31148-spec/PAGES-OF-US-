@@ -7,6 +7,7 @@ import '../../../providers/theme_provider.dart';
 import '../../../providers/audio_provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/stage_provider.dart';
+import '../../../widgets/editorial_ui.dart';
 import '../../watch_together/screens/watch_lobby_screen.dart';
 import '../screens/touch_sanctuary_screen.dart';
 import '../screens/daily_care_screen.dart';
@@ -26,217 +27,289 @@ class StageQuickPortalBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = context.select<ThemeProvider, bool>((t) => t.isDark);
+    final palette = context.select<ThemeProvider, dynamic>((t) => t.currentPalette);
     final isMusicPlaying = context.select<AudioProvider, bool>((a) => a.isPlaying);
     final isPartnerActive = context.select<StageProvider, bool>((s) => s.partnerTelemetry?.isDeviceUnlocked == true);
     final isGentleMode = context.select<StageProvider, bool>((s) => s.isGentleMode);
 
-    final inkColor = isDark ? AppColors.darkInk : AppColors.lightInk;
+    final inkColor = palette.primaryText;
+    final accent = palette.accentColor;
 
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // 1. Cinema (Watch Together)
-          _buildPortalItem(
-            icon: Icons.movie_filter_rounded,
-            label: 'Cinema',
-            inkColor: inkColor,
-            isDark: isDark,
-            onTap: () {
-              HapticFeedback.lightImpact();
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const WatchLobbyScreen(),
+          Padding(
+            padding: const EdgeInsets.only(left: 4, bottom: 10),
+            child: Text(
+              'YOUR DAILY RITUALS',
+              style: TextStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1.7,
+                color: accent,
+              ),
+            ),
+          ),
+
+          // 2x2 Bento Ritual Grid (PDF Screen #1)
+          Row(
+            children: [
+              Expanded(
+                child: _buildBentoTile(
+                  context: context,
+                  icon: Icons.spa_outlined,
+                  title: 'Daily care',
+                  subtitle: 'Wellness check-ins',
+                  accent: accent,
+                  isDark: isDark,
+                  onTap: () {
+                    HapticFeedback.lightImpact();
+                    DailyCareScreen.show(context);
+                  },
                 ),
-              );
-            },
-          ),
-
-          const SizedBox(width: 15),
-
-          // 2. Touch (Touch & Draw Studio)
-          _buildPortalItem(
-            icon: Icons.front_hand_rounded,
-            label: 'Touch',
-            inkColor: inkColor,
-            isDark: isDark,
-            onTap: () {
-              HapticFeedback.lightImpact();
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const TouchSanctuaryScreen(),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _buildBentoTile(
+                  context: context,
+                  icon: Icons.edit_note_rounded,
+                  title: 'Corkboard',
+                  subtitle: 'Pin a daily note',
+                  accent: accent,
+                  isDark: isDark,
+                  onTap: () {
+                    HapticFeedback.lightImpact();
+                    if (onNotesTap != null) {
+                      onNotesTap!();
+                    } else {
+                      _showQuickNoteSheet(context, isDark);
+                    }
+                  },
                 ),
-              );
-            },
+              ),
+            ],
           ),
-
-          const SizedBox(width: 15),
-
-          // 3. Listen (Music Sanctuary)
-          _buildPortalItem(
-            icon: Icons.headphones_rounded,
-            label: 'Listen',
-            inkColor: inkColor,
-            isDark: isDark,
-            isActive: isMusicPlaying,
-            onTap: () {
-              HapticFeedback.lightImpact();
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const MusicSanctuaryScreen(),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: _buildBentoTile(
+                  context: context,
+                  icon: Icons.flag_outlined,
+                  title: 'Milestones',
+                  subtitle: 'Firsts & dreams',
+                  accent: accent,
+                  isDark: isDark,
+                  onTap: () {
+                    HapticFeedback.lightImpact();
+                    GoalTrackerModal.show(context);
+                  },
                 ),
-              );
-            },
-          ),
-
-          const SizedBox(width: 15),
-
-          // 3b. Eyes On You (Live Hardware & Route Dossier)
-          _buildPortalItem(
-            icon: Icons.visibility_rounded,
-            label: 'Dossier',
-            inkColor: inkColor,
-            isDark: isDark,
-            isActive: isPartnerActive,
-            onTap: () {
-              HapticFeedback.lightImpact();
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const ObsessionDossierScreen(),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _buildBentoTile(
+                  context: context,
+                  icon: Icons.nightlight_outlined,
+                  title: 'Quiet Shell',
+                  subtitle: isGentleMode ? 'Active now' : 'Take a calm pause',
+                  accent: accent,
+                  isDark: isDark,
+                  isActive: isGentleMode,
+                  onTap: () {
+                    HapticFeedback.lightImpact();
+                    StagePresenceView.showGentleModeSheet(context);
+                  },
                 ),
-              );
-            },
+              ),
+            ],
           ),
 
-          const SizedBox(width: 15),
+          const SizedBox(height: 12),
 
-          // 4. Daily Care
-          _buildPortalItem(
-            icon: Icons.spa_rounded,
-            label: 'Daily Care',
-            inkColor: inkColor,
-            isDark: isDark,
-            onTap: () {
-              HapticFeedback.lightImpact();
-              DailyCareScreen.show(context);
-            },
-          ),
-
-          const SizedBox(width: 15),
-
-          // 5. Milestones & Dreams
-          _buildPortalItem(
-            icon: Icons.flag_rounded,
-            label: 'Milestones',
-            inkColor: inkColor,
-            isDark: isDark,
-            onTap: () {
-              HapticFeedback.lightImpact();
-              GoalTrackerModal.show(context);
-            },
-          ),
-
-          const SizedBox(width: 15),
-
-          // 6. Notes (Pinned Love Notes)
-          _buildPortalItem(
-            icon: Icons.edit_note_rounded,
-            label: 'Notes',
-            inkColor: inkColor,
-            isDark: isDark,
-            onTap: () {
-              HapticFeedback.lightImpact();
-              if (onNotesTap != null) {
-                onNotesTap!();
-              } else {
-                _showQuickNoteSheet(context, isDark);
-              }
-            },
-          ),
-
-          const SizedBox(width: 15),
-
-          // 7. Quiet Shell (Stress Relief / Gentle Sanctuary)
-          _buildPortalItem(
-            icon: Icons.nightlight_round,
-            label: 'Quiet Shell',
-            inkColor: inkColor,
-            isDark: isDark,
-            isActive: isGentleMode,
-            onTap: () {
-              HapticFeedback.lightImpact();
-              StagePresenceView.showGentleModeSheet(context);
-            },
+          // Quick Portals Strip (Cinema, Touch, Listen, Dossier)
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            physics: const BouncingScrollPhysics(),
+            child: Row(
+              children: [
+                _buildPortalPill(
+                  icon: Icons.movie_filter_outlined,
+                  label: 'Cinema',
+                  inkColor: inkColor,
+                  accent: accent,
+                  isDark: isDark,
+                  onTap: () {
+                    HapticFeedback.lightImpact();
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const WatchLobbyScreen()),
+                    );
+                  },
+                ),
+                const SizedBox(width: 8),
+                _buildPortalPill(
+                  icon: Icons.front_hand_outlined,
+                  label: 'Touch',
+                  inkColor: inkColor,
+                  accent: accent,
+                  isDark: isDark,
+                  onTap: () {
+                    HapticFeedback.lightImpact();
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const TouchSanctuaryScreen()),
+                    );
+                  },
+                ),
+                const SizedBox(width: 8),
+                _buildPortalPill(
+                  icon: Icons.headphones_outlined,
+                  label: 'Listen',
+                  inkColor: inkColor,
+                  accent: accent,
+                  isDark: isDark,
+                  isActive: isMusicPlaying,
+                  onTap: () {
+                    HapticFeedback.lightImpact();
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const MusicSanctuaryScreen()),
+                    );
+                  },
+                ),
+                const SizedBox(width: 8),
+                _buildPortalPill(
+                  icon: Icons.visibility_outlined,
+                  label: 'Dossier',
+                  inkColor: inkColor,
+                  accent: accent,
+                  isDark: isDark,
+                  isActive: isPartnerActive,
+                  onTap: () {
+                    HapticFeedback.lightImpact();
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const ObsessionDossierScreen()),
+                    );
+                  },
+                ),
+              ],
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildPortalItem({
+  Widget _buildBentoTile({
+    required BuildContext context,
     required IconData icon,
-    required String label,
-    required Color inkColor,
+    required String title,
+    required String subtitle,
+    required Color accent,
     required bool isDark,
     required VoidCallback onTap,
     bool isActive = false,
   }) {
-    return Builder(
-      builder: (context) {
-        final theme = Theme.of(context);
-        final accent = theme.colorScheme.primary;
-        final onAccent = theme.colorScheme.onPrimary;
-        final cardBg = theme.colorScheme.surface;
-        final borderCol = theme.dividerColor;
-
-        return GestureDetector(
-          onTap: onTap,
-          behavior: HitTestBehavior.opaque,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Liquid Glass Circular Icon Frame synced to active theme
-              Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: isActive
-                      ? accent
-                      : cardBg.withValues(alpha: isDark ? 0.85 : 0.94),
-                  border: Border.all(
-                    color: isActive ? accent : borderCol,
-                    width: 1.0,
+    final palette = context.read<ThemeProvider>().currentPalette;
+    return EditorialCard(
+      onTap: onTap,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+      radius: 18,
+      borderColor: isActive ? accent.withValues(alpha: 0.5) : null,
+      child: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: isActive ? accent : accent.withValues(alpha: isDark ? 0.16 : 0.10),
+              borderRadius: BorderRadius.circular(11),
+            ),
+            child: Icon(
+              icon,
+              size: 18,
+              color: isActive ? palette.onAccentText : accent,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: palette.primaryText,
                   ),
                 ),
-                alignment: Alignment.center,
-                child: Icon(
-                  icon,
-                  size: 24,
-                  color: isActive ? onAccent : accent,
+                const SizedBox(height: 1),
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: palette.secondaryText,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 7),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPortalPill({
+    required IconData icon,
+    required String label,
+    required Color inkColor,
+    required Color accent,
+    required bool isDark,
+    required VoidCallback onTap,
+    bool isActive = false,
+  }) {
+    return Material(
+      color: isActive
+          ? accent.withValues(alpha: isDark ? 0.22 : 0.12)
+          : (isDark ? const Color(0xFF171319) : Colors.white),
+      shape: StadiumBorder(
+        side: BorderSide(
+          color: isActive
+              ? accent.withValues(alpha: 0.55)
+              : (isDark ? Colors.white.withValues(alpha: 0.10) : Colors.black.withValues(alpha: 0.08)),
+        ),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const StadiumBorder(),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 15, color: isActive ? accent : inkColor),
+              const SizedBox(width: 6),
               Text(
                 label,
                 style: TextStyle(
-                  fontSize: 11.5,
+                  fontSize: 12.5,
                   fontWeight: FontWeight.w600,
-                  letterSpacing: 0.2,
-                  color: theme.colorScheme.onSurface,
+                  color: isActive ? accent : inkColor,
                 ),
               ),
             ],
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 

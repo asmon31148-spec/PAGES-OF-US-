@@ -3,12 +3,13 @@ import 'package:provider/provider.dart';
 import '../core/theme/models/theme_palette.dart';
 import '../providers/theme_provider.dart';
 
-/// Shared editorial magazine-style section header used across main tabs.
+/// Shared editorial magazine-style section header used across main tabs & sub-screens.
 class EditorialHeader extends StatelessWidget {
   final String eyebrow;
   final String title;
   final String? subtitle;
   final EdgeInsetsGeometry padding;
+  final double titleSize;
 
   const EditorialHeader({
     super.key,
@@ -16,6 +17,7 @@ class EditorialHeader extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.padding = const EdgeInsets.fromLTRB(20, 6, 20, 14),
+    this.titleSize = 30,
   });
 
   @override
@@ -33,7 +35,7 @@ class EditorialHeader extends StatelessWidget {
             style: TextStyle(
               fontSize: 10.5,
               fontWeight: FontWeight.w700,
-              letterSpacing: 1.8,
+              letterSpacing: 1.9,
               color: palette.accentColor,
             ),
           ),
@@ -41,19 +43,20 @@ class EditorialHeader extends StatelessWidget {
           Text(
             title,
             style: TextStyle(
-              fontSize: 27,
+              fontFamily: 'serif',
+              fontSize: titleSize,
               fontWeight: FontWeight.w700,
-              letterSpacing: -0.6,
-              height: 1.12,
+              letterSpacing: -0.5,
+              height: 1.08,
               color: palette.primaryText,
             ),
           ),
           if (subtitle != null && subtitle!.isNotEmpty) ...[
-            const SizedBox(height: 5),
+            const SizedBox(height: 6),
             Text(
               subtitle!,
               style: TextStyle(
-                fontSize: 13,
+                fontSize: 13.5,
                 height: 1.38,
                 color: palette.secondaryText,
               ),
