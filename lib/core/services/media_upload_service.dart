@@ -1,9 +1,35 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../data/services/supabase_service.dart';
+
+class _ProgressMultipartRequest extends http.MultipartRequest {
+  final void Function(int bytesSent, int totalBytes)? onBytesProgress;
+
+  _ProgressMultipartRequest(super.method, super.url, {this.onBytesProgress});
+
+  @override
+  http.ByteStream finalize() {
+    final byteStream = super.finalize();
+    if (onBytesProgress == null) return byteStream;
+    final total = contentLength;
+    int sent = 0;
+    return http.ByteStream(
+      byteStream.transform(
+        StreamTransformer<List<int>, List<int>>.fromHandlers(
+          handleData: (data, sink) {
+            sent += data.length;
+            onBytesProgress?.call(sent, total);
+            sink.add(data);
+          },
+        ),
+      ),
+    );
+  }
+}
 
 class UploadResult {
   final String url;
@@ -52,23 +78,40 @@ class MediaUploadService {
   }) async {
     final ext = p.extension(file.path).replaceAll('.', '').toLowerCase();
     final isVideo = ['mp4', 'mov', 'mkv', 'webm', 'avi', '3gp'].contains(ext) || folder.contains('video');
+    final fileSize = await file.length();
+    String? failureReason;
+
+    onProgress?.call(0.01);
 
     // -------------------------------------------------------------
-    // ROUTE 1: VIDEOS -> ImageKit.io (20 GB Free, separated folders)
+    // ROUTE 1: VIDEOS <= 24 MB -> ImageKit.io (20 GB Free, fast edge CDN)
+    // Skip ImageKit for > 24 MB files (ImageKit free tier caps at 25 MB).
     // -------------------------------------------------------------
-    if (isVideo) {
+    if (isVideo && fileSize <= 24 * 1024 * 1024) {
       final targetFolder = folder.contains('vault') ? '/vault_videos' : '/memories_videos';
       final imageKitResult = await _uploadToImageKit(file, targetFolder, onProgress);
       if (imageKitResult != null) {
         return imageKitResult;
       }
-      // If ImageKit has a network issue, gracefully falls back to Cloudinary
     }
 
     // -------------------------------------------------------------
-    // ROUTE 2: PHOTOS & AUDIO -> Cloudinary (Optimized WebP & Audio)
+    // ROUTE 2: PHOTOS, AUDIO & VIDEOS -> Cloudinary
+    // Uses chunked upload (6 MB chunks) for files > 20 MB with real byte progress.
     // -------------------------------------------------------------
-    final cloudResult = await _uploadToCloudinary(file, folder, onProgress);
+    final cloudResult = fileSize > 20 * 1024 * 1024
+        ? await _uploadToCloudinaryChunked(
+            file,
+            folder,
+            onProgress,
+            onError: (msg) => failureReason = msg,
+          )
+        : await _uploadToCloudinary(
+            file,
+            folder,
+            onProgress,
+            onError: (msg) => failureReason = msg,
+          );
     if (cloudResult != null) {
       return cloudResult;
     }
@@ -76,15 +119,22 @@ class MediaUploadService {
     // -------------------------------------------------------------
     // ROUTE 3: FALLBACK -> Supabase Storage
     // -------------------------------------------------------------
-    final supaResult = await _uploadToSupabase(file, folder, onProgress);
+    final supaResult = await _uploadToSupabase(
+      file,
+      folder,
+      onProgress,
+      onError: (msg) => failureReason ??= msg,
+    );
     if (supaResult != null) {
       return supaResult;
     }
 
-    throw Exception('Failed to upload media. Please check your internet connection.');
+    throw Exception(
+      failureReason ?? 'Failed to upload media. Please check your internet connection.',
+    );
   }
 
-  /// Uploads video directly to ImageKit.io REST API with Basic Auth
+  /// Uploads video directly to ImageKit.io REST API with real streaming byte progress
   static Future<UploadResult?> _uploadToImageKit(
     File file,
     String targetFolder,
@@ -95,7 +145,15 @@ class MediaUploadService {
       final size = await file.length();
       final uri = Uri.parse(imageKitUploadUrl);
 
-      final request = http.MultipartRequest('POST', uri);
+      final request = _ProgressMultipartRequest(
+        'POST',
+        uri,
+        onBytesProgress: (sent, total) {
+          if (total > 0) {
+            onProgress?.call((sent / total).clamp(0.01, 0.96));
+          }
+        },
+      );
       final authHeader = 'Basic ${base64Encode(utf8.encode('$_ikSecret:'))}';
       request.headers['Authorization'] = authHeader;
 
@@ -106,8 +164,7 @@ class MediaUploadService {
 
       request.files.add(await http.MultipartFile.fromPath('file', file.path));
 
-      onProgress?.call(0.3);
-      final streamedResponse = await request.send();
+      final streamedResponse = await request.send().timeout(const Duration(minutes: 5));
       final response = await http.Response.fromStream(streamedResponse);
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
@@ -132,12 +189,133 @@ class MediaUploadService {
     return null;
   }
 
-  /// Uploads media directly to Cloudinary with unsigned preset
+  /// Uploads large files (> 20 MB) to Cloudinary in 6 MB chunks with true byte progress.
+  static Future<UploadResult?> _uploadToCloudinaryChunked(
+    File file,
+    String folder,
+    void Function(double progress)? onProgress, {
+    void Function(String message)? onError,
+  }) async {
+    RandomAccessFile? raf;
+    try {
+      final fileName = p.basename(file.path);
+      final totalSize = await file.length();
+      const int chunkSize = 6 * 1024 * 1024; // 6 MB chunks
+      final uri = Uri.parse(
+        'https://api.cloudinary.com/v1_1/$cloudinaryCloudName/auto/upload',
+      );
+      final uploadId =
+          'pou_${DateTime.now().millisecondsSinceEpoch}_${totalSize}';
+
+      raf = await file.open(mode: FileMode.read);
+      int offset = 0;
+      Map<String, dynamic>? finalData;
+
+      while (offset < totalSize) {
+        final int currentChunkSize =
+            (offset + chunkSize > totalSize) ? (totalSize - offset) : chunkSize;
+        await raf.setPosition(offset);
+        final chunkBytes = await raf.read(currentChunkSize);
+        final int end = offset + currentChunkSize - 1;
+
+        http.Response? chunkResponse;
+        for (int attempt = 0; attempt < 3; attempt++) {
+          try {
+            final request = _ProgressMultipartRequest(
+              'POST',
+              uri,
+              onBytesProgress: (sent, reqTotal) {
+                if (reqTotal > 0 && totalSize > 0) {
+                  final chunkFraction = (sent / reqTotal).clamp(0.0, 1.0);
+                  final globalBytes = offset + (chunkFraction * currentChunkSize);
+                  onProgress?.call((globalBytes / totalSize).clamp(0.01, 0.97));
+                }
+              },
+            );
+            request.headers['X-Unique-Upload-Id'] = uploadId;
+            request.headers['Content-Range'] = 'bytes $offset-$end/$totalSize';
+            request.fields['upload_preset'] = cloudinaryUploadPreset;
+            request.fields['folder'] = folder;
+            request.files.add(
+              http.MultipartFile.fromBytes(
+                'file',
+                chunkBytes,
+                filename: fileName,
+              ),
+            );
+
+            final streamed =
+                await request.send().timeout(const Duration(minutes: 3));
+            chunkResponse = await http.Response.fromStream(streamed);
+            if (chunkResponse.statusCode >= 200 &&
+                chunkResponse.statusCode < 300) {
+              break;
+            }
+          } catch (_) {
+            if (attempt == 2) rethrow;
+            await Future.delayed(Duration(milliseconds: 500 * (attempt + 1)));
+          }
+        }
+
+        if (chunkResponse == null ||
+            chunkResponse.statusCode < 200 ||
+            chunkResponse.statusCode >= 300) {
+          final body = chunkResponse?.body ?? '';
+          if (chunkResponse?.statusCode == 413 ||
+              body.toLowerCase().contains('file size too large') ||
+              body.toLowerCase().contains('maximum')) {
+            final mb = (totalSize / (1024 * 1024)).toStringAsFixed(1);
+            onError?.call(
+              'Video is $mb MB, which exceeds Cloudinary\'s 100 MB video upload limit.',
+            );
+          } else {
+            onError?.call(
+              'Upload failed at chunk ${offset ~/ chunkSize + 1} (${chunkResponse?.statusCode ?? 'network error'}).',
+            );
+          }
+          return null;
+        }
+
+        final decoded = jsonDecode(chunkResponse.body);
+        if (decoded is Map<String, dynamic> && decoded['secure_url'] != null) {
+          finalData = decoded;
+        }
+        offset += currentChunkSize;
+      }
+
+      if (finalData != null) {
+        final secureUrl = finalData['secure_url'] as String? ?? '';
+        final optimizedUrl =
+            secureUrl.replaceAll('/upload/', '/upload/f_auto,q_auto/');
+        final thumb = finalData['resource_type'] == 'video'
+            ? secureUrl.replaceAll(RegExp(r'\.[^./?]+(\?.*)?$'), '.jpg')
+            : secureUrl.replaceAll(
+                '/upload/', '/upload/c_thumb,w_300,g_face,f_auto,q_auto/');
+
+        onProgress?.call(1.0);
+        return UploadResult(
+          url: optimizedUrl.isNotEmpty ? optimizedUrl : secureUrl,
+          thumbnailUrl: thumb,
+          fileName: fileName,
+          size: totalSize,
+          provider: 'cloudinary',
+        );
+      }
+    } catch (e) {
+      onError?.call('Video upload error: $e');
+    } finally {
+      await raf?.close();
+    }
+    return null;
+  }
+
+  /// Uploads media directly to Cloudinary with unsigned preset and real byte progress
   static Future<UploadResult?> _uploadToCloudinary(
     File file,
     String folder,
-    void Function(double progress)? onProgress,
-  ) async {
+    void Function(double progress)? onProgress, {
+    void Function(String message)? onError,
+  }) async {
     try {
       final fileName = p.basename(file.path);
       final size = await file.length();
@@ -145,14 +323,21 @@ class MediaUploadService {
         'https://api.cloudinary.com/v1_1/$cloudinaryCloudName/auto/upload',
       );
 
-      final request = http.MultipartRequest('POST', uri);
+      final request = _ProgressMultipartRequest(
+        'POST',
+        uri,
+        onBytesProgress: (sent, total) {
+          if (total > 0) {
+            onProgress?.call((sent / total).clamp(0.01, 0.97));
+          }
+        },
+      );
       request.fields['upload_preset'] = cloudinaryUploadPreset;
       request.fields['folder'] = folder;
       request.files.add(await http.MultipartFile.fromPath('file', file.path));
 
-      onProgress?.call(0.4);
-
-      final streamedResponse = await request.send();
+      final streamedResponse =
+          await request.send().timeout(const Duration(minutes: 4));
       final response = await http.Response.fromStream(streamedResponse);
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
@@ -169,9 +354,11 @@ class MediaUploadService {
           size: size,
           provider: 'cloudinary',
         );
+      } else {
+        onError?.call('Cloudinary upload failed (${response.statusCode}).');
       }
-    } catch (_) {
-      // Allows seamless fallback to Supabase
+    } catch (e) {
+      onError?.call('Upload connection error: $e');
     }
     return null;
   }
@@ -180,8 +367,9 @@ class MediaUploadService {
   static Future<UploadResult?> _uploadToSupabase(
     File file,
     String folder,
-    void Function(double progress)? onProgress,
-  ) async {
+    void Function(double progress)? onProgress, {
+    void Function(String message)? onError,
+  }) async {
     try {
       final supabase = SupabaseService.client;
       if (supabase != null) {
@@ -190,6 +378,7 @@ class MediaUploadService {
         final ext = p.extension(file.path).replaceAll('.', '');
         final uniquePath = '$folder/${DateTime.now().millisecondsSinceEpoch}_$fileName';
 
+        onProgress?.call(0.15);
         await supabase.storage.from(mediaBucketName).upload(
               uniquePath,
               file,
@@ -209,8 +398,8 @@ class MediaUploadService {
           provider: 'supabase',
         );
       }
-    } catch (_) {
-      // Ignored
+    } catch (e) {
+      onError?.call('Storage fallback failed: $e');
     }
     return null;
   }

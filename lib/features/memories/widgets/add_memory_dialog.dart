@@ -1,12 +1,14 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:record/record.dart';
 import 'package:path_provider/path_provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/author_identity.dart';
 import '../../../core/services/media_upload_service.dart';
+import '../../../providers/theme_provider.dart';
 import '../../../providers/memories_provider.dart';
 import '../../../widgets/sanctuary_voice_player.dart';
 
@@ -95,7 +97,7 @@ class _AddMemoryDialogState extends State<AddMemoryDialog> {
     try {
       final XFile? file = await _picker.pickVideo(
         source: ImageSource.gallery,
-        maxDuration: const Duration(minutes: 5),
+        maxDuration: const Duration(minutes: 15),
       );
       if (file != null) {
         setState(() => _selectedMediaFile = File(file.path));
@@ -172,18 +174,26 @@ class _AddMemoryDialogState extends State<AddMemoryDialog> {
       return;
     }
 
-    setState(() => _isUploading = true);
+    setState(() {
+      _isUploading = true;
+      _uploadProgress = 0.0;
+    });
 
     try {
       String mediaUrl = '';
       String? voiceUrl;
+      final hasVoice = _recordedAudioFile != null;
 
       // Upload main media (Photo or Video)
       if (_selectedMediaFile != null) {
         final result = await MediaUploadService.uploadFile(
           _selectedMediaFile!,
           folder: 'memories',
-          onProgress: (p) => setState(() => _uploadProgress = p * 0.7),
+          onProgress: (p) {
+            if (mounted) {
+              setState(() => _uploadProgress = hasVoice ? p * 0.7 : p);
+            }
+          },
         );
         mediaUrl = result.url;
       }
@@ -193,7 +203,13 @@ class _AddMemoryDialogState extends State<AddMemoryDialog> {
         final audioResult = await MediaUploadService.uploadFile(
           _recordedAudioFile!,
           folder: 'audio',
-          onProgress: (p) => setState(() => _uploadProgress = 0.7 + (p * 0.3)),
+          onProgress: (p) {
+            if (mounted) {
+              final base = _selectedMediaFile != null ? 0.7 : 0.0;
+              final span = _selectedMediaFile != null ? 0.3 : 1.0;
+              setState(() => _uploadProgress = base + (p * span));
+            }
+          },
         );
         if (_selectedType == AddMemoryType.voice) {
           mediaUrl = ''; // Standalone audio uses voiceUrl / thumbnail_url
@@ -235,17 +251,22 @@ class _AddMemoryDialogState extends State<AddMemoryDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final themeProv = context.watch<ThemeProvider>();
+    final isDark = themeProv.isDark;
+    final palette = themeProv.currentPalette;
 
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
       child: Container(
         constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * 0.85,
+          maxHeight: MediaQuery.of(context).size.height * 0.86,
         ),
         decoration: BoxDecoration(
-          color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
+          color: palette.cardBackground,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          border: Border(
+            top: BorderSide(color: palette.crispBorderColor(isDark), width: 1),
+          ),
         ),
         child: SafeArea(
           child: _selectedType == AddMemoryType.none
@@ -257,6 +278,7 @@ class _AddMemoryDialogState extends State<AddMemoryDialog> {
   }
 
   Widget _buildTypeChooser(bool isDark) {
+    final palette = context.read<ThemeProvider>().currentPalette;
     return Padding(
       padding: const EdgeInsets.all(24.0),
       child: Column(
@@ -269,26 +291,28 @@ class _AddMemoryDialogState extends State<AddMemoryDialog> {
               height: 4,
               margin: const EdgeInsets.only(bottom: 16),
               decoration: BoxDecoration(
-                color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+                color: palette.mutedTrackColor(isDark),
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
           ),
-          const Text(
+          Text(
             'NEW SANCTUARY MEMORY',
             style: TextStyle(
               fontSize: 10,
-              fontWeight: FontWeight.bold,
-              letterSpacing: 1,
-              color: AppColors.terra,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.5,
+              color: palette.accentColor,
             ),
           ),
+          const SizedBox(height: 4),
           Text(
             'What would you like to keep?',
             style: TextStyle(
-              fontSize: 20,
+              fontFamily: 'serif',
+              fontSize: 22,
               fontWeight: FontWeight.bold,
-              color: isDark ? AppColors.darkInk : AppColors.lightInk,
+              color: palette.primaryText,
             ),
           ),
           const SizedBox(height: 20),
@@ -652,29 +676,57 @@ class _AddMemoryDialogState extends State<AddMemoryDialog> {
           const SizedBox(height: 18),
 
           if (_isUploading) ...[
-            LinearProgressIndicator(value: _uploadProgress > 0 ? _uploadProgress : null),
-            const SizedBox(height: 12),
-            Center(
-              child: Text(
-                'Preserving to sanctuary... (${(_uploadProgress * 100).toInt()}%)',
-                style: const TextStyle(fontSize: 11, color: AppColors.terra),
-              ),
+            Builder(
+              builder: (context) {
+                final palette = context.read<ThemeProvider>().currentPalette;
+                final pct = (_uploadProgress * 100).clamp(0, 100).toInt();
+                return Column(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(999),
+                      child: LinearProgressIndicator(
+                        value: _uploadProgress > 0 ? _uploadProgress : null,
+                        minHeight: 6,
+                        color: palette.accentColor,
+                        backgroundColor: palette.mutedTrackColor(isDark),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      'Preserving to sanctuary... ($pct%)',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: palette.accentColor,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                );
+              },
             ),
-            const SizedBox(height: 12),
           ],
 
-          SizedBox(
-            width: double.infinity,
-            height: 46,
-            child: ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.sage,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-              ),
-              onPressed: _isUploading ? null : _submitMemory,
-              child: const Text('Preserve to Sanctuary ✦', style: TextStyle(fontWeight: FontWeight.bold)),
-            ),
+          Builder(
+            builder: (context) {
+              final palette = context.read<ThemeProvider>().currentPalette;
+              return SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: palette.accentColor,
+                    foregroundColor: palette.onAccentText,
+                    shape: const StadiumBorder(),
+                  ),
+                  onPressed: _isUploading ? null : _submitMemory,
+                  child: const Text(
+                    'Preserve to Sanctuary ✦',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ),
+              );
+            },
           ),
         ],
       ),
