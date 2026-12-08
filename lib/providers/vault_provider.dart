@@ -437,6 +437,21 @@ class VaultProvider extends ChangeNotifier {
       if (_selectedVault == null || !_vaults.any((v) => v.id == _selectedVault!.id)) {
         _selectedVault = _vaults.isNotEmpty ? _vaults.first : null;
       }
+      final senderId = data['senderId']?.toString();
+      final vaultTitle = data['vaultTitle']?.toString();
+      final vaultId = data['vaultId']?.toString() ?? '';
+      if (senderId != null &&
+          senderId.isNotEmpty &&
+          senderId != userId &&
+          vaultTitle != null &&
+          vaultTitle.isNotEmpty) {
+        NotificationService.showVaultNotification(
+          partnerNickname: data['senderNickname']?.toString() ?? 'Partner',
+          vaultTitle: vaultTitle,
+          vaultId: vaultId,
+          isEdit: data['action'] == 'updated',
+        );
+      }
       notifyListeners();
     }
   }
@@ -454,7 +469,12 @@ class VaultProvider extends ChangeNotifier {
       );
     }
 
-    await _syncVaultsToCloud(spaceId);
+    await _syncVaultsToCloud(
+      spaceId,
+      notifyAction: 'created',
+      notifyVaultId: item.id,
+      notifyVaultTitle: item.title,
+    );
   }
 
   Future<void> updateVault(VaultItem updated, String spaceId) async {
@@ -476,7 +496,12 @@ class VaultProvider extends ChangeNotifier {
         await NotificationService.cancelScheduledVaultNotification(updated.id);
       }
 
-      await _syncVaultsToCloud(spaceId);
+      await _syncVaultsToCloud(
+        spaceId,
+        notifyAction: 'updated',
+        notifyVaultId: updated.id,
+        notifyVaultTitle: updated.title,
+      );
     }
   }
 
@@ -530,7 +555,12 @@ class VaultProvider extends ChangeNotifier {
     return true;
   }
 
-  Future<bool> _syncVaultsToCloud(String spaceId) async {
+  Future<bool> _syncVaultsToCloud(
+    String spaceId, {
+    String? notifyAction,
+    String? notifyVaultId,
+    String? notifyVaultTitle,
+  }) async {
     final vaultDocId = 'vaults_$spaceId';
     final supabase = SupabaseService.client;
 
@@ -617,7 +647,13 @@ class VaultProvider extends ChangeNotifier {
       await SupabaseService.broadcastEvent(
         spaceId: spaceId,
         eventType: 'VAULTS_UPDATE',
-        payload: {'vaults': jsonList},
+        payload: {
+          'vaults': jsonList,
+          if (notifyAction != null) 'senderId': _currentUserId ?? '',
+          if (notifyAction != null) 'action': notifyAction,
+          if (notifyVaultId != null) 'vaultId': notifyVaultId,
+          if (notifyVaultTitle != null) 'vaultTitle': notifyVaultTitle,
+        },
       );
     } catch (_) {}
 

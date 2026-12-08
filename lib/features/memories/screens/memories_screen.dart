@@ -48,6 +48,15 @@ class _MemoriesScreenState extends State<MemoriesScreen> {
     final authProvider = context.watch<AuthProvider>();
     final memoriesProvider = context.read<MemoriesProvider>();
     final palette = context.watch<ThemeProvider>().currentPalette;
+    final pendingTab = context.select<MemoriesProvider, int?>((m) => m.pendingRouteSubTab);
+    if (pendingTab != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final tab = context.read<MemoriesProvider>().consumePendingSubTab();
+        if (mounted && tab != null && tab != _selectedSegment) {
+          setState(() => _selectedSegment = tab);
+        }
+      });
+    }
 
     final user = authProvider.user;
     final spaceId = authProvider.effectiveSpaceId ?? '';

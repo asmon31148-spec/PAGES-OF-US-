@@ -723,6 +723,12 @@ class StageProvider extends ChangeNotifier {
         if (sender != userId && ts != _lastPulseTimestamp) {
           _lastPulseTimestamp = ts;
           _triggerPulseEffect();
+          final senderNick = (data['senderNickname'] as String?)?.trim();
+          NotificationService.showHelloPulseNotification(
+            partnerNickname: (senderNick != null && senderNick.isNotEmpty)
+                ? senderNick
+                : 'Partner',
+          );
         }
       },
       onHeartbeatPulse: (data) {
@@ -841,6 +847,10 @@ class StageProvider extends ChangeNotifier {
             _pinnedNotes.map((k, v) => MapEntry(k, v.toJson())),
           );
           _syncWidget(partnerId);
+          NotificationService.showPinnedNoteNotification(
+            partnerNickname: note.authorNickname,
+            text: note.text,
+          );
           notifyListeners();
         }
       },

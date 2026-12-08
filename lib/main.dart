@@ -258,7 +258,12 @@ class _MainNavigationScaffoldState extends State<MainNavigationScaffold> with Wi
 
   void _handleNotificationPayload(String payload) {
     if (!mounted) return;
-    if (payload == 'tab_0' || payload == 'daily_sync' || payload == 'pairing_success' || payload == 'couple_goals' || payload == 'touch') {
+    if (payload == 'tab_0' ||
+        payload == 'daily_sync' ||
+        payload == 'pinned_note' ||
+        payload == 'pairing_success' ||
+        payload == 'couple_goals' ||
+        payload == 'touch') {
       setState(() {
         _currentIndex = 0;
         _loadedTabs.add(0);
@@ -283,6 +288,8 @@ class _MainNavigationScaffoldState extends State<MainNavigationScaffold> with Wi
         _loadedTabs.add(1);
       });
     } else if (payload == 'tab_2' || payload.startsWith('memory_') || payload.startsWith('letter_')) {
+      final memoriesProv = context.read<MemoriesProvider>();
+      memoriesProv.requestSubTab(payload.startsWith('letter_') ? 1 : 0);
       setState(() {
         _currentIndex = 2;
         _loadedTabs.add(2);

@@ -58,6 +58,20 @@ class MemoriesProvider extends ChangeNotifier {
   double get playbackSpeed => _voiceService.playbackSpeed;
   ValueNotifier<Duration> get voicePositionNotifier => _voiceService.positionNotifier;
 
+  int? _pendingRouteSubTab;
+  int? get pendingRouteSubTab => _pendingRouteSubTab;
+
+  void requestSubTab(int index) {
+    _pendingRouteSubTab = index;
+    notifyListeners();
+  }
+
+  int? consumePendingSubTab() {
+    final val = _pendingRouteSubTab;
+    _pendingRouteSubTab = null;
+    return val;
+  }
+
   List<MemoryItem> get memories => _memories;
   List<LetterItem> get letters => _letters;
   List<MilestoneItem> get milestones => _milestones;
@@ -1156,6 +1170,18 @@ class MemoriesProvider extends ChangeNotifier {
           'envelope_color': '$sealType:$category',
           'sealed_until': sealedUntilDate,
         }).eq('id', letterId);
+        try {
+          final ch = supabase.channel('letters_$spaceId');
+          await ch.sendBroadcastMessage(
+            event: 'NEW_LETTER',
+            payload: {
+              'senderId': _currentUserId ?? '',
+              'title': title,
+              'caption': 'Updated letter',
+              'id': letterId,
+            },
+          );
+        } catch (_) {}
       }
     } catch (e) {
       debugPrint('[MemoriesProvider] updateLetter sync error: $e');

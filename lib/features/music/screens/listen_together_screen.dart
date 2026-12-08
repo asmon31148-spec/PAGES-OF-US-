@@ -8,7 +8,7 @@ import '../models/music_models.dart';
 import '../widgets/music_interactive_scrubber.dart';
 import '../widgets/youtube_music_search_sheet.dart';
 import '../theme/glass_tokens.dart';
-import '../widgets/glass/glass_ambient_background.dart';
+import '../../../core/widgets/liquid_glass/shared_living_theme_background.dart';
 import '../widgets/glass/glass_card.dart';
 import '../widgets/glass/glass_button.dart';
 import '../widgets/glass/glass_sheet.dart';
@@ -137,7 +137,7 @@ class _ListenTogetherScreenState extends State<ListenTogetherScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final audioProvider = context.watch<AudioProvider>();
+    final audioProvider = context.read<AudioProvider>();
     final authProvider = context.watch<AuthProvider>();
     final user = authProvider.user;
     final partner = authProvider.partner;
@@ -150,12 +150,15 @@ class _ListenTogetherScreenState extends State<ListenTogetherScreen> {
 
     final pairCode = (space?.pairCode != null && space!.pairCode.isNotEmpty) ? space.pairCode : 'SANCTUARY';
 
-    final currentSong = audioProvider.currentSong;
-    final isPlaying = audioProvider.isSongPlaying;
-    final dur = audioProvider.songDuration;
+    final currentSong = context.select<AudioProvider, SongTrack>((a) => a.currentSong);
+    final isPlaying = context.select<AudioProvider, bool>((a) => a.isSongPlaying);
+    final isBuffering = context.select<AudioProvider, bool>((a) => a.isSongBuffering);
+    final bufferingTitle = context.select<AudioProvider, String?>((a) => a.bufferingSongTitle);
+    final listenController = context.select<AudioProvider, String>((a) => a.listenController);
+    final dur = context.select<AudioProvider, Duration>((a) => a.songDuration);
 
     // Upcoming queue
-    final upcomingList = audioProvider.upcomingSongs;
+    final upcomingList = context.select<AudioProvider, List<SongTrack>>((a) => a.upcomingSongs);
     final bottomPadding = MediaQuery.of(context).padding.bottom;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -167,10 +170,8 @@ class _ListenTogetherScreenState extends State<ListenTogetherScreen> {
         systemNavigationBarIconBrightness: Brightness.light,
       ),
       child: Scaffold(
-        backgroundColor: const Color(0xFF07100B),
-        body: GlassAmbientBackground(
-          imageUrl: currentSong.thumbnailUrl,
-          fallbackColor: currentSong.coverColor,
+        backgroundColor: Colors.transparent,
+        body: SharedLivingThemeBackground(
           child: SafeArea(
             bottom: false,
             child: Column(
@@ -336,6 +337,58 @@ class _ListenTogetherScreenState extends State<ListenTogetherScreen> {
                                 isPlaying ? 'In sync · Realtime audio stream ✦' : 'In sync · Ready to play',
                                 style: const TextStyle(fontSize: 12, color: GlassTokens.textSecondary),
                               ),
+                              if (space != null) ...[
+                                const SizedBox(height: 12),
+                                GestureDetector(
+                                  onTap: () async {
+                                    HapticFeedback.lightImpact();
+                                    await audioProvider.sendListenInvite(
+                                      space.id,
+                                      userId: user?.id,
+                                      nickname: user?.nickname,
+                                    );
+                                    if (context.mounted) {
+                                      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(
+                                          content: Text('Sent Listen Together invite to $partnerName 🎧'),
+                                          duration: const Duration(seconds: 2),
+                                          behavior: SnackBarBehavior.floating,
+                                        ),
+                                      );
+                                    }
+                                  },
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                                    decoration: BoxDecoration(
+                                      color: GlassTokens.accent.withValues(alpha: 0.16),
+                                      borderRadius: BorderRadius.circular(20),
+                                      border: Border.all(
+                                        color: GlassTokens.accent.withValues(alpha: 0.50),
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Icon(
+                                          Icons.notifications_active_rounded,
+                                          size: 15,
+                                          color: GlassTokens.accent,
+                                        ),
+                                        const SizedBox(width: 7),
+                                        Text(
+                                          'Invite $partnerName to Listen',
+                                          style: const TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w700,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ],
                           ),
                         ),
@@ -384,8 +437,8 @@ class _ListenTogetherScreenState extends State<ListenTogetherScreen> {
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
                                         Text(
-                                          audioProvider.isSongBuffering
-                                              ? (audioProvider.bufferingSongTitle ?? currentSong.title)
+                                          isBuffering
+                                              ? (bufferingTitle ?? currentSong.title)
                                               : currentSong.title,
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
@@ -397,7 +450,7 @@ class _ListenTogetherScreenState extends State<ListenTogetherScreen> {
                                         ),
                                         const SizedBox(height: 3),
                                         Text(
-                                          audioProvider.isSongBuffering
+                                          isBuffering
                                               ? 'Buffering audio stream...'
                                               : (isPlaying
                                                   ? '${currentSong.artist} • Playing together ✦'
@@ -430,11 +483,26 @@ class _ListenTogetherScreenState extends State<ListenTogetherScreen> {
                               ),
                               const SizedBox(height: 12),
 
-                              // Transport controls (Perfect circular buttons with centered icons)
+                              // Transport controls (-10s, Prev, Play/Pause, Next, +10s)
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 crossAxisAlignment: CrossAxisAlignment.center,
                                 children: [
+                                  GlassButton(
+                                    onTap: () {
+                                      HapticFeedback.lightImpact();
+                                      final cur = audioProvider.songPositionNotifier.value;
+                                      final target = cur - const Duration(seconds: 10);
+                                      audioProvider.seekSong(target.isNegative ? Duration.zero : target);
+                                    },
+                                    width: 40,
+                                    height: 40,
+                                    isCircle: true,
+                                    child: const Center(
+                                      child: Icon(Icons.replay_10_rounded, color: Colors.white70, size: 20),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
                                   GlassButton(
                                     onTap: () {
                                       HapticFeedback.lightImpact();
@@ -447,7 +515,7 @@ class _ListenTogetherScreenState extends State<ListenTogetherScreen> {
                                       child: Icon(Icons.skip_previous_rounded, color: Colors.white, size: 26),
                                     ),
                                   ),
-                                  const SizedBox(width: 28),
+                                  const SizedBox(width: 16),
                                   GlassButton(
                                     onTap: () {
                                       HapticFeedback.mediumImpact();
@@ -459,7 +527,7 @@ class _ListenTogetherScreenState extends State<ListenTogetherScreen> {
                                     tintColor: GlassTokens.accent.withOpacity(0.4),
                                     borderColor: GlassTokens.accent.withOpacity(0.7),
                                     child: Center(
-                                      child: audioProvider.isSongBuffering
+                                      child: isBuffering
                                           ? const SizedBox(
                                               width: 24,
                                               height: 24,
@@ -475,7 +543,7 @@ class _ListenTogetherScreenState extends State<ListenTogetherScreen> {
                                             ),
                                     ),
                                   ),
-                                  const SizedBox(width: 28),
+                                  const SizedBox(width: 16),
                                   GlassButton(
                                     onTap: () {
                                       HapticFeedback.lightImpact();
@@ -486,6 +554,22 @@ class _ListenTogetherScreenState extends State<ListenTogetherScreen> {
                                     isCircle: true,
                                     child: const Center(
                                       child: Icon(Icons.skip_next_rounded, color: Colors.white, size: 26),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  GlassButton(
+                                    onTap: () {
+                                      HapticFeedback.lightImpact();
+                                      final cur = audioProvider.songPositionNotifier.value;
+                                      final maxDur = dur > Duration.zero ? dur : cur + const Duration(seconds: 10);
+                                      final nextPos = cur + const Duration(seconds: 10);
+                                      audioProvider.seekSong(nextPos > maxDur ? maxDur : nextPos);
+                                    },
+                                    width: 40,
+                                    height: 40,
+                                    isCircle: true,
+                                    child: const Center(
+                                      child: Icon(Icons.forward_10_rounded, color: Colors.white70, size: 20),
                                     ),
                                   ),
                                 ],
@@ -524,7 +608,7 @@ class _ListenTogetherScreenState extends State<ListenTogetherScreen> {
                                     duration: const Duration(milliseconds: 200),
                                     padding: const EdgeInsets.symmetric(vertical: 9),
                                     decoration: BoxDecoration(
-                                      color: audioProvider.listenController == 'both'
+                                      color: listenController == 'both'
                                           ? GlassTokens.accent
                                           : Colors.transparent,
                                       borderRadius: BorderRadius.circular(20),
@@ -535,7 +619,7 @@ class _ListenTogetherScreenState extends State<ListenTogetherScreen> {
                                         style: TextStyle(
                                           fontSize: 12,
                                           fontWeight: FontWeight.bold,
-                                          color: audioProvider.listenController == 'both'
+                                          color: listenController == 'both'
                                               ? Colors.white
                                               : GlassTokens.textSecondary,
                                         ),
@@ -554,7 +638,7 @@ class _ListenTogetherScreenState extends State<ListenTogetherScreen> {
                                     duration: const Duration(milliseconds: 200),
                                     padding: const EdgeInsets.symmetric(vertical: 9),
                                     decoration: BoxDecoration(
-                                      color: audioProvider.listenController == 'me'
+                                      color: listenController == 'me'
                                           ? GlassTokens.accent
                                           : Colors.transparent,
                                       borderRadius: BorderRadius.circular(20),
@@ -565,7 +649,7 @@ class _ListenTogetherScreenState extends State<ListenTogetherScreen> {
                                         style: TextStyle(
                                           fontSize: 12,
                                           fontWeight: FontWeight.bold,
-                                          color: audioProvider.listenController == 'me'
+                                          color: listenController == 'me'
                                               ? Colors.white
                                               : GlassTokens.textSecondary,
                                         ),

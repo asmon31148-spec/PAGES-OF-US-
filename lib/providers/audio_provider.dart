@@ -1513,6 +1513,23 @@ class AudioProvider extends ChangeNotifier {
   // -------------------------------------------------------------
   // LISTEN TOGETHER (REALTIME SUPABASE BROADCAST)
   // -------------------------------------------------------------
+  Future<void> sendListenInvite(
+    String spaceId, {
+    String? userId,
+    String? nickname,
+  }) async {
+    await SupabaseService.broadcastEvent(
+      spaceId: spaceId,
+      eventType: 'LISTEN_INVITE',
+      payload: {
+        'senderId': userId ?? _syncUserId ?? '',
+        'senderNickname': nickname ?? 'Your Partner',
+        'songTitle': currentSong.title,
+        'artist': currentSong.artist,
+      },
+    );
+  }
+
   void startListenTogether(String spaceId, {String? userId, String? nickname}) {
     _isListenTogetherActive = true;
     _syncSpaceId = spaceId;
@@ -1528,16 +1545,7 @@ class AudioProvider extends ChangeNotifier {
       _syncChannel = supabase.channel('music_sync_$spaceId');
 
       // Broadcast listen together invitation to partner
-      SupabaseService.broadcastEvent(
-        spaceId: spaceId,
-        eventType: 'LISTEN_INVITE',
-        payload: {
-          'senderId': userId ?? '',
-          'senderNickname': nickname ?? 'Your Partner',
-          'songTitle': currentSong.title,
-          'artist': currentSong.artist,
-        },
-      );
+      sendListenInvite(spaceId, userId: userId, nickname: nickname);
 
       _syncChannel!.onBroadcast(
         event: 'playback_update',

@@ -808,8 +808,102 @@ class NotificationService {
   }
 
   // =========================================================================
-  // 5th: PARTNER INVITES (LISTEN TOGETHER & WATCH TOGETHER)
+  // 5th: PARTNER ACTIVITIES & INVITES (HELLO, NOTES, VAULT, LISTEN, WATCH)
   // =========================================================================
+  static Future<void> showHelloPulseNotification({
+    required String partnerNickname,
+  }) async {
+    final key = 'hello_${DateTime.now().minute}_${DateTime.now().second ~/ 10}';
+    if (_recentNotifiedKeys.contains(key)) return;
+    _recentNotifiedKeys.add(key);
+
+    const androidDetails = AndroidNotificationDetails(
+      partnerChannelId,
+      partnerChannelName,
+      importance: Importance.high,
+      priority: Priority.high,
+      icon: _smallIcon,
+      largeIcon: _largeAppIcon,
+      color: _brandColor,
+      enableVibration: true,
+      actions: _quickLoveActions,
+    );
+
+    await _localNotifications.show(
+      90010,
+      '💕 $partnerNickname just sent you a Hello!',
+      'Tap to feel their live pulse and send a sweet hello back ✨',
+      const NotificationDetails(android: androidDetails),
+      payload: 'tab_0',
+    );
+  }
+
+  static Future<void> showPinnedNoteNotification({
+    required String partnerNickname,
+    required String text,
+  }) async {
+    final clean = text.trim();
+    if (clean.isEmpty) return;
+    final key = 'note_${clean.hashCode}_${DateTime.now().minute}';
+    if (_recentNotifiedKeys.contains(key)) return;
+    _recentNotifiedKeys.add(key);
+
+    final preview = clean.length > 90 ? '${clean.substring(0, 90)}…' : clean;
+    const androidDetails = AndroidNotificationDetails(
+      partnerChannelId,
+      partnerChannelName,
+      importance: Importance.high,
+      priority: Priority.high,
+      icon: _smallIcon,
+      largeIcon: _largeAppIcon,
+      color: _brandColor,
+      enableVibration: true,
+      styleInformation: BigTextStyleInformation(''),
+      actions: _quickLoveActions,
+    );
+
+    await _localNotifications.show(
+      90011,
+      '📌 $partnerNickname pinned a note for you',
+      '"$preview"',
+      const NotificationDetails(android: androidDetails),
+      payload: 'pinned_note',
+    );
+  }
+
+  static Future<void> showVaultNotification({
+    required String partnerNickname,
+    required String vaultTitle,
+    required String vaultId,
+    bool isEdit = false,
+  }) async {
+    final key = 'vault_${vaultId}_${isEdit ? 'u' : 'c'}_${DateTime.now().minute}';
+    if (_recentNotifiedKeys.contains(key)) return;
+    _recentNotifiedKeys.add(key);
+
+    const androidDetails = AndroidNotificationDetails(
+      partnerChannelId,
+      partnerChannelName,
+      importance: Importance.high,
+      priority: Priority.high,
+      icon: _smallIcon,
+      largeIcon: _largeAppIcon,
+      color: _brandColor,
+      enableVibration: true,
+      actions: _quickLoveActions,
+    );
+
+    await _localNotifications.show(
+      vaultId.hashCode.abs() % 100000,
+      isEdit
+          ? '🔐 $partnerNickname updated a vault'
+          : '🔐 $partnerNickname created a new vault!',
+      '"$vaultTitle" — tap to open The Vault ✨',
+      const NotificationDetails(android: androidDetails),
+      payload: 'vault_$vaultId',
+    );
+  }
+
   static Future<void> showListenTogetherInviteNotification({
     required String partnerNickname,
     required String songTitle,
