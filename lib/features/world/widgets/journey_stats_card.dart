@@ -5,6 +5,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/telemetry_math.dart';
 import '../../../providers/stage_provider.dart';
+import '../../../providers/theme_provider.dart';
 import '../../../providers/world_provider.dart';
 import '../../../data/models/stay_point_model.dart';
 import 'paper_plane_painter.dart';
