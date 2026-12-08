@@ -34,6 +34,7 @@ class StageQuickPortalBar extends StatelessWidget {
 
     final inkColor = palette.primaryText;
     final accent = palette.accentColor;
+    final secondaryAccent = palette.iconColor;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
@@ -62,7 +63,7 @@ class StageQuickPortalBar extends StatelessWidget {
                   icon: Icons.spa_outlined,
                   title: 'Daily care',
                   subtitle: 'Wellness check-ins',
-                  accent: accent,
+                  accent: secondaryAccent,
                   isDark: isDark,
                   onTap: () {
                     HapticFeedback.lightImpact();
@@ -115,7 +116,7 @@ class StageQuickPortalBar extends StatelessWidget {
                   icon: Icons.nightlight_outlined,
                   title: 'Quiet Shell',
                   subtitle: isGentleMode ? 'Active now' : 'Take a calm pause',
-                  accent: accent,
+                  accent: secondaryAccent,
                   isDark: isDark,
                   isActive: isGentleMode,
                   onTap: () {

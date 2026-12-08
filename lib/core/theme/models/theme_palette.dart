@@ -47,6 +47,9 @@ class ThemePalette {
   /// Contrast-safe foreground text/icon color on top of [accentColor].
   Color get onAccentText => contrastTextOn(accentColor);
 
+  /// Complementary secondary accent color (distinct from [accentColor]) for icons & secondary pills.
+  Color get secondaryAccent => iconColor;
+
   /// Subtle neutral fill for pills, chips, and icon containers in either mode.
   Color subtleFillColor(bool isDark) =>
       isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.05);
