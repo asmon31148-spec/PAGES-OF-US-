@@ -234,6 +234,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final partner = authProvider.partner;
     final space = authProvider.space;
 
+    const bg = Colors.transparent;
     final surface = palette.flatSurfaceColor(isDark);
     final ink = palette.primaryText;
     final soft = palette.secondaryText;
