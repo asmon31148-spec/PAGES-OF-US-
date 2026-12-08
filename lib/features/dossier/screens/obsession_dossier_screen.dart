@@ -926,13 +926,23 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
     required dynamic pLoc,
     required DossierPalette pal,
   }) {
+    final lastUpdatedDt = telemetry != null ? DateTime.tryParse(telemetry.updatedAt) : null;
+    final isStaleSync = lastUpdatedDt == null ||
+        DateTime.now().difference(lastUpdatedDt.toLocal()).inMinutes >= 10;
     final isScreenActive = telemetry != null &&
+        !isStaleSync &&
+        (telemetry.isDeviceUnlocked || telemetry.isScreenOn);
+    final rawWasScreenOn = telemetry != null &&
         (telemetry.isDeviceUnlocked || telemetry.isScreenOn);
     final screenLabel = telemetry == null
         ? 'Awaiting signal'
-        : (telemetry.isDeviceUnlocked
-            ? 'Screen On • Unlocked'
-            : (telemetry.isScreenOn ? 'Screen On' : 'Screen Off'));
+        : isStaleSync
+            ? (rawWasScreenOn
+                ? 'Last known: Screen On (${_formatRelativeTime(lastUpdatedDt)})'
+                : 'Last known: Screen Off (${_formatRelativeTime(lastUpdatedDt)})')
+            : (telemetry.isDeviceUnlocked
+                ? 'Screen On • Unlocked'
+                : (telemetry.isScreenOn ? 'Screen On' : 'Screen Off'));
 
     final todayKey = TelemetryMath.localDateKeyFor(
       DateTime.now(),
@@ -955,8 +965,11 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
         ? (isScreenActive ? lockCount + 1 : lockCount)
         : unlockCount;
 
-    final activeSessionMins = (isScreenActive && telemetry?.lastUnlockedAt != null)
-        ? DateTime.now().difference(telemetry!.lastUnlockedAt!.toLocal()).inMinutes.clamp(0, 720)
+    final sessionEndRef = isStaleSync && lastUpdatedDt != null
+        ? lastUpdatedDt.toLocal()
+        : DateTime.now();
+    final activeSessionMins = (rawWasScreenOn && telemetry?.lastUnlockedAt != null)
+        ? sessionEndRef.difference(telemetry!.lastUnlockedAt!.toLocal()).inMinutes.clamp(0, 720)
         : 0;
     final screenTotalLabel = screenMins >= 60
         ? '${screenMins ~/ 60}h ${screenMins % 60}m'
@@ -964,11 +977,13 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
 
     final unlockSub = telemetry == null
         ? 'Needs partner app active'
-        : (isScreenActive
-            ? '${activeSessionMins > 0 ? 'On for ${activeSessionMins}m now • ' : 'Active now • '}$screenTotalLabel today • $effectiveUnlocks unlocks'
-            : (telemetry.lastLockedAt != null
-                ? 'Screen turned off ${_formatExactAndRelative(telemetry.lastLockedAt)}\n$effectiveUnlocks unlocks today • Screen $screenTotalLabel today'
-                : 'Screen resting • $effectiveUnlocks unlocks today • Screen $screenTotalLabel today'));
+        : isStaleSync
+            ? 'Phone offline/idle • $screenTotalLabel today • $effectiveUnlocks unlocks'
+            : (isScreenActive
+                ? '${activeSessionMins > 0 ? 'On for ${activeSessionMins}m now • ' : 'Active now • '}$screenTotalLabel today • $effectiveUnlocks unlocks'
+                : (telemetry.lastLockedAt != null
+                    ? 'Screen turned off ${_formatExactAndRelative(telemetry.lastLockedAt)}\n$effectiveUnlocks unlocks today • Screen $screenTotalLabel today'
+                    : 'Screen resting • $effectiveUnlocks unlocks today • Screen $screenTotalLabel today'));
 
     final netAge = TelemetryMath.formatAgeLabel(telemetry?.networkUpdatedAt);
     final netStale = TelemetryMath.isTimestampStale(telemetry?.networkUpdatedAt);
