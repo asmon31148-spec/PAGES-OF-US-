@@ -75,128 +75,144 @@ class _TogetherScreenState extends State<TogetherScreen>
                 ),
                 const SizedBox(height: 18),
 
-                // Featured Hero Card: WATCH TOGETHER -> Cinema for two (PDF #5 + Wanderly Hero)
+                // Featured Hero Card: WATCH TOGETHER -> Cinema for two (with custom illustration)
                 GestureDetector(
                   onTap: () => _push(context, const WatchLobbyScreen()),
                   child: Container(
+                    height: 225,
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(24),
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: isDark
-                            ? [
-                                const Color(0xFF281920),
-                                const Color(0xFF171319),
-                              ]
-                            : [
-                                accent.withValues(alpha: 0.94),
-                                Color.lerp(accent, const Color(0xFF3E1924), 0.35)!,
-                              ],
-                      ),
                       border: Border.all(
-                        color: accent.withValues(alpha: 0.35),
+                        color: accent.withValues(alpha: 0.38),
                       ),
                       boxShadow: isDark
                           ? null
                           : [
                               BoxShadow(
-                                color: accent.withValues(alpha: 0.22),
+                                color: Colors.black.withValues(alpha: 0.12),
                                 blurRadius: 20,
                                 offset: const Offset(0, 10),
                               ),
                             ],
                     ),
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    clipBehavior: Clip.antiAlias,
+                    child: Stack(
+                      fit: StackFit.expand,
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 4,
+                        Image.asset(
+                          'assets/cinema_hero.jpg',
+                          fit: BoxFit.cover,
+                          alignment: Alignment.topCenter,
+                        ),
+                        Container(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                Colors.black.withValues(alpha: 0.18),
+                                Colors.black.withValues(alpha: 0.42),
+                                Colors.black.withValues(alpha: 0.84),
+                              ],
+                            ),
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.all(20),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 4,
+                                    ),
+                                    decoration: ShapeDecoration(
+                                      color: Colors.black.withValues(alpha: 0.45),
+                                      shape: const StadiumBorder(),
+                                    ),
+                                    child: const Text(
+                                      'WATCH TOGETHER',
+                                      style: TextStyle(
+                                        fontSize: 9.5,
+                                        fontWeight: FontWeight.w700,
+                                        letterSpacing: 1.4,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ),
+                                  Container(
+                                    width: 36,
+                                    height: 36,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: Colors.black.withValues(alpha: 0.40),
+                                    ),
+                                    child: const Icon(
+                                      Icons.movie_creation_outlined,
+                                      size: 18,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ],
                               ),
-                              decoration: ShapeDecoration(
-                                color: Colors.white.withValues(alpha: 0.16),
-                                shape: const StadiumBorder(),
-                              ),
-                              child: const Text(
-                                'WATCH TOGETHER',
+                              const Spacer(),
+                              const Text(
+                                'Cinema for two',
                                 style: TextStyle(
-                                  fontSize: 9.5,
+                                  fontFamily: 'serif',
+                                  fontSize: 24,
                                   fontWeight: FontWeight.w700,
-                                  letterSpacing: 1.4,
                                   color: Colors.white,
+                                  letterSpacing: -0.4,
                                 ),
                               ),
-                            ),
-                            Container(
-                              width: 36,
-                              height: 36,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: Colors.white.withValues(alpha: 0.16),
-                              ),
-                              child: const Icon(
-                                Icons.movie_creation_outlined,
-                                size: 18,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
-                        const Text(
-                          'Cinema for two',
-                          style: TextStyle(
-                            fontFamily: 'serif',
-                            fontSize: 24,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
-                            letterSpacing: -0.4,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Start a private room or join your partner for synced movies & video calls.',
-                          style: TextStyle(
-                            fontSize: 13,
-                            height: 1.38,
-                            color: Colors.white.withValues(alpha: 0.85),
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 18,
-                            vertical: 11,
-                          ),
-                          decoration: const ShapeDecoration(
-                            color: Colors.white,
-                            shape: StadiumBorder(),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.play_arrow_rounded,
-                                size: 18,
-                                color: isDark
-                                    ? const Color(0xFF1E171A)
-                                    : accent,
-                              ),
-                              const SizedBox(width: 6),
+                              const SizedBox(height: 4),
                               Text(
-                                'Open cinema',
+                                'Start a private room or join your partner for synced movies & video calls.',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w700,
-                                  color: isDark
-                                      ? const Color(0xFF1E171A)
-                                      : accent,
+                                  fontSize: 12.5,
+                                  height: 1.35,
+                                  color: Colors.white.withValues(alpha: 0.88),
+                                ),
+                              ),
+                              const SizedBox(height: 14),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 18,
+                                  vertical: 10,
+                                ),
+                                decoration: const ShapeDecoration(
+                                  color: Colors.white,
+                                  shape: StadiumBorder(),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.play_arrow_rounded,
+                                      size: 18,
+                                      color: isDark
+                                          ? const Color(0xFF1E171A)
+                                          : accent,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      'Open cinema',
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w700,
+                                        color: isDark
+                                            ? const Color(0xFF1E171A)
+                                            : accent,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ],

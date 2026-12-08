@@ -271,14 +271,15 @@ class _DailyCareScreenState extends State<DailyCareScreen> with SingleTickerProv
         ? (forMeItems.isEmpty ? null : 'All your care checkups done today ✓')
         : 'Next up: ${pendingForMe.first.icon} ${pendingForMe.first.title} • ${pendingForMe.first.scheduledTime}';
 
+    final palette = context.read<ThemeProvider>().currentPalette;
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 12, 16, 8),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1A221D) : const Color(0xFFEAF2EC),
+        color: palette.flatSurfaceColor(isDark),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: AppColors.sage.withValues(alpha: isDark ? 0.35 : 0.45),
+          color: palette.crispBorderColor(isDark),
           width: 1.0,
         ),
       ),
@@ -520,16 +521,17 @@ class _DailyCareScreenState extends State<DailyCareScreen> with SingleTickerProv
     required bool isManagingForPartner,
   }) {
     final isDone = item.isCompletedForDate(_todayKey);
+    final palette = context.read<ThemeProvider>().currentPalette;
 
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 6),
       decoration: BoxDecoration(
-        color: isDark ? Colors.white.withOpacity(0.08) : Colors.white.withOpacity(0.75),
+        color: palette.flatSurfaceColor(isDark),
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: isDone
-              ? AppColors.sage.withOpacity(0.4)
-              : (isDark ? Colors.white.withOpacity(0.12) : Colors.black.withOpacity(0.06)),
+              ? palette.accentColor.withValues(alpha: 0.48)
+              : palette.crispBorderColor(isDark),
           width: 1.0,
         ),
       ),
@@ -548,11 +550,13 @@ class _DailyCareScreenState extends State<DailyCareScreen> with SingleTickerProv
                   height: 44,
                   decoration: BoxDecoration(
                     color: isDone
-                        ? AppColors.sage.withOpacity(0.18)
-                        : (isDark ? const Color(0xFF231C18) : const Color(0xFFFFF4EE)),
+                        ? palette.accentColor.withValues(alpha: 0.16)
+                        : palette.subtleFillColor(isDark),
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(
-                      color: isDone ? AppColors.sage.withOpacity(0.5) : AppColors.terra.withOpacity(0.2),
+                      color: isDone
+                          ? palette.accentColor.withValues(alpha: 0.45)
+                          : palette.crispBorderColor(isDark),
                     ),
                   ),
                   alignment: Alignment.center,
@@ -1003,7 +1007,43 @@ class _DailyCareScreenState extends State<DailyCareScreen> with SingleTickerProv
                         }).toList(),
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 12),
+
+                    // Custom Emoji / Icon Picker Row
+                    SizedBox(
+                      height: 40,
+                      child: ListView(
+                        scrollDirection: Axis.horizontal,
+                        children: const [
+                          '💧', '💊', '🥗', '🚶', '🍵', '🌙', '🧴', '❤️',
+                          '📖', '🧘', '✨', '🌸', '🍎', '☀️', '💤', '🫂',
+                          '🎧', '💌',
+                        ].map((emoji) {
+                          final isSelected = selectedIcon == emoji;
+                          return GestureDetector(
+                            onTap: () => setModalState(() => selectedIcon = emoji),
+                            child: Container(
+                              width: 38,
+                              height: 38,
+                              margin: const EdgeInsets.only(right: 8),
+                              decoration: BoxDecoration(
+                                color: isSelected
+                                    ? AppColors.terra.withValues(alpha: 0.22)
+                                    : (isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.05)),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: isSelected ? AppColors.terra : Colors.transparent,
+                                  width: 1.4,
+                                ),
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(emoji, style: const TextStyle(fontSize: 18)),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
 
                     // Checkup Title Input
                     TextField(

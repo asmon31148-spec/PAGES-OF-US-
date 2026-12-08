@@ -234,14 +234,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final partner = authProvider.partner;
     final space = authProvider.space;
 
-    final bg = Colors.transparent;
-    final surface = isDark
-        ? palette.cardBackground.withOpacity(0.78)
-        : Colors.white.withOpacity(0.85);
-    final ink = isDark ? palette.primaryText : palette.primaryText;
-    final soft = isDark ? palette.secondaryText : palette.secondaryText;
-    final cardBg = isDark ? Colors.white.withOpacity(0.08) : Colors.black.withOpacity(0.04);
-    final border = isDark ? Colors.white.withOpacity(0.12) : Colors.black.withOpacity(0.08);
+    final surface = palette.flatSurfaceColor(isDark);
+    final ink = palette.primaryText;
+    final soft = palette.secondaryText;
+    final cardBg = palette.subtleFillColor(isDark);
+    final border = palette.crispBorderColor(isDark);
 
     final avatarUrl = user?.avatarUrl;
     final initial = (user?.nickname.isNotEmpty ?? false)
@@ -298,11 +295,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                       ),
                       Text(
-                        'Your Sanctuary Profile',
+                        'Your profile',
                         style: TextStyle(
-                          fontSize: 18,
+                          fontFamily: 'serif',
+                          fontSize: 21,
                           fontWeight: FontWeight.bold,
-                          letterSpacing: -0.2,
+                          letterSpacing: -0.3,
                           color: ink,
                         ),
                       ),
@@ -476,29 +474,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                     SizedBox(
                       width: double.infinity,
+                      height: 48,
                       child: ElevatedButton(
                         onPressed: _isSaving ? null : _saveProfile,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.sage,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
+                          backgroundColor: palette.accentColor,
+                          foregroundColor: palette.onAccentText,
+                          shape: const StadiumBorder(),
                         ),
                         child: _isSaving
-                            ? const SizedBox(
+                            ? SizedBox(
                                 width: 18,
                                 height: 18,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2,
-                                  color: Colors.white,
+                                  color: palette.onAccentText,
                                 ),
                               )
                             : const Text(
-                                'Save Profile ✦',
+                                'Save changes',
                                 style: TextStyle(
-                                  fontSize: 13,
+                                  fontSize: 13.5,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),

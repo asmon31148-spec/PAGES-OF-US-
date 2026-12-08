@@ -338,20 +338,19 @@ class StageQuickPortalBar extends StatelessWidget {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) {
+        final palette = ctx.read<ThemeProvider>().currentPalette;
         return StatefulBuilder(
           builder: (modalContext, setModalState) {
             return ClipRRect(
               borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
               child: Container(
                   decoration: BoxDecoration(
-                    color: isDark
-                        ? const Color(0xFF13151B).withValues(alpha: 0.96)
-                        : Colors.white.withValues(alpha: 0.96),
+                    color: palette.cardBackground,
                     borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
                     border: Border(
                       top: BorderSide(
-                        color: isDark ? Colors.white.withOpacity(0.25) : Colors.black.withOpacity(0.1),
-                        width: 1.2,
+                        color: palette.crispBorderColor(isDark),
+                        width: 1.0,
                       ),
                     ),
                   ),
@@ -372,7 +371,7 @@ class StageQuickPortalBar extends StatelessWidget {
                             width: 40,
                             height: 4,
                             decoration: BoxDecoration(
-                              color: Colors.grey.withOpacity(0.4),
+                              color: palette.mutedTrackColor(isDark),
                               borderRadius: BorderRadius.circular(2),
                             ),
                           ),
@@ -383,12 +382,12 @@ class StageQuickPortalBar extends StatelessWidget {
                         Row(
                           children: [
                             Container(
-                              padding: const EdgeInsets.all(7),
+                              padding: const EdgeInsets.all(8),
                               decoration: BoxDecoration(
-                                color: AppColors.terra.withOpacity(0.14),
-                                borderRadius: BorderRadius.circular(10),
+                                color: palette.accentColor.withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(12),
                               ),
-                              child: const Icon(Icons.edit_note_rounded, color: AppColors.terra, size: 22),
+                              child: Icon(Icons.edit_note_rounded, color: palette.accentColor, size: 22),
                             ),
                             const SizedBox(width: 10),
                             Column(
@@ -397,16 +396,17 @@ class StageQuickPortalBar extends StatelessWidget {
                                 Text(
                                   'Daily Love Notes',
                                   style: TextStyle(
-                                    fontSize: 17,
+                                    fontFamily: 'serif',
+                                    fontSize: 19,
                                     fontWeight: FontWeight.bold,
-                                    color: isDark ? AppColors.darkInk : AppColors.lightInk,
+                                    color: palette.primaryText,
                                   ),
                                 ),
                                 Text(
                                   'Pinned on your sanctuary corkboard for each other',
                                   style: TextStyle(
                                     fontSize: 11.5,
-                                    color: isDark ? AppColors.darkSoft : AppColors.lightSoft,
+                                    color: palette.secondaryText,
                                   ),
                                 ),
                               ],
@@ -421,10 +421,10 @@ class StageQuickPortalBar extends StatelessWidget {
                             width: double.infinity,
                             padding: const EdgeInsets.all(14),
                             decoration: BoxDecoration(
-                              color: isDark ? const Color(0xFF261D1A) : AppColors.terra.withOpacity(0.12),
+                              color: palette.subtleFillColor(isDark),
                               borderRadius: BorderRadius.circular(16),
                               border: Border.all(
-                                color: isDark ? AppColors.terra.withOpacity(0.35) : Colors.white.withOpacity(0.80),
+                                color: palette.accentColor.withValues(alpha: 0.30),
                                 width: 1.0,
                               ),
                             ),
@@ -433,13 +433,14 @@ class StageQuickPortalBar extends StatelessWidget {
                               children: [
                                 Row(
                                   children: [
-                                    const Text('💌 ', style: TextStyle(fontSize: 12)),
+                                    Icon(Icons.favorite_outline_rounded, size: 14, color: palette.accentColor),
+                                    const SizedBox(width: 6),
                                     Text(
                                       'From $partnerDisplayName',
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.bold,
-                                        color: AppColors.terra,
+                                        color: palette.accentColor,
                                       ),
                                     ),
                                   ],
@@ -450,7 +451,7 @@ class StageQuickPortalBar extends StatelessWidget {
                                   style: TextStyle(
                                     fontSize: 13.5,
                                     height: 1.45,
-                                    color: isDark ? AppColors.darkInk : AppColors.lightInk,
+                                    color: palette.primaryText,
                                   ),
                                 ),
                               ],
@@ -462,13 +463,14 @@ class StageQuickPortalBar extends StatelessWidget {
                         // User's Note Field
                         Row(
                           children: [
-                            const Text('✍️ ', style: TextStyle(fontSize: 12)),
+                            Icon(Icons.edit_rounded, size: 14, color: palette.accentColor),
+                            const SizedBox(width: 6),
                             Text(
                               'Your Note For $partnerDisplayName',
                               style: TextStyle(
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.bold,
-                                color: isDark ? AppColors.sageLight : AppColors.sage,
+                                color: palette.accentColor,
                               ),
                             ),
                           ],
@@ -481,20 +483,28 @@ class StageQuickPortalBar extends StatelessWidget {
                           minLines: 3,
                           style: TextStyle(
                             fontSize: 13.5,
-                            color: isDark ? AppColors.darkInk : AppColors.lightInk,
+                            color: palette.primaryText,
                           ),
                           decoration: InputDecoration(
                             hintText: 'Leave a sweet whisper or thought for $partnerDisplayName...',
                             hintStyle: TextStyle(
                               fontSize: 12.5,
-                              color: isDark ? AppColors.darkSoft : AppColors.lightSoft,
+                              color: palette.secondaryText,
                             ),
                             filled: true,
-                            fillColor: isDark ? AppColors.darkCard : AppColors.lightCard,
+                            fillColor: palette.subtleFillColor(isDark),
                             contentPadding: const EdgeInsets.all(14),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(16),
-                              borderSide: BorderSide.none,
+                              borderSide: BorderSide(color: palette.crispBorderColor(isDark)),
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(16),
+                              borderSide: BorderSide(color: palette.crispBorderColor(isDark)),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(16),
+                              borderSide: BorderSide(color: palette.accentColor, width: 1.4),
                             ),
                           ),
                         ),
@@ -543,7 +553,7 @@ class StageQuickPortalBar extends StatelessWidget {
                                             ? 'Pinned note saved for $partnerDisplayName! 📌'
                                             : 'Note cleared.',
                                       ),
-                                      backgroundColor: AppColors.terra,
+                                      backgroundColor: palette.accentColor,
                                       duration: const Duration(seconds: 2),
                                       behavior: SnackBarBehavior.floating,
                                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -552,14 +562,14 @@ class StageQuickPortalBar extends StatelessWidget {
                                 },
                                 icon: const Icon(Icons.push_pin_rounded, size: 18),
                                 label: const Text(
-                                  'Pin Note to Corkboard 📌',
+                                  'Pin Note to Corkboard',
                                   style: TextStyle(fontWeight: FontWeight.bold),
                                 ),
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppColors.terra,
-                                  foregroundColor: Colors.white,
-                                  minimumSize: const Size.fromHeight(46),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                  backgroundColor: palette.accentColor,
+                                  foregroundColor: palette.onAccentText,
+                                  minimumSize: const Size.fromHeight(48),
+                                  shape: const StadiumBorder(),
                                 ),
                               ),
                             ),
