@@ -30,12 +30,20 @@ class ThemePalette {
     required this.specularBorderOpacity,
   });
 
-  /// Clean solid elevated surface color with zero muddy background bleed-through.
+  /// Clean solid elevated surface color:
+  /// - Dark mode: crisp neutral obsidian-slate so the screen never turns one heavy color.
+  /// - Light mode: pure crisp white so cards pop cleanly off the pastel theme backdrop.
   Color flatSurfaceColor(bool isDark) {
+    if (isDark) {
+      return Color.alphaBlend(
+        cardBackground.withValues(alpha: 0.28),
+        const Color(0xFF15171F),
+      );
+    }
     final tint = gradientColors.isNotEmpty ? gradientColors.first : accentColor;
     return Color.alphaBlend(
-      tint.withValues(alpha: isDark ? 0.04 : 0.02),
-      cardBackground,
+      tint.withValues(alpha: 0.02),
+      Colors.white,
     );
   }
 

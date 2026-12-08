@@ -21,24 +21,31 @@ class SharedLivingThemeBackground extends StatelessWidget {
     final c1 = palette.gradientColors.length > 1 ? palette.gradientColors[1] : c0;
     final c2 = palette.gradientColors.length > 2 ? palette.gradientColors[2] : c1;
 
+    final baseCanvas = isDark
+        ? Color.alphaBlend(
+            palette.canvasBackground.withValues(alpha: 0.45),
+            const Color(0xFF0D0F15),
+          )
+        : palette.canvasBackground;
+
     final topColor = Color.alphaBlend(
-      c0.withValues(alpha: isDark ? 0.52 : 0.34),
-      palette.canvasBackground,
+      c0.withValues(alpha: isDark ? 0.26 : 0.42),
+      baseCanvas,
     );
     final midColor = Color.alphaBlend(
-      c1.withValues(alpha: isDark ? 0.34 : 0.20),
-      palette.canvasBackground,
+      c1.withValues(alpha: isDark ? 0.14 : 0.26),
+      baseCanvas,
     );
     final bottomColor = Color.alphaBlend(
-      c2.withValues(alpha: isDark ? 0.42 : 0.28),
-      palette.canvasBackground,
+      c2.withValues(alpha: isDark ? 0.22 : 0.36),
+      baseCanvas,
     );
 
     return BoxDecoration(
       gradient: LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [topColor, midColor, palette.canvasBackground, bottomColor],
+        colors: [topColor, midColor, baseCanvas, bottomColor],
         stops: const [0.0, 0.34, 0.66, 1.0],
       ),
     );
@@ -67,7 +74,7 @@ class SharedLivingThemeBackground extends StatelessWidget {
                       center: const Alignment(-0.75, -0.78),
                       radius: 1.05,
                       colors: [
-                        c0.withValues(alpha: isDark ? 0.40 : 0.30),
+                        c0.withValues(alpha: isDark ? 0.24 : 0.34),
                         Colors.transparent,
                       ],
                     ),
@@ -79,7 +86,7 @@ class SharedLivingThemeBackground extends StatelessWidget {
                       center: const Alignment(0.80, 0.72),
                       radius: 1.0,
                       colors: [
-                        c2.withValues(alpha: isDark ? 0.32 : 0.24),
+                        c2.withValues(alpha: isDark ? 0.20 : 0.28),
                         Colors.transparent,
                       ],
                     ),
