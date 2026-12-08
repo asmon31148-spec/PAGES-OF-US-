@@ -1118,14 +1118,15 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
       partnerIsDay = partnerDateTime.hour >= 6 && partnerDateTime.hour < 19;
     }
 
+    final palette = context.read<ThemeProvider>().currentPalette;
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF141722).withOpacity(0.78) : Colors.white.withOpacity(0.66),
+        color: palette.flatSurfaceColor(isDark),
         borderRadius: BorderRadius.circular(22),
         border: Border.all(
-          color: isDark ? Colors.white.withOpacity(0.16) : Colors.white.withOpacity(0.78),
+          color: palette.crispBorderColor(isDark),
           width: 1.0,
         ),
       ),
@@ -1423,13 +1424,11 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: isDark
-            ? const Color(0xFF171A26).withOpacity(0.92)
-            : Colors.white.withOpacity(0.95),
+        color: context.read<ThemeProvider>().currentPalette.flatSurfaceColor(isDark),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: isDark ? AppColors.terra.withOpacity(0.40) : AppColors.terra.withOpacity(0.25),
-          width: 1.2,
+          color: context.read<ThemeProvider>().currentPalette.crispBorderColor(isDark),
+          width: 1.0,
         ),
       ),
       child: Column(

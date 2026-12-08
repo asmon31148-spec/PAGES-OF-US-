@@ -27,7 +27,9 @@ class _StagePinnedCorkboardState extends State<StagePinnedCorkboard> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = context.watch<ThemeProvider>().isDark;
+    final themeProv = context.watch<ThemeProvider>();
+    final isDark = themeProv.isDark;
+    final palette = themeProv.currentPalette;
     final authProvider = context.watch<AuthProvider>();
     final stageProvider = context.watch<StageProvider>();
     final user = authProvider.user;
@@ -162,226 +164,241 @@ class _StagePinnedCorkboardState extends State<StagePinnedCorkboard> {
               ],
             ),
           ] else ...[
-            Row(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // You note
-                Expanded(
-                  child: GestureDetector(
-                    onTap: () {
-                      HapticFeedback.lightImpact();
-                      if (myNote?.isNotEmpty == true) {
-                        _showFullNoteModal(
-                          context: context,
-                          title: 'From You',
-                          emoji: '✍️',
-                          noteText: myNote,
-                          isMine: true,
-                          isDark: isDark,
-                          partnerDisplayName: partnerDisplayName,
-                        );
-                      } else {
-                        _noteController.text = '';
-                        setState(() => _isEditing = true);
-                      }
-                    },
-                    behavior: HitTestBehavior.opaque,
-                    child: Container(
-                      constraints: const BoxConstraints(minHeight: 96),
-                      padding: const EdgeInsets.all(15),
-                      decoration: BoxDecoration(
-                        color: isDark ? const Color(0xFF1B2620) : AppColors.sage.withOpacity(0.12),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: isDark ? AppColors.sage.withOpacity(0.35) : Colors.white.withOpacity(0.80),
-                          width: 1.0,
-                        ),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Row(
-                                children: [
-                                  const Text('✍️ ', style: TextStyle(fontSize: 11)),
-                                  Text(
-                                    'From You',
-                                    style: TextStyle(
-                                      fontSize: 11.5,
-                                      fontWeight: FontWeight.bold,
-                                      letterSpacing: 0.2,
-                                      color: isDark ? AppColors.sageLight : AppColors.sage,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  if (myNote?.isNotEmpty == true) ...[
-                                    Icon(
-                                      Icons.open_in_full_rounded,
-                                      size: 11,
-                                      color: isDark ? AppColors.sageLight.withOpacity(0.7) : AppColors.sage.withOpacity(0.7),
-                                    ),
-                                    const SizedBox(width: 6),
-                                    GestureDetector(
-                                      onTap: () async {
-                                        HapticFeedback.lightImpact();
-                                        if (space != null && user != null) {
-                                          await stageProvider.savePinnedNote(space.id, user.id, user.nickname, '');
-                                        }
-                                      },
-                                      child: Container(
-                                        padding: const EdgeInsets.all(2),
-                                        decoration: BoxDecoration(
-                                          shape: BoxShape.circle,
-                                          color: (isDark ? Colors.white : Colors.black).withOpacity(0.06),
-                                        ),
-                                        child: Icon(
-                                          Icons.close_rounded,
-                                          size: 14,
-                                          color: isDark ? AppColors.darkSoft : AppColors.lightSoft,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ],
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 7),
-                          Text(
-                            myNote?.isNotEmpty == true
-                                ? myNote!
-                                : 'Tap write note to leave a whisper...',
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              height: 1.4,
-                              fontStyle: myNote?.isNotEmpty == true
-                                  ? FontStyle.normal
-                                  : FontStyle.italic,
-                              color: myNote?.isNotEmpty == true
-                                  ? (isDark ? AppColors.darkInk : AppColors.lightInk)
-                                  : (isDark ? AppColors.darkSoft : AppColors.lightSoft),
-                            ),
-                            maxLines: 5,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          if (myNote?.isNotEmpty == true && (myNoteObj?.updatedAt.isNotEmpty ?? false)) ...[
-                            const SizedBox(height: 6),
-                            Builder(
-                              builder: (_) {
-                                final dt = DateTime.tryParse(myNoteObj!.updatedAt)?.toLocal();
-                                if (dt == null) return const SizedBox.shrink();
-                                return Text(
-                                  'Pinned ${DateFormat('MMM d, h:mm a').format(dt)}',
-                                  style: TextStyle(
-                                    fontSize: 9.5,
-                                    color: isDark ? AppColors.darkSoft : AppColors.lightSoft,
-                                  ),
-                                );
-                              },
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-
-                // Partner note
-                Expanded(
-                  child: GestureDetector(
-                    onTap: () {
-                      HapticFeedback.lightImpact();
+                // Partner note first (most prominent), or Your note
+                GestureDetector(
+                  onTap: () {
+                    HapticFeedback.lightImpact();
+                    if (myNote?.isNotEmpty == true) {
                       _showFullNoteModal(
                         context: context,
-                        title: 'From $partnerDisplayName',
-                        emoji: '💌',
-                        noteText: partnerNote,
-                        isMine: false,
+                        title: 'From You',
+                        emoji: '✍️',
+                        noteText: myNote,
+                        isMine: true,
                         isDark: isDark,
                         partnerDisplayName: partnerDisplayName,
                       );
-                    },
-                    behavior: HitTestBehavior.opaque,
-                    child: Container(
-                      constraints: const BoxConstraints(minHeight: 96),
-                      padding: const EdgeInsets.all(15),
-                      decoration: BoxDecoration(
-                        color: isDark ? const Color(0xFF261D1A) : AppColors.terra.withOpacity(0.12),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: isDark ? AppColors.terra.withOpacity(0.35) : Colors.white.withOpacity(0.80),
-                          width: 1.0,
-                        ),
+                    } else {
+                      _noteController.text = '';
+                      setState(() => _isEditing = true);
+                    }
+                  },
+                  behavior: HitTestBehavior.opaque,
+                  child: Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: palette.flatSurfaceColor(isDark),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: palette.crispBorderColor(isDark),
+                        width: 1.0,
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              const Text('💌 ', style: TextStyle(fontSize: 11)),
-                              Expanded(
-                                child: Text(
-                                  'From $partnerDisplayName',
-                                  style: const TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.bold,
-                                    letterSpacing: 0.2,
-                                    color: AppColors.terra,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
+                      boxShadow: isDark
+                          ? null
+                          : [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.035),
+                                blurRadius: 12,
+                                offset: const Offset(0, 4),
                               ),
-                              if (partnerNote?.isNotEmpty == true)
-                                Icon(
-                                  Icons.open_in_full_rounded,
-                                  size: 11,
-                                  color: AppColors.terra.withOpacity(0.7),
-                                ),
                             ],
-                          ),
-                          const SizedBox(height: 7),
-                          Text(
-                            partnerNote?.isNotEmpty == true
-                                ? partnerNote!
-                                : 'Waiting for a sweet note from $partnerDisplayName... 🍃',
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              height: 1.4,
-                              fontStyle: partnerNote?.isNotEmpty == true
-                                  ? FontStyle.normal
-                                  : FontStyle.italic,
-                              color: partnerNote?.isNotEmpty == true
-                                  ? (isDark ? AppColors.darkInk : AppColors.lightInk)
-                                  : (isDark ? AppColors.darkSoft : AppColors.lightSoft),
-                            ),
-                            maxLines: 5,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          if (partnerNote?.isNotEmpty == true && (partnerNoteObj?.updatedAt.isNotEmpty ?? false)) ...[
-                            const SizedBox(height: 6),
-                            Builder(
-                              builder: (_) {
-                                final dt = DateTime.tryParse(partnerNoteObj!.updatedAt)?.toLocal();
-                                if (dt == null) return const SizedBox.shrink();
-                                return Text(
-                                  'Pinned ${DateFormat('MMM d, h:mm a').format(dt)}',
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Row(
+                              children: [
+                                Icon(Icons.edit_note_rounded, size: 16, color: palette.accentColor),
+                                const SizedBox(width: 6),
+                                Text(
+                                  'From You',
                                   style: TextStyle(
-                                    fontSize: 9.5,
-                                    color: isDark ? AppColors.darkSoft : AppColors.lightSoft,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 0.2,
+                                    color: palette.accentColor,
                                   ),
-                                );
-                              },
+                                ),
+                              ],
+                            ),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (myNote?.isNotEmpty == true) ...[
+                                  Icon(
+                                    Icons.open_in_full_rounded,
+                                    size: 12,
+                                    color: palette.secondaryText,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  GestureDetector(
+                                    onTap: () async {
+                                      HapticFeedback.lightImpact();
+                                      if (space != null && user != null) {
+                                        await stageProvider.savePinnedNote(space.id, user.id, user.nickname, '');
+                                      }
+                                    },
+                                    child: Container(
+                                      padding: const EdgeInsets.all(3),
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: palette.subtleFillColor(isDark),
+                                      ),
+                                      child: Icon(
+                                        Icons.close_rounded,
+                                        size: 14,
+                                        color: palette.secondaryText,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
                             ),
                           ],
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          myNote?.isNotEmpty == true
+                              ? myNote!
+                              : 'Tap write note to leave a whisper...',
+                          style: TextStyle(
+                            fontSize: 14,
+                            height: 1.45,
+                            fontStyle: myNote?.isNotEmpty == true
+                                ? FontStyle.normal
+                                : FontStyle.italic,
+                            color: myNote?.isNotEmpty == true
+                                ? palette.primaryText
+                                : palette.secondaryText,
+                          ),
+                          maxLines: 6,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        if (myNote?.isNotEmpty == true && (myNoteObj?.updatedAt.isNotEmpty ?? false)) ...[
+                          const SizedBox(height: 8),
+                          Builder(
+                            builder: (_) {
+                              final dt = DateTime.tryParse(myNoteObj!.updatedAt)?.toLocal();
+                              if (dt == null) return const SizedBox.shrink();
+                              return Text(
+                                'Pinned ${DateFormat('MMM d, h:mm a').format(dt)}',
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  color: palette.secondaryText,
+                                ),
+                              );
+                            },
+                          ),
                         ],
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+
+                // Partner note
+                GestureDetector(
+                  onTap: () {
+                    HapticFeedback.lightImpact();
+                    _showFullNoteModal(
+                      context: context,
+                      title: 'From $partnerDisplayName',
+                      emoji: '💌',
+                      noteText: partnerNote,
+                      isMine: false,
+                      isDark: isDark,
+                      partnerDisplayName: partnerDisplayName,
+                    );
+                  },
+                  behavior: HitTestBehavior.opaque,
+                  child: Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: palette.flatSurfaceColor(isDark),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: palette.accentColor.withValues(alpha: isDark ? 0.35 : 0.25),
+                        width: 1.0,
                       ),
+                      boxShadow: isDark
+                          ? null
+                          : [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.035),
+                                blurRadius: 12,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(Icons.favorite_outline_rounded, size: 15, color: palette.accentColor),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                'From $partnerDisplayName',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.2,
+                                  color: palette.accentColor,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            if (partnerNote?.isNotEmpty == true)
+                              Icon(
+                                Icons.open_in_full_rounded,
+                                size: 12,
+                                color: palette.secondaryText,
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          partnerNote?.isNotEmpty == true
+                              ? partnerNote!
+                              : 'Waiting for a sweet note from $partnerDisplayName... 🍃',
+                          style: TextStyle(
+                            fontSize: 14,
+                            height: 1.45,
+                            fontStyle: partnerNote?.isNotEmpty == true
+                                ? FontStyle.normal
+                                : FontStyle.italic,
+                            color: partnerNote?.isNotEmpty == true
+                                ? palette.primaryText
+                                : palette.secondaryText,
+                          ),
+                          maxLines: 6,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        if (partnerNote?.isNotEmpty == true && (partnerNoteObj?.updatedAt.isNotEmpty ?? false)) ...[
+                          const SizedBox(height: 8),
+                          Builder(
+                            builder: (_) {
+                              final dt = DateTime.tryParse(partnerNoteObj!.updatedAt)?.toLocal();
+                              if (dt == null) return const SizedBox.shrink();
+                              return Text(
+                                'Pinned ${DateFormat('MMM d, h:mm a').format(dt)}',
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  color: palette.secondaryText,
+                                ),
+                              );
+                            },
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                 ),

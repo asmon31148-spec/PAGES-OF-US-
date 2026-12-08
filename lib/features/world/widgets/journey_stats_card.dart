@@ -138,12 +138,11 @@ class _JourneyStatsCardState extends State<JourneyStatsCard>
         : world.myStayPointsToday;
 
     final bool isDark = widget.isDark;
-    final Color surfaceColor =
-        isDark ? AppColors.darkSurface : AppColors.lightSurface;
-    final Color borderColor =
-        isDark ? AppColors.darkBorder : AppColors.lightBorder;
-    final Color inkColor = isDark ? AppColors.darkInk : AppColors.lightInk;
-    final Color softColor = isDark ? AppColors.darkSoft : AppColors.lightSoft;
+    final palette = context.watch<ThemeProvider>().currentPalette;
+    final Color surfaceColor = palette.flatSurfaceColor(isDark);
+    final Color borderColor = palette.crispBorderColor(isDark);
+    final Color inkColor = palette.primaryText;
+    final Color softColor = palette.secondaryText;
 
     final distanceLabel = km < 0.01
         ? '0 m'

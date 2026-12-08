@@ -22,6 +22,26 @@ class LetterboxSubview extends StatefulWidget {
 class _LetterboxSubviewState extends State<LetterboxSubview> {
   LetterItem? _openedLetter;
 
+  IconData _emblemForCategory(String category) {
+    final c = category.toLowerCase();
+    if (c.contains('anniversary') || c.contains('love')) {
+      return Icons.favorite_rounded;
+    }
+    if (c.contains('quiet') || c.contains('night')) {
+      return Icons.nightlight_round;
+    }
+    if (c.contains('miss') || c.contains('distance')) {
+      return Icons.mark_email_unread_rounded;
+    }
+    if (c.contains('reminder') || c.contains('care')) {
+      return Icons.spa_rounded;
+    }
+    if (c.contains('birthday') || c.contains('celebrat')) {
+      return Icons.cake_rounded;
+    }
+    return Icons.mail_rounded;
+  }
+
   @override
   Widget build(BuildContext context) {
     final themeProv = context.watch<ThemeProvider>();
@@ -251,19 +271,20 @@ class _LetterboxSubviewState extends State<LetterboxSubview> {
       },
       child: Row(
         children: [
-          // Soft Tinted Wax Seal Emblem
+          // Expressive Occasion Emblem
           Container(
-            width: 44,
-            height: 44,
+            width: 46,
+            height: 46,
             decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: sealColor.withValues(alpha: isDark ? 0.20 : 0.12),
-              border: Border.all(color: sealColor.withValues(alpha: 0.45), width: 1.0),
+              borderRadius: BorderRadius.circular(14),
+              color: sealColor.withValues(alpha: isDark ? 0.22 : 0.12),
+              border: Border.all(color: sealColor.withValues(alpha: 0.42), width: 1.0),
             ),
             alignment: Alignment.center,
-            child: Text(
-              isSealed ? '🔒' : '✦',
-              style: TextStyle(fontSize: 16, color: sealColor),
+            child: Icon(
+              isSealed ? Icons.lock_rounded : _emblemForCategory(letter.category),
+              size: 21,
+              color: sealColor,
             ),
           ),
           const SizedBox(width: 14),

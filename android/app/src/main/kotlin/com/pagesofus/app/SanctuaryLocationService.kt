@@ -89,10 +89,17 @@ class SanctuaryLocationService : Service(), LocationListener, SensorEventListene
                 action = ACTION_START
             }
             try {
+                clearLegacyNotification(appCtx)
+                appCtx.startService(intent)
+            } catch (_: Exception) {}
+        }
+
+        private fun clearLegacyNotification(context: Context) {
+            try {
+                val mgr = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+                mgr.cancel(NOTIFICATION_ID)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    appCtx.startForegroundService(intent)
-                } else {
-                    appCtx.startService(intent)
+                    mgr.deleteNotificationChannel(CHANNEL_ID)
                 }
             } catch (_: Exception) {}
         }
@@ -141,8 +148,7 @@ class SanctuaryLocationService : Service(), LocationListener, SensorEventListene
 
     override fun onCreate() {
         super.onCreate()
-        ensureNotificationChannel()
-        startForegroundNotification()
+        clearLegacyNotification(this)
         locationManager = getSystemService(Context.LOCATION_SERVICE) as? LocationManager
         registerLocationListeners()
         registerStateReceiver()
@@ -156,17 +162,12 @@ class SanctuaryLocationService : Service(), LocationListener, SensorEventListene
             unregisterStateReceiver()
             unregisterStepSensor()
             mainHandler.removeCallbacks(periodicSyncRunnable)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                stopForeground(STOP_FOREGROUND_REMOVE)
-            } else {
-                @Suppress("DEPRECATION")
-                stopForeground(true)
-            }
+            clearLegacyNotification(this)
             stopSelf()
             return START_NOT_STICKY
         }
 
-        startForegroundNotification()
+        clearLegacyNotification(this)
         registerLocationListeners()
         registerStateReceiver()
         registerStepSensor()

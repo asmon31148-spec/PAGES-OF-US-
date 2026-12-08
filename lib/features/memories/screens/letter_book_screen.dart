@@ -223,7 +223,7 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                     for (final entry in [
                       (_BookPaperTint.ivory, 'Ivory', const Color(0xFFF8F3E8), const Color(0xFF231F1A)),
                       (_BookPaperTint.sepia, 'Sepia', const Color(0xFFEDE1CA), const Color(0xFF2C2218)),
-                      (_BookPaperTint.midnight, 'Midnight', const Color(0xFF11131B), const Color(0xFFEFE8DC)),
+                      (_BookPaperTint.midnight, 'Midnight', const Color(0xFF1E1A26), const Color(0xFFF3ECE6)),
                     ])
                       Expanded(
                         child: GestureDetector(
@@ -566,9 +566,12 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
         isPaperDark = false;
         break;
       case _BookPaperTint.midnight:
-        paperBg = const Color(0xFF11131B);
-        textColor = const Color(0xFFEFE8DC);
-        subtextColor = const Color(0xFF9CA3AF);
+        paperBg = Color.alphaBlend(
+          palette.accentColor.withValues(alpha: 0.08),
+          const Color(0xFF1E1A26),
+        );
+        textColor = const Color(0xFFF3ECE6);
+        subtextColor = const Color(0xFFB3A6B8);
         isPaperDark = true;
         break;
     }

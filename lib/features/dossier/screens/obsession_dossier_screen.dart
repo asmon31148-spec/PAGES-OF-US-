@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/models/theme_palette.dart';
 import '../../../core/services/device_status_service.dart';
 import '../../../core/utils/telemetry_math.dart';
 import '../../../providers/auth_provider.dart';
@@ -46,6 +47,27 @@ class DossierPalette {
     required this.softViolet,
     required this.softBlush,
   });
+
+  factory DossierPalette.fromTheme(ThemePalette palette, {required bool isDark}) {
+    final accent = palette.accentColor;
+    final bg = palette.canvasBackground;
+    final card = palette.flatSurfaceColor(isDark);
+    return DossierPalette(
+      bg: bg,
+      card: card,
+      heroStart: Color.alphaBlend(accent.withValues(alpha: isDark ? 0.16 : 0.08), card),
+      subtleFill: palette.subtleFillColor(isDark),
+      accent: accent,
+      primaryInk: palette.primaryText,
+      mutedInk: palette.secondaryText,
+      softBorder: palette.crispBorderColor(isDark),
+      softGreen: isDark ? const Color(0xFF7CB89E) : const Color(0xFF2E7D5B),
+      softBlue: isDark ? const Color(0xFF8AAED6) : const Color(0xFF3B6EA5),
+      softAmber: isDark ? const Color(0xFFD9AE74) : const Color(0xFFB3762A),
+      softViolet: isDark ? const Color(0xFFC29AD3) : const Color(0xFF7A569E),
+      softBlush: accent,
+    );
+  }
 
   factory DossierPalette.fromBrightness(bool isDark, {bool isVelvet = false}) {
     if (isVelvet) {
@@ -115,6 +137,7 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
   bool _sendingWhisper = false;
   bool _refreshing = false;
   bool _isSatelliteMap = false;
+  bool _showAllWhispers = false;
   bool _useOsmFallback = false;
   int _tileErrorCount = 0;
   bool _mapTilesLoading = true;
@@ -384,7 +407,7 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
 
     final isVelvet = themeProv.themeId == 'velvet_noir';
     final useDarkMapTint = themeProv.isDark || isVelvet;
-    final pal = DossierPalette.fromBrightness(themeProv.isDark, isVelvet: isVelvet);
+    final pal = DossierPalette.fromTheme(themeProv.currentPalette, isDark: themeProv.isDark);
     final crimson = pal.accent;
     final cardBg = pal.card;
 
@@ -768,15 +791,15 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
                           child: Text(
                             telemetry == null
                                 ? 'STANDBY'
-                                : (isStale10m
-                                    ? 'OFFLINE / IDLE'
-                                    : (isScreenActiveNow ? 'SCREEN ON' : 'SCREEN OFF')),
+                                : (isScreenActiveNow && !isStale10m
+                                    ? 'ACTIVE NOW'
+                                    : (isStale10m ? 'PHONE IDLE' : 'SCREEN OFF')),
                             style: TextStyle(
                               fontSize: 9,
                               fontWeight: FontWeight.w800,
-                              color: isStale10m
-                                  ? pal.softAmber
-                                  : (isScreenActiveNow ? pal.softGreen : pal.mutedInk),
+                              color: isScreenActiveNow && !isStale10m
+                                  ? pal.softGreen
+                                  : (isStale10m ? pal.softAmber : pal.mutedInk),
                             ),
                           ),
                         ),
@@ -955,15 +978,16 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
     final netStale = TelemetryMath.isTimestampStale(telemetry?.networkUpdatedAt);
     final netLabel = telemetry == null
         ? 'Awaiting signal'
-        : switch (telemetry.networkType) {
-            'wifi' => telemetry.wifiSsid != null
-                ? 'Wi-Fi • ${telemetry.wifiSsid}'
-                : 'Wi-Fi Connected',
-            'mobile' => 'Mobile Data',
-            'offline' => 'Offline',
-            'online' => 'Online',
-            _ => 'Unknown',
-          };
+        : (netStale || telemetry.networkType == 'offline' || telemetry.networkType == 'none'
+            ? 'Data / Wi-Fi Off'
+            : switch (telemetry.networkType) {
+                'wifi' => telemetry.wifiSsid != null
+                    ? 'Wi-Fi • ${telemetry.wifiSsid}'
+                    : 'Wi-Fi Connected',
+                'mobile' => 'Mobile Data',
+                'online' => 'Online',
+                _ => 'Data / Wi-Fi Off',
+              });
     final sigStr = (telemetry?.networkType == 'wifi' && telemetry?.networkSignalBars != null)
         ? ' • ${telemetry!.networkSignalBars}/4 bars'
         : '';
@@ -1151,35 +1175,33 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
             ),
           ],
         ),
-        const SizedBox(height: 10),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: _metricTile(
-                icon: telemetry?.callState == 'in_call'
-                    ? Icons.call_rounded
-                    : Icons.volume_up_rounded,
-                title: 'SOUND & CALLS',
-                value: soundLabel,
-                subtitle: soundSub,
-                accent: telemetry?.callState == 'in_call' ? pal.softGreen : pal.softViolet,
-                pal: pal,
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _metricTile(
-                icon: Icons.wb_twilight_rounded,
-                title: 'STILLNESS & AMBIENT',
-                value: ambientLabel,
-                subtitle: ambientSub,
-                accent: pal.softAmber,
-                pal: pal,
-              ),
-            ),
-          ],
-        ),
+        if ((telemetry?.callState == 'in_call') ||
+            (telemetry?.soundUpdatedAt != null && !soundLabel.toLowerCase().contains('unknown'))) ...[
+          const SizedBox(height: 10),
+          _metricTile(
+            icon: telemetry?.callState == 'in_call'
+                ? Icons.call_rounded
+                : Icons.volume_up_rounded,
+            title: 'SOUND & CALLS',
+            value: soundLabel,
+            subtitle: soundSub,
+            accent: telemetry?.callState == 'in_call' ? pal.softGreen : pal.softViolet,
+            pal: pal,
+            fullWidth: true,
+          ),
+        ],
+        if (telemetry?.ambientUpdatedAt != null && !ambientLabel.toLowerCase().contains('resting')) ...[
+          const SizedBox(height: 10),
+          _metricTile(
+            icon: Icons.wb_twilight_rounded,
+            title: 'AMBIENT CONTEXT',
+            value: ambientLabel,
+            subtitle: ambientSub,
+            accent: pal.softAmber,
+            pal: pal,
+            fullWidth: true,
+          ),
+        ],
         const SizedBox(height: 10),
         _metricTile(
           icon: Icons.directions_run_rounded,
@@ -1379,27 +1401,11 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
             const SizedBox(height: 6),
             _detailRow(
               Icons.local_fire_department_outlined,
-              'Step Activity Estimate',
-              '~${(metrics.stepsToday! * 0.04).round()} kcal burned • ~${(metrics.stepsToday! * 0.00075).toStringAsFixed(2)} km stride',
+              'Health App Steps',
+              '${metrics.stepsToday} steps • ~${(metrics.stepsToday! * 0.04).round()} kcal • ~${(metrics.stepsToday! * 0.00075).toStringAsFixed(2)} km stride',
               pal,
             ),
           ],
-          const SizedBox(height: 6),
-          _detailRow(
-            Icons.wb_cloudy_outlined,
-            'Local Weather ($partnerName)',
-            weather != null
-                ? '${weather.temperature.round()}°C • ${weather.condition} (Feels like ${weather.apparentTemperature.round()}°C, Wind ${weather.windSpeed.round()} km/h)'
-                : 'Awaiting live weather sync',
-            pal,
-          ),
-          const SizedBox(height: 6),
-          _detailRow(
-            Icons.favorite_border_rounded,
-            'Mood Aura & Touches',
-            '${mood != null ? '${mood.emoji} ${mood.label}' : 'No mood set'} • ${stage.partnerDailyTouches} touches today (${stage.weeklyTouches} weekly)',
-            pal,
-          ),
         ],
       ),
     );
@@ -2134,7 +2140,7 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
           ),
           if (whispers.isNotEmpty) ...[
             const SizedBox(height: 12),
-            ...whispers.take(6).map((w) {
+            ...(_showAllWhispers ? whispers : whispers.take(2)).map((w) {
               final isMine = w.senderId == userId;
               return GestureDetector(
                 onTap: () {
@@ -2203,6 +2209,31 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
                 ),
               );
             }),
+            if (whispers.length > 2)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: () =>
+                      setState(() => _showAllWhispers = !_showAllWhispers),
+                  icon: Icon(
+                    _showAllWhispers
+                        ? Icons.keyboard_arrow_up_rounded
+                        : Icons.keyboard_arrow_down_rounded,
+                    size: 16,
+                    color: pal.accent,
+                  ),
+                  label: Text(
+                    _showAllWhispers
+                        ? 'Show less'
+                        : 'Show all (${whispers.length})',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: pal.accent,
+                    ),
+                  ),
+                ),
+              ),
           ],
         ],
       ),

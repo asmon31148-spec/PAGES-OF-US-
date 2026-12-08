@@ -13,7 +13,9 @@ class StageMilestonesCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = context.watch<ThemeProvider>().isDark;
+    final themeProv = context.watch<ThemeProvider>();
+    final isDark = themeProv.isDark;
+    final palette = themeProv.currentPalette;
     final stageProvider = context.watch<StageProvider>();
     final authProvider = context.watch<AuthProvider>();
     final spaceId = authProvider.effectiveSpaceId ?? '';
@@ -88,16 +90,23 @@ class StageMilestonesCard extends StatelessWidget {
 
             // Next Active Goal & Living Progress Sub-Card
             Container(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: (isDark ? Colors.white : Colors.black).withOpacity(isDark ? 0.08 : 0.04),
-                borderRadius: BorderRadius.circular(13),
+                color: palette.flatSurfaceColor(isDark),
+                borderRadius: BorderRadius.circular(18),
                 border: Border.all(
-                  color: isDark
-                      ? Colors.white.withOpacity(0.12)
-                      : Colors.black.withOpacity(0.08),
-                  width: 0.8,
+                  color: palette.crispBorderColor(isDark),
+                  width: 1.0,
                 ),
+                boxShadow: isDark
+                    ? null
+                    : [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.035),
+                          blurRadius: 12,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
