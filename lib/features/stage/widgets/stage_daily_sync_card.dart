@@ -62,7 +62,9 @@ class _StageDailySyncCardState extends State<StageDailySyncCard> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = context.watch<ThemeProvider>().isDark;
+    final themeProvider = context.watch<ThemeProvider>();
+    final isDark = themeProvider.isDark;
+    final palette = themeProvider.currentPalette;
     final authProvider = context.watch<AuthProvider>();
     final stageProvider = context.watch<StageProvider>();
     final user = authProvider.user;
@@ -243,7 +245,7 @@ class _StageDailySyncCardState extends State<StageDailySyncCard> {
             style: TextStyle(
               fontSize: 17.5,
               fontWeight: FontWeight.w600,
-              color: isDark ? AppColors.darkInk : AppColors.lightInk,
+              color: palette.primaryText,
               height: 1.35,
               letterSpacing: -0.1,
             ),
@@ -267,7 +269,7 @@ class _StageDailySyncCardState extends State<StageDailySyncCard> {
               },
               style: TextStyle(
                 fontSize: 14.5,
-                color: isDark ? AppColors.darkInk : AppColors.lightInk,
+                color: palette.primaryText,
               ),
               decoration: InputDecoration(
                 hintText: partner != null
@@ -275,23 +277,23 @@ class _StageDailySyncCardState extends State<StageDailySyncCard> {
                     : 'Whisper your honest answer here...',
                 hintStyle: TextStyle(
                   fontSize: 13.5,
-                  color: isDark ? AppColors.darkSoft : AppColors.lightSoft,
+                  color: palette.secondaryText,
                 ),
                 filled: true,
-                fillColor: isDark ? Colors.white.withOpacity(0.06) : Colors.white.withOpacity(0.62),
+                fillColor: palette.flatSurfaceColor(isDark),
                 contentPadding: const EdgeInsets.all(16),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(16),
                   borderSide: BorderSide(
-                    color: isDark ? Colors.white.withOpacity(0.12) : Colors.white.withOpacity(0.70),
-                    width: 0.8,
+                    color: palette.crispBorderColor(isDark),
+                    width: 0.9,
                   ),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(16),
-                  borderSide: const BorderSide(
-                    color: AppColors.terra,
-                    width: 1.2,
+                  borderSide: BorderSide(
+                    color: palette.accentColor,
+                    width: 1.4,
                   ),
                 ),
                 border: OutlineInputBorder(
@@ -308,26 +310,28 @@ class _StageDailySyncCardState extends State<StageDailySyncCard> {
                     ? () => _submitAnswer(context: context, authProvider: authProvider, stageProvider: stageProvider)
                     : null,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: canSubmit ? AppColors.terra : AppColors.terra.withOpacity(0.3),
-                  foregroundColor: Colors.white,
-                  elevation: canSubmit ? 3 : 0,
+                  backgroundColor: canSubmit
+                      ? palette.accentColor
+                      : palette.accentColor.withValues(alpha: 0.28),
+                  foregroundColor: palette.onAccentText,
+                  elevation: canSubmit ? 2 : 0,
                   padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
                 ),
                 child: _isSubmitting
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 16,
                         height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                        child: CircularProgressIndicator(strokeWidth: 2, color: palette.onAccentText),
                       )
                     : Row(
                         mainAxisSize: MainAxisSize.min,
-                        children: const [
-                          Icon(Icons.send_rounded, size: 15, color: Colors.white),
-                          SizedBox(width: 6),
-                          Text('Submit Answer 💌', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold)),
+                        children: [
+                          Icon(Icons.send_rounded, size: 15, color: palette.onAccentText),
+                          const SizedBox(width: 6),
+                          const Text('Submit Answer 💌', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold)),
                         ],
                       ),
               ),
@@ -386,7 +390,7 @@ class _StageDailySyncCardState extends State<StageDailySyncCard> {
                           style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.bold,
-                            color: isDark ? AppColors.darkSoft : AppColors.lightSoft,
+                            color: palette.secondaryText,
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -395,7 +399,7 @@ class _StageDailySyncCardState extends State<StageDailySyncCard> {
                           style: TextStyle(
                             fontSize: 12,
                             fontStyle: FontStyle.italic,
-                            color: isDark ? AppColors.darkInk : AppColors.lightInk,
+                            color: palette.primaryText,
                           ),
                         ),
                       ],
@@ -431,7 +435,7 @@ class _StageDailySyncCardState extends State<StageDailySyncCard> {
                             style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.bold,
-                              color: isDark ? AppColors.darkSoft : AppColors.lightSoft,
+                              color: palette.secondaryText,
                             ),
                           ),
                           const SizedBox(height: 2),
@@ -443,8 +447,8 @@ class _StageDailySyncCardState extends State<StageDailySyncCard> {
                           style: TextStyle(
                             fontSize: 12,
                             color: bothAnswered
-                                ? (isDark ? AppColors.darkInk : AppColors.lightInk)
-                                : (isDark ? AppColors.darkSoft : AppColors.lightSoft),
+                                ? palette.primaryText
+                                : palette.secondaryText,
                             fontStyle: bothAnswered ? FontStyle.italic : FontStyle.normal,
                           ),
                         ),
@@ -462,13 +466,13 @@ class _StageDailySyncCardState extends State<StageDailySyncCard> {
                 alignment: Alignment.centerRight,
                 child: TextButton.icon(
                   onPressed: () => BlindPromptStudioModal.show(context),
-                  icon: const Icon(Icons.auto_awesome, size: 14, color: AppColors.terra),
-                  label: const Text(
+                  icon: Icon(Icons.auto_awesome, size: 14, color: palette.accentColor),
+                  label: Text(
                     'Ask New Question ✦',
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
-                      color: AppColors.terra,
+                      color: palette.accentColor,
                     ),
                   ),
                 ),

@@ -70,7 +70,7 @@ class _StagePinnedCorkboardState extends State<StagePinnedCorkboard> {
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.bold,
-                      color: isDark ? AppColors.darkInk : AppColors.lightInk,
+                      color: palette.primaryText,
                     ),
                   ),
                 ],
@@ -107,16 +107,16 @@ class _StagePinnedCorkboardState extends State<StagePinnedCorkboard> {
               maxLines: 3,
               style: TextStyle(
                 fontSize: 13,
-                color: isDark ? AppColors.darkInk : AppColors.lightInk,
+                color: palette.primaryText,
               ),
               decoration: InputDecoration(
                 hintText: 'Leave a sweet little love note for $partnerDisplayName...',
                 hintStyle: TextStyle(
                   fontSize: 12,
-                  color: isDark ? AppColors.darkSoft : AppColors.lightSoft,
+                  color: palette.secondaryText,
                 ),
                 filled: true,
-                fillColor: isDark ? AppColors.darkCard : AppColors.lightCard,
+                fillColor: palette.flatSurfaceColor(isDark),
                 contentPadding: const EdgeInsets.all(12),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(16),
@@ -134,7 +134,7 @@ class _StagePinnedCorkboardState extends State<StagePinnedCorkboard> {
                     'Cancel',
                     style: TextStyle(
                       fontSize: 12,
-                      color: isDark ? AppColors.darkSoft : AppColors.lightSoft,
+                      color: palette.secondaryText,
                     ),
                   ),
                 ),
@@ -152,8 +152,8 @@ class _StagePinnedCorkboardState extends State<StagePinnedCorkboard> {
                     setState(() => _isEditing = false);
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.sage,
-                    foregroundColor: Colors.white,
+                    backgroundColor: palette.accentColor,
+                    foregroundColor: palette.onAccentText,
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10),
@@ -419,6 +419,7 @@ class _StagePinnedCorkboardState extends State<StagePinnedCorkboard> {
     required bool isDark,
     required String partnerDisplayName,
   }) {
+    final palette = context.read<ThemeProvider>().currentPalette;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -431,13 +432,11 @@ class _StagePinnedCorkboardState extends State<StagePinnedCorkboard> {
                 maxHeight: MediaQuery.of(context).size.height * 0.75,
               ),
               decoration: BoxDecoration(
-                color: isDark
-                    ? const Color(0xFF13151B).withValues(alpha: 0.96)
-                    : Colors.white.withValues(alpha: 0.96),
+                color: palette.flatSurfaceColor(isDark),
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
                 border: Border(
                   top: BorderSide(
-                    color: isDark ? Colors.white.withOpacity(0.25) : Colors.black.withOpacity(0.1),
+                    color: palette.crispBorderColor(isDark),
                     width: 1.2,
                   ),
                 ),
@@ -471,8 +470,8 @@ class _StagePinnedCorkboardState extends State<StagePinnedCorkboard> {
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
                               color: isMine
-                                  ? (isDark ? AppColors.sageLight : AppColors.sage)
-                                  : AppColors.terra,
+                                  ? palette.accentColor
+                                  : palette.iconColor,
                             ),
                           ),
                         ],
@@ -481,7 +480,7 @@ class _StagePinnedCorkboardState extends State<StagePinnedCorkboard> {
                         onPressed: () => Navigator.pop(ctx),
                         icon: Icon(
                           Icons.close_rounded,
-                          color: isDark ? AppColors.darkSoft : AppColors.lightSoft,
+                          color: palette.secondaryText,
                         ),
                       ),
                     ],
@@ -494,13 +493,13 @@ class _StagePinnedCorkboardState extends State<StagePinnedCorkboard> {
                         padding: const EdgeInsets.all(18),
                         decoration: BoxDecoration(
                           color: isMine
-                              ? (isDark ? const Color(0xFF1B2620) : AppColors.sage.withOpacity(0.10))
-                              : (isDark ? const Color(0xFF261D1A) : AppColors.terra.withOpacity(0.10)),
+                              ? palette.accentColor.withValues(alpha: isDark ? 0.10 : 0.08)
+                              : palette.iconColor.withValues(alpha: isDark ? 0.10 : 0.08),
                           borderRadius: BorderRadius.circular(18),
                           border: Border.all(
                             color: isMine
-                                ? (isDark ? AppColors.sage.withOpacity(0.35) : AppColors.sage.withOpacity(0.25))
-                                : (isDark ? AppColors.terra.withOpacity(0.35) : AppColors.terra.withOpacity(0.25)),
+                                ? palette.accentColor.withValues(alpha: 0.30)
+                                : palette.iconColor.withValues(alpha: 0.30),
                           ),
                         ),
                         child: SelectableText(
@@ -515,8 +514,8 @@ class _StagePinnedCorkboardState extends State<StagePinnedCorkboard> {
                             letterSpacing: 0.2,
                             fontStyle: noteText?.isNotEmpty == true ? FontStyle.normal : FontStyle.italic,
                             color: noteText?.isNotEmpty == true
-                                ? (isDark ? AppColors.darkInk : AppColors.lightInk)
-                                : (isDark ? AppColors.darkSoft : AppColors.lightSoft),
+                                ? palette.primaryText
+                                : palette.secondaryText,
                           ),
                         ),
                       ),
@@ -536,8 +535,8 @@ class _StagePinnedCorkboardState extends State<StagePinnedCorkboard> {
                             icon: const Icon(Icons.edit_note_rounded, size: 20),
                             label: const Text('Edit Note ✎', style: TextStyle(fontWeight: FontWeight.bold)),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.sage,
-                              foregroundColor: Colors.white,
+                              backgroundColor: palette.accentColor,
+                              foregroundColor: palette.onAccentText,
                               minimumSize: const Size.fromHeight(46),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                             ),
@@ -552,10 +551,10 @@ class _StagePinnedCorkboardState extends State<StagePinnedCorkboard> {
                           child: OutlinedButton(
                             onPressed: () => Navigator.pop(ctx),
                             style: OutlinedButton.styleFrom(
-                              foregroundColor: isDark ? AppColors.darkInk : AppColors.lightInk,
+                              foregroundColor: palette.primaryText,
                               minimumSize: const Size.fromHeight(46),
                               side: BorderSide(
-                                color: isDark ? Colors.white.withOpacity(0.2) : Colors.black.withOpacity(0.15),
+                                color: palette.crispBorderColor(isDark),
                               ),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                             ),

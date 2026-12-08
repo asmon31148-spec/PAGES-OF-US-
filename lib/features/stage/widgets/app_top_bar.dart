@@ -77,7 +77,7 @@ class AppTopBar extends StatelessWidget {
                       letterSpacing: -0.3,
                       color: forceDark
                           ? AppColors.romanceInk
-                          : (isDark ? AppColors.darkInk : AppColors.lightInk),
+                          : palette.primaryText,
                     ),
                   ),
                 ),
@@ -91,7 +91,7 @@ class AppTopBar extends StatelessWidget {
                       letterSpacing: 0.1,
                       color: forceDark
                           ? AppColors.romanceSoft
-                          : (isDark ? AppColors.darkSoft : AppColors.lightSoft),
+                          : palette.secondaryText,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -237,7 +237,7 @@ class AppTopBar extends StatelessWidget {
                               fontWeight: FontWeight.bold,
                               color: forceDark
                                   ? AppColors.romanceInk
-                                  : (isDark ? AppColors.darkInk : AppColors.lightInk),
+                                  : palette.primaryText,
                             ),
                           ),
                         ],
@@ -294,7 +294,7 @@ class AppTopBar extends StatelessWidget {
                   child: CircleAvatar(
                     backgroundColor: forceDark
                         ? AppColors.romanceCard
-                        : (isDark ? AppColors.darkCard : AppColors.lightSurface),
+                        : palette.flatSurfaceColor(isDark),
                     backgroundImage: user?.avatarUrl != null ? CachedNetworkImageProvider(user!.avatarUrl!) : null,
                     child: user?.avatarUrl == null
                         ? Text(
@@ -306,7 +306,7 @@ class AppTopBar extends StatelessWidget {
                               fontWeight: FontWeight.bold,
                               color: forceDark
                                   ? AppColors.romanceInk
-                                  : (isDark ? AppColors.darkInk : AppColors.lightInk),
+                                  : palette.primaryText,
                             ),
                           )
                         : null,
