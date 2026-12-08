@@ -1127,6 +1127,7 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
                     : (telemetry.lastActivityAt != null
                         ? 'Last active ${_formatRelativeTime(telemetry.lastActivityAt)} (${DateFormat('MMM d, h:mm a').format(telemetry.lastActivityAt!.toLocal())}) · $appTodayStr today'
                         : '$appTodayStr in app today'));
+            final pastSummaries = context.watch<StageProvider>().partnerDailySummaries;
             return Column(
               children: [
                 _metricTile(
@@ -1138,7 +1139,7 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
                   pal: pal,
                   fullWidth: true,
                 ),
-                if (stage.partnerDailySummaries.isNotEmpty) ...[
+                if (pastSummaries.isNotEmpty) ...[
                   const SizedBox(height: 8),
                   Container(
                     width: double.infinity,
@@ -1158,7 +1159,7 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(
-                                'PAST DAYS ACTIVITY (${stage.partnerDailySummaries.length})',
+                                'PAST DAYS ACTIVITY (${pastSummaries.length})',
                                 style: TextStyle(
                                   fontSize: 10.5,
                                   letterSpacing: 0.7,
@@ -1178,7 +1179,7 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
                         ),
                         if (_showPastAppActivity) ...[
                           const SizedBox(height: 8),
-                          ...stage.partnerDailySummaries.take(7).map((day) {
+                          ...pastSummaries.take(7).map((day) {
                             final parsedDay = DateTime.tryParse(day.dateKey);
                             final dateLabel = parsedDay != null
                                 ? DateFormat('EEE, MMM d').format(parsedDay)
