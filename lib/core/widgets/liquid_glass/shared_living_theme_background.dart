@@ -21,9 +21,18 @@ class SharedLivingThemeBackground extends StatelessWidget {
     final c1 = palette.gradientColors.length > 1 ? palette.gradientColors[1] : c0;
     final c2 = palette.gradientColors.length > 2 ? palette.gradientColors[2] : c1;
 
-    final topColor = Color.alphaBlend(c0.withValues(alpha: isDark ? 0.22 : 0.16), palette.canvasBackground);
-    final midColor = Color.alphaBlend(c1.withValues(alpha: isDark ? 0.12 : 0.09), palette.canvasBackground);
-    final bottomColor = Color.alphaBlend(c2.withValues(alpha: isDark ? 0.18 : 0.14), palette.canvasBackground);
+    final topColor = Color.alphaBlend(
+      c0.withValues(alpha: isDark ? 0.36 : 0.24),
+      palette.canvasBackground,
+    );
+    final midColor = Color.alphaBlend(
+      c1.withValues(alpha: isDark ? 0.22 : 0.15),
+      palette.canvasBackground,
+    );
+    final bottomColor = Color.alphaBlend(
+      c2.withValues(alpha: isDark ? 0.30 : 0.20),
+      palette.canvasBackground,
+    );
 
     return BoxDecoration(
       gradient: LinearGradient(
@@ -58,7 +67,7 @@ class SharedLivingThemeBackground extends StatelessWidget {
                       center: const Alignment(-0.75, -0.78),
                       radius: 1.05,
                       colors: [
-                        c0.withValues(alpha: isDark ? 0.22 : 0.18),
+                        c0.withValues(alpha: isDark ? 0.32 : 0.24),
                         Colors.transparent,
                       ],
                     ),
@@ -70,7 +79,7 @@ class SharedLivingThemeBackground extends StatelessWidget {
                       center: const Alignment(0.80, 0.72),
                       radius: 1.0,
                       colors: [
-                        c2.withValues(alpha: isDark ? 0.16 : 0.14),
+                        c2.withValues(alpha: isDark ? 0.24 : 0.18),
                         Colors.transparent,
                       ],
                     ),

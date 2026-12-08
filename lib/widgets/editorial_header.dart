@@ -30,16 +30,18 @@ class EditorialHeader extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            eyebrow.toUpperCase(),
-            style: TextStyle(
-              fontSize: 10.5,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1.9,
-              color: palette.accentColor,
+          if (eyebrow.trim().isNotEmpty && !eyebrow.trim().startsWith('0')) ...[
+            Text(
+              eyebrow.toUpperCase(),
+              style: TextStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1.9,
+                color: palette.accentColor,
+              ),
             ),
-          ),
-          const SizedBox(height: 5),
+            const SizedBox(height: 5),
+          ],
           Text(
             title,
             style: TextStyle(

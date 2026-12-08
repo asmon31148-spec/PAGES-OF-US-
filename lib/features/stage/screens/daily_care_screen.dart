@@ -526,12 +526,14 @@ class _DailyCareScreenState extends State<DailyCareScreen> with SingleTickerProv
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 6),
       decoration: BoxDecoration(
-        color: palette.flatSurfaceColor(isDark),
+        color: palette.cardBackground,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: isDone
               ? palette.accentColor.withValues(alpha: 0.48)
-              : palette.crispBorderColor(isDark),
+              : (isDark
+                  ? Colors.white.withValues(alpha: 0.10)
+                  : Colors.black.withValues(alpha: 0.08)),
           width: 1.0,
         ),
       ),

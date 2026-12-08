@@ -82,9 +82,6 @@ class _TogetherScreenState extends State<TogetherScreen>
                     height: 225,
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(24),
-                      border: Border.all(
-                        color: accent.withValues(alpha: 0.38),
-                      ),
                       boxShadow: isDark
                           ? null
                           : [
@@ -95,10 +92,18 @@ class _TogetherScreenState extends State<TogetherScreen>
                               ),
                             ],
                     ),
-                    clipBehavior: Clip.antiAlias,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
+                    foregroundDecoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(
+                        color: accent.withValues(alpha: 0.38),
+                        width: 1.0,
+                      ),
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(24),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
                         Image.asset(
                           'assets/cinema_hero.jpg',
                           fit: BoxFit.cover,
@@ -220,6 +225,7 @@ class _TogetherScreenState extends State<TogetherScreen>
                         ),
                       ],
                     ),
+                    ),
                   ),
                 ),
 
@@ -232,7 +238,9 @@ class _TogetherScreenState extends State<TogetherScreen>
                   subtitle: isPlaying && currentTrack != null
                       ? 'Playing: $currentTrack'
                       : 'Start a shared queue and listen in sync.',
-                  accentColor: accent,
+                  accentColor: isDark
+                      ? const Color(0xFF38BDF8)
+                      : const Color(0xFF0284C7),
                   inkColor: ink,
                   mutedColor: muted,
                   isDark: isDark,
@@ -247,7 +255,9 @@ class _TogetherScreenState extends State<TogetherScreen>
                   icon: Icons.touch_app_outlined,
                   title: 'Touch Sanctuary',
                   subtitle: 'Send a kiss, draw, or share a live pulse.',
-                  accentColor: accent,
+                  accentColor: isDark
+                      ? const Color(0xFFFB7185)
+                      : const Color(0xFFE11D48),
                   inkColor: ink,
                   mutedColor: muted,
                   isDark: isDark,
@@ -260,7 +270,9 @@ class _TogetherScreenState extends State<TogetherScreen>
                   icon: Icons.library_music_outlined,
                   title: 'Music Sanctuary',
                   subtitle: 'Songs, playlists, offline music & atmosphere mixer.',
-                  accentColor: accent,
+                  accentColor: isDark
+                      ? const Color(0xFFA78BFA)
+                      : const Color(0xFF7C3AED),
                   inkColor: ink,
                   mutedColor: muted,
                   isDark: isDark,
@@ -275,7 +287,9 @@ class _TogetherScreenState extends State<TogetherScreen>
                       ? '$partnerName’s Dossier'
                       : 'Partner Dossier',
                   subtitle: 'See shared signals, route & send a whisper.',
-                  accentColor: accent,
+                  accentColor: isDark
+                      ? const Color(0xFF34D399)
+                      : const Color(0xFF059669),
                   inkColor: ink,
                   mutedColor: muted,
                   isDark: isDark,
@@ -292,7 +306,9 @@ class _TogetherScreenState extends State<TogetherScreen>
                   subtitle: isGentleMode
                       ? 'Gentle Mode is active — soft check-ins enabled'
                       : 'Hydration, mood check-ins & gentle care nudges.',
-                  accentColor: accent,
+                  accentColor: isDark
+                      ? const Color(0xFFFBBF24)
+                      : const Color(0xFFD97706),
                   inkColor: ink,
                   mutedColor: muted,
                   isDark: isDark,

@@ -17,7 +17,7 @@ import '../../../core/services/media_upload_service.dart';
 import '../../../data/models/vault_item.dart';
 import '../../../providers/vault_provider.dart';
 import '../../music/theme/glass_tokens.dart';
-import '../../music/widgets/glass/glass_ambient_background.dart';
+import '../../../core/widgets/liquid_glass/shared_living_theme_background.dart';
 import '../widgets/vault_emblem.dart';
 import '../widgets/animated_vault_cover.dart';
 import '../../../widgets/sanctuary_voice_player.dart';
@@ -71,7 +71,7 @@ class _NewVaultScreenState extends State<NewVaultScreen> {
   bool _isRecordingVoice = false;
   Timer? _recordTimer;
 
-  String _backgroundSong = 'lofi_sanctuary'; // 'lofi_sanctuary', 'romantic_piano', 'acoustic_warmth', 'none'
+  String _backgroundSong = 'none'; // 'none', 'lofi_sanctuary', 'rain', 'ocean', 'breeze', 'fireplace', 'birds'
   File? _customAudioFile;
   String? _selectedDownloadedSongTitle;
 
@@ -113,7 +113,7 @@ class _NewVaultScreenState extends State<NewVaultScreen> {
       _remoteVideoUrl = v.videoUrl;
       _remoteVoiceUrl = v.voiceNoteUrl;
       _voiceDurationSeconds = v.voiceNoteDurationSeconds ?? 0;
-      _backgroundSong = v.backgroundSong ?? 'lofi_sanctuary';
+      _backgroundSong = v.backgroundSong ?? 'none';
     }
   }
 
@@ -473,8 +473,7 @@ class _NewVaultScreenState extends State<NewVaultScreen> {
     final isEditing = widget.initialVault != null;
     final memoriesCount = _calculateMemoriesCount();
 
-    return GlassAmbientBackground(
-      fallbackColor: Color(_selectedColor),
+    return SharedLivingThemeBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: AppBar(
@@ -502,7 +501,7 @@ class _NewVaultScreenState extends State<NewVaultScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // 1. Live Preview Card (Matching Mockup Image 2)
+                // 1. Live Preview Card
                 _buildLivePreviewCard(memoriesCount),
                 const SizedBox(height: 28),
 
@@ -512,13 +511,7 @@ class _NewVaultScreenState extends State<NewVaultScreen> {
                 _buildCoverUploadArea(),
                 const SizedBox(height: 24),
 
-                // 3. Photos Horizontal Section (Optional)
-                _buildSectionHeader('PHOTOS (OPTIONAL)'),
-                const SizedBox(height: 10),
-                _buildPhotosHorizontalList(),
-                const SizedBox(height: 24),
-
-                // 4. Vault Name Section
+                // 3. Vault Name Section
                 _buildSectionHeader('VAULT NAME'),
                 const SizedBox(height: 8),
                 TextField(
@@ -540,19 +533,13 @@ class _NewVaultScreenState extends State<NewVaultScreen> {
                 ),
                 const SizedBox(height: 26),
 
-                // 5. Choose Color Section
+                // 4. Choose Color Section (inside-vault theme)
                 _buildSectionHeader('CHOOSE A COLOR'),
                 const SizedBox(height: 12),
                 _buildColorPicker(),
                 const SizedBox(height: 26),
 
-                // 6. Emblem Section
-                _buildSectionHeader('EMBLEM'),
-                const SizedBox(height: 12),
-                _buildEmblemSelector(),
-                const SizedBox(height: 26),
-
-                // 7. Special Date Section
+                // 5. Special Date Section
                 _buildSectionHeader('SPECIAL DATE'),
                 const SizedBox(height: 10),
                 InkWell(
@@ -581,21 +568,13 @@ class _NewVaultScreenState extends State<NewVaultScreen> {
                 ),
                 const SizedBox(height: 26),
 
-                // 8. Access Mode Section
-                _buildSectionHeader('ACCESS MODE'),
+                // 6. Content & Memories (Photos, Event Video, Voice Memo, The Letter)
+                _buildSectionHeader('CONTENT & MEMORIES'),
                 const SizedBox(height: 12),
-                _buildAccessModeSelector(),
-                const SizedBox(height: 26),
-
-                // 9. Media & Extras: Video, Voice Memo, Music
-                _buildSectionHeader('MEDIA & MEMORIES'),
+                _buildPhotosHorizontalList(),
                 const SizedBox(height: 12),
                 _buildMediaAndExtras(),
-                const SizedBox(height: 26),
-
-                // 10. The Letter Section
-                _buildSectionHeader('THE LETTER'),
-                const SizedBox(height: 10),
+                const SizedBox(height: 12),
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
@@ -615,6 +594,18 @@ class _NewVaultScreenState extends State<NewVaultScreen> {
                     ),
                   ),
                 ),
+                const SizedBox(height: 26),
+
+                // 7. Access Mode Section
+                _buildSectionHeader('ACCESS MODE'),
+                const SizedBox(height: 12),
+                _buildAccessModeSelector(),
+                const SizedBox(height: 26),
+
+                // 8. Background Song Section (Default: None)
+                _buildSectionHeader('BACKGROUND SONG'),
+                const SizedBox(height: 12),
+                _buildBackgroundSongSection(),
                 const SizedBox(height: 36),
 
                 // 11. Create / Save Button
@@ -734,120 +725,125 @@ class _NewVaultScreenState extends State<NewVaultScreen> {
         decoration: BoxDecoration(
           color: Color(_selectedColor).withValues(alpha: 0.85),
           borderRadius: BorderRadius.circular(24),
+        ),
+        foregroundDecoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(24),
           border: Border.all(
             color: const Color(0xFFD4AF37).withValues(alpha: 0.65),
             width: 1.0,
           ),
         ),
-        child: Stack(
-          children: [
-            // Top lock badge (flat crisp pill, zero BackdropFilter)
-            Positioned(
-              top: 12,
-              right: 12,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.65),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFD4AF37).withValues(alpha: 0.5)),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(badgeIcon, size: 10, color: const Color(0xFFD4AF37)),
-                    const SizedBox(width: 4),
-                    Text(
-                      badgeText,
-                      style: const TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.w600),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-
-            // Center emblem or cover image preview
-            Center(
-              child: _localCoverFile != null
-                  ? ClipRRect(
-                      borderRadius: BorderRadius.circular(18),
-                      child: Image.file(
-                        _localCoverFile!,
-                        width: 96,
-                        height: 96,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(24),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              // Full-bleed cover preview (matches real Vault card)
+              if (_localCoverFile != null)
+                Image.file(
+                  _localCoverFile!,
+                  fit: BoxFit.cover,
+                )
+              else if (_remoteCoverUrl != null && _remoteCoverUrl!.isNotEmpty)
+                AnimatedVaultCover.isPreset(_remoteCoverUrl)
+                    ? AnimatedVaultCover(coverToken: _remoteCoverUrl!)
+                    : CachedNetworkImage(
+                        imageUrl: _remoteCoverUrl!,
                         fit: BoxFit.cover,
-                      ),
-                    )
-                  : (_remoteCoverUrl != null && _remoteCoverUrl!.isNotEmpty)
-                      ? ClipRRect(
-                          borderRadius: BorderRadius.circular(18),
-                          child: SizedBox(
-                            width: 96,
-                            height: 96,
-                            child: AnimatedVaultCover.isPreset(_remoteCoverUrl)
-                                ? AnimatedVaultCover(coverToken: _remoteCoverUrl!)
-                                : CachedNetworkImage(
-                                    imageUrl: _remoteCoverUrl!,
-                                    width: 96,
-                                    height: 96,
-                                    fit: BoxFit.cover,
-                                  ),
-                          ),
-                        )
-                      : Container(
-                          width: 80,
-                          height: 80,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: Colors.white.withValues(alpha: 0.14),
-                            border: Border.all(color: Colors.white.withValues(alpha: 0.3), width: 1.0),
-                          ),
-                          child: Center(
-                            child: VaultEmblem(shape: _selectedEmblem, size: 48),
-                          ),
-                        ),
-            ),
-
-            // Bottom title & creator flat ribbon
-            Positioned(
-              left: 12,
-              right: 12,
-              bottom: 12,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.52),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: Colors.white.withValues(alpha: 0.22), width: 1.0),
+                      )
+              else
+                Center(
+                  child: Container(
+                    width: 72,
+                    height: 72,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.white.withValues(alpha: 0.14),
+                      border: Border.all(color: Colors.white.withValues(alpha: 0.3), width: 1.0),
+                    ),
+                    child: const Center(
+                      child: Icon(Icons.auto_awesome_rounded, color: Colors.white70, size: 30),
+                    ),
+                  ),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      cardTitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: -0.2,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'By You · $memoriesCount memories',
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.78),
-                        fontSize: 10.5,
-                      ),
-                    ),
-                  ],
+
+              // Bottom dark scrim for legible ribbon
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                height: 110,
+                child: Container(
+                  color: Colors.black.withValues(alpha: 0.45),
                 ),
               ),
-            ),
-          ],
+
+              // Top lock badge (flat crisp pill, zero BackdropFilter)
+              Positioned(
+                top: 12,
+                right: 12,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.65),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFD4AF37).withValues(alpha: 0.5)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(badgeIcon, size: 10, color: const Color(0xFFD4AF37)),
+                      const SizedBox(width: 4),
+                      Text(
+                        badgeText,
+                        style: const TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.w600),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              // Bottom title & creator flat ribbon
+              Positioned(
+                left: 12,
+                right: 12,
+                bottom: 12,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.52),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: Colors.white.withValues(alpha: 0.22), width: 1.0),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        cardTitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: -0.2,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'By You · $memoriesCount memories',
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.78),
+                          fontSize: 10.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -1382,99 +1378,99 @@ class _NewVaultScreenState extends State<NewVaultScreen> {
             isDark: true,
           ),
         ],
-        const SizedBox(height: 10),
+      ],
+    );
+  }
 
-        // Background Music Selector
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          decoration: BoxDecoration(
-            color: const Color(0xFF16141F),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: Colors.white12),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _buildBackgroundSongSection() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF16141F),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.white12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Row(
-                children: [
-                  const Icon(Icons.music_note_rounded, color: Color(0xFFD4AF37), size: 20),
-                  const SizedBox(width: 14),
-                  const Expanded(
-                    child: Text(
-                      'Background Song',
-                      style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  _buildMusicChip('lofi_sanctuary', '☕ Lo-fi Sanctuary'),
-                  _buildMusicChip('rain', '🌧️ Gentle Rain'),
-                  _buildMusicChip('ocean', '🌊 Ocean Waves'),
-                  _buildMusicChip('breeze', '🍃 Night Breeze'),
-                  _buildMusicChip('fireplace', '🔥 Cozy Fireplace'),
-                  _buildMusicChip('birds', '🐦 Morning Birds'),
-                  _buildMusicChip('none', '🔇 None'),
-                  ActionChip(
-                    backgroundColor: (_selectedDownloadedSongTitle != null)
-                        ? const Color(0xFFD4AF37).withOpacity(0.2)
-                        : const Color(0xFF1E1A29),
-                    side: BorderSide(
-                      color: (_selectedDownloadedSongTitle != null)
-                          ? const Color(0xFFD4AF37)
-                          : Colors.white12,
-                    ),
-                    avatar: const Icon(Icons.download_done_rounded, size: 14, color: Color(0xFFD4AF37)),
-                    label: Text(
-                      _selectedDownloadedSongTitle != null
-                          ? '🎵 $_selectedDownloadedSongTitle ✓'
-                          : '🎵 From Downloaded Music',
-                      style: TextStyle(
-                        color: (_selectedDownloadedSongTitle != null)
-                            ? const Color(0xFFD4AF37)
-                            : Colors.white70,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    onPressed: _pickDownloadedMusic,
-                  ),
-                  ActionChip(
-                    backgroundColor: (_backgroundSong == 'custom' || (_backgroundSong != null && _backgroundSong!.startsWith('http')))
-                        ? const Color(0xFFD4AF37).withOpacity(0.2)
-                        : const Color(0xFF1E1A29),
-                    side: BorderSide(
-                      color: (_backgroundSong == 'custom' || (_backgroundSong != null && _backgroundSong!.startsWith('http')))
-                          ? const Color(0xFFD4AF37)
-                          : Colors.white12,
-                    ),
-                    avatar: const Icon(Icons.upload_file_rounded, size: 14, color: Color(0xFFD4AF37)),
-                    label: Text(
-                      _customAudioFile != null
-                          ? 'Custom: ${p.basename(_customAudioFile!.path)} ✓'
-                          : (_backgroundSong != null && _backgroundSong!.startsWith('http')
-                              ? 'Custom Song Saved ✓'
-                              : '+ Upload Custom Song'),
-                      style: TextStyle(
-                        color: (_backgroundSong == 'custom' || (_backgroundSong != null && _backgroundSong!.startsWith('http')))
-                            ? const Color(0xFFD4AF37)
-                            : Colors.white70,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    onPressed: _pickCustomAudio,
-                  ),
-                ],
+              const Icon(Icons.music_note_rounded, color: Color(0xFFD4AF37), size: 20),
+              const SizedBox(width: 14),
+              const Expanded(
+                child: Text(
+                  'Background Song',
+                  style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
+                ),
               ),
             ],
           ),
-        ),
-      ],
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _buildMusicChip('none', '🔇 None'),
+              _buildMusicChip('lofi_sanctuary', '☕ Lo-fi Sanctuary'),
+              _buildMusicChip('rain', '🌧️ Gentle Rain'),
+              _buildMusicChip('ocean', '🌊 Ocean Waves'),
+              _buildMusicChip('breeze', '🍃 Night Breeze'),
+              _buildMusicChip('fireplace', '🔥 Cozy Fireplace'),
+              _buildMusicChip('birds', '🐦 Morning Birds'),
+              ActionChip(
+                backgroundColor: (_selectedDownloadedSongTitle != null)
+                    ? const Color(0xFFD4AF37).withOpacity(0.2)
+                    : const Color(0xFF1E1A29),
+                side: BorderSide(
+                  color: (_selectedDownloadedSongTitle != null)
+                      ? const Color(0xFFD4AF37)
+                      : Colors.white12,
+                ),
+                avatar: const Icon(Icons.download_done_rounded, size: 14, color: Color(0xFFD4AF37)),
+                label: Text(
+                  _selectedDownloadedSongTitle != null
+                      ? '🎵 $_selectedDownloadedSongTitle ✓'
+                      : '🎵 From Downloaded Music',
+                  style: TextStyle(
+                    color: (_selectedDownloadedSongTitle != null)
+                        ? const Color(0xFFD4AF37)
+                        : Colors.white70,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                onPressed: _pickDownloadedMusic,
+              ),
+              ActionChip(
+                backgroundColor: (_backgroundSong == 'custom' || (_backgroundSong != null && _backgroundSong!.startsWith('http')))
+                    ? const Color(0xFFD4AF37).withOpacity(0.2)
+                    : const Color(0xFF1E1A29),
+                side: BorderSide(
+                  color: (_backgroundSong == 'custom' || (_backgroundSong != null && _backgroundSong!.startsWith('http')))
+                      ? const Color(0xFFD4AF37)
+                      : Colors.white12,
+                ),
+                avatar: const Icon(Icons.upload_file_rounded, size: 14, color: Color(0xFFD4AF37)),
+                label: Text(
+                  _customAudioFile != null
+                      ? 'Custom: ${p.basename(_customAudioFile!.path)} ✓'
+                      : (_backgroundSong != null && _backgroundSong!.startsWith('http')
+                          ? 'Custom Song Saved ✓'
+                          : '+ Upload Custom Song'),
+                  style: TextStyle(
+                    color: (_backgroundSong == 'custom' || (_backgroundSong != null && _backgroundSong!.startsWith('http')))
+                        ? const Color(0xFFD4AF37)
+                        : Colors.white70,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                onPressed: _pickCustomAudio,
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 

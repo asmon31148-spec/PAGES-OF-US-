@@ -1301,26 +1301,40 @@ class NotificationService {
             body,
             scheduledDate,
             NotificationDetails(android: androidDetails),
-            androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+            androidScheduleMode: AndroidScheduleMode.alarmClock,
             uiLocalNotificationDateInterpretation:
                 UILocalNotificationDateInterpretation.absoluteTime,
             matchDateTimeComponents: DateTimeComponents.time,
             payload: 'daily_care:${item.id}',
           );
         } catch (_) {
-          // Graceful fallback if OS exact-alarm toggle was revoked
-          await _localNotifications.zonedSchedule(
-            notifId,
-            title,
-            body,
-            scheduledDate,
-            NotificationDetails(android: androidDetails),
-            androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-            uiLocalNotificationDateInterpretation:
-                UILocalNotificationDateInterpretation.absoluteTime,
-            matchDateTimeComponents: DateTimeComponents.time,
-            payload: 'daily_care:${item.id}',
-          );
+          try {
+            await _localNotifications.zonedSchedule(
+              notifId,
+              title,
+              body,
+              scheduledDate,
+              NotificationDetails(android: androidDetails),
+              androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+              uiLocalNotificationDateInterpretation:
+                  UILocalNotificationDateInterpretation.absoluteTime,
+              matchDateTimeComponents: DateTimeComponents.time,
+              payload: 'daily_care:${item.id}',
+            );
+          } catch (_) {
+            await _localNotifications.zonedSchedule(
+              notifId,
+              title,
+              body,
+              scheduledDate,
+              NotificationDetails(android: androidDetails),
+              androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+              uiLocalNotificationDateInterpretation:
+                  UILocalNotificationDateInterpretation.absoluteTime,
+              matchDateTimeComponents: DateTimeComponents.time,
+              payload: 'daily_care:${item.id}',
+            );
+          }
         }
 
         debugPrint('[NotificationService] Scheduled Daily Care "${item.title}" at ${item.scheduledTime} (ID: $notifId, Next: $scheduledDate)');

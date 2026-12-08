@@ -671,17 +671,23 @@ class _VaultScreenState extends State<VaultScreen> {
           color: isDark
               ? Colors.white.withValues(alpha: 0.08)
               : Colors.white.withValues(alpha: 0.86),
+        ),
+        foregroundDecoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(22),
           border: Border.all(
             color: isLocked
-                ? (const Color(0xFFD4AF37).withValues(alpha: 0.45))
-                : (isDark ? Colors.white.withValues(alpha: 0.16) : Colors.black.withValues(alpha: 0.10)),
+                ? const Color(0xFFD4AF37).withValues(alpha: 0.50)
+                : (isDark
+                    ? Colors.white.withValues(alpha: 0.18)
+                    : Colors.black.withValues(alpha: 0.12)),
             width: 1.0,
           ),
         ),
-        clipBehavior: Clip.antiAlias,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(22),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
             // 1. Cover Image (Animated Preset or Network Photo) or Liquid Jewel Vault Base
             if (hasCoverImage)
               AnimatedVaultCover.isPreset(vault.coverImageUrl)
@@ -796,6 +802,7 @@ class _VaultScreenState extends State<VaultScreen> {
                 ),
               ),
           ],
+        ),
         ),
       ),
     );
