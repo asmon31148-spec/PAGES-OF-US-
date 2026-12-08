@@ -248,46 +248,47 @@ warning • The value of the local variable 'existingSpace' isn't used. Try remo
    info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/auth/widgets/pairing_modal.dart:108:62 • deprecated_member_use
    info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/auth/widgets/pairing_modal.dart:276:45 • deprecated_member_use
    info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/auth/widgets/pairing_modal.dart:278:64 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:477:31 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:481:71 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:783:52 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:785:71 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:811:52 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:827:49 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:829:53 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:830:50 • deprecated_member_use
-   info • 'activeColor' is deprecated and shouldn't be used. Use activeThumbColor or activeTrackColor instead. This feature was deprecated after v3.31.0-2.0.pre. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:894:19 • deprecated_member_use
-warning • The operand can't be 'null', so the condition is always 'true'. Remove the condition • lib/features/dossier/screens/obsession_dossier_screen.dart:995:55 • unnecessary_null_comparison
-warning • The receiver can't be null, so the null-aware operator '?.' is unnecessary. Try replacing the operator '?.' with '.' • lib/features/dossier/screens/obsession_dossier_screen.dart:998:54 • invalid_null_aware_operator
-warning • The receiver can't be null, so the null-aware operator '?.' is unnecessary. Try replacing the operator '?.' with '.' • lib/features/dossier/screens/obsession_dossier_screen.dart:999:52 • invalid_null_aware_operator
-warning • The receiver can't be null, so the null-aware operator '?.' is unnecessary. Try replacing the operator '?.' with '.' • lib/features/dossier/screens/obsession_dossier_screen.dart:1004:59 • invalid_null_aware_operator
-warning • The '!' will have no effect because the receiver can't be null. Try removing the '!' operator • lib/features/dossier/screens/obsession_dossier_screen.dart:1005:46 • unnecessary_non_null_assertion
-warning • The receiver can't be null, so the null-aware operator '?.' is unnecessary. Try replacing the operator '?.' with '.' • lib/features/dossier/screens/obsession_dossier_screen.dart:1135:21 • invalid_null_aware_operator
-warning • The receiver can't be null, so the null-aware operator '?.' is unnecessary. Try replacing the operator '?.' with '.' • lib/features/dossier/screens/obsession_dossier_screen.dart:1154:57 • invalid_null_aware_operator
-warning • The receiver can't be null, so the null-aware operator '?.' is unnecessary. Try replacing the operator '?.' with '.' • lib/features/dossier/screens/obsession_dossier_screen.dart:1158:27 • invalid_null_aware_operator
-warning • The receiver can't be null, so the null-aware operator '?.' is unnecessary. Try replacing the operator '?.' with '.' • lib/features/dossier/screens/obsession_dossier_screen.dart:1159:26 • invalid_null_aware_operator
-warning • The '!' will have no effect because the receiver can't be null. Try removing the '!' operator • lib/features/dossier/screens/obsession_dossier_screen.dart:1160:52 • unnecessary_non_null_assertion
-warning • The receiver can't be null, so the null-aware operator '?.' is unnecessary. Try replacing the operator '?.' with '.' • lib/features/dossier/screens/obsession_dossier_screen.dart:1161:57 • invalid_null_aware_operator
-warning • The '!' will have no effect because the receiver can't be null. Try removing the '!' operator • lib/features/dossier/screens/obsession_dossier_screen.dart:1162:54 • unnecessary_non_null_assertion
-warning • The operand can't be 'null', so the condition is always 'true'. Remove the condition • lib/features/dossier/screens/obsession_dossier_screen.dart:1298:55 • unnecessary_null_comparison
-warning • The '!' will have no effect because the receiver can't be null. Try removing the '!' operator • lib/features/dossier/screens/obsession_dossier_screen.dart:1298:84 • unnecessary_non_null_assertion
-warning • The value of the local variable 'mood' isn't used. Try removing the variable or using it • lib/features/dossier/screens/obsession_dossier_screen.dart:1361:11 • unused_local_variable
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:1462:42 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:1537:29 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:1735:51 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:1775:58 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:1777:64 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:1799:41 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:1873:56 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:1875:62 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:1913:79 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:1959:41 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:1961:60 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:1987:42 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:2047:41 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:2076:41 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:2199:38 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:2202:71 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:737:52 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:739:71 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:765:52 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:781:49 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:783:53 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:784:50 • deprecated_member_use
+   info • 'activeColor' is deprecated and shouldn't be used. Use activeThumbColor or activeTrackColor instead. This feature was deprecated after v3.31.0-2.0.pre. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:848:19 • deprecated_member_use
+warning • The operand can't be 'null', so the condition is always 'true'. Remove the condition • lib/features/dossier/screens/obsession_dossier_screen.dart:949:55 • unnecessary_null_comparison
+warning • The receiver can't be null, so the null-aware operator '?.' is unnecessary. Try replacing the operator '?.' with '.' • lib/features/dossier/screens/obsession_dossier_screen.dart:952:54 • invalid_null_aware_operator
+warning • The receiver can't be null, so the null-aware operator '?.' is unnecessary. Try replacing the operator '?.' with '.' • lib/features/dossier/screens/obsession_dossier_screen.dart:953:52 • invalid_null_aware_operator
+warning • The receiver can't be null, so the null-aware operator '?.' is unnecessary. Try replacing the operator '?.' with '.' • lib/features/dossier/screens/obsession_dossier_screen.dart:958:59 • invalid_null_aware_operator
+warning • The '!' will have no effect because the receiver can't be null. Try removing the '!' operator • lib/features/dossier/screens/obsession_dossier_screen.dart:959:46 • unnecessary_non_null_assertion
+warning • The receiver can't be null, so the null-aware operator '?.' is unnecessary. Try replacing the operator '?.' with '.' • lib/features/dossier/screens/obsession_dossier_screen.dart:1089:21 • invalid_null_aware_operator
+warning • The receiver can't be null, so the null-aware operator '?.' is unnecessary. Try replacing the operator '?.' with '.' • lib/features/dossier/screens/obsession_dossier_screen.dart:1108:57 • invalid_null_aware_operator
+warning • The receiver can't be null, so the null-aware operator '?.' is unnecessary. Try replacing the operator '?.' with '.' • lib/features/dossier/screens/obsession_dossier_screen.dart:1112:27 • invalid_null_aware_operator
+warning • The receiver can't be null, so the null-aware operator '?.' is unnecessary. Try replacing the operator '?.' with '.' • lib/features/dossier/screens/obsession_dossier_screen.dart:1113:26 • invalid_null_aware_operator
+warning • The '!' will have no effect because the receiver can't be null. Try removing the '!' operator • lib/features/dossier/screens/obsession_dossier_screen.dart:1114:52 • unnecessary_non_null_assertion
+warning • The receiver can't be null, so the null-aware operator '?.' is unnecessary. Try replacing the operator '?.' with '.' • lib/features/dossier/screens/obsession_dossier_screen.dart:1115:57 • invalid_null_aware_operator
+warning • The '!' will have no effect because the receiver can't be null. Try removing the '!' operator • lib/features/dossier/screens/obsession_dossier_screen.dart:1116:54 • unnecessary_non_null_assertion
+  error • Undefined name 'stage'. Try correcting the name to one that is defined, or defining the name • lib/features/dossier/screens/obsession_dossier_screen.dart:1141:21 • undefined_identifier
+  error • Undefined name 'stage'. Try correcting the name to one that is defined, or defining the name • lib/features/dossier/screens/obsession_dossier_screen.dart:1161:56 • undefined_identifier
+  error • Undefined name 'stage'. Try correcting the name to one that is defined, or defining the name • lib/features/dossier/screens/obsession_dossier_screen.dart:1181:30 • undefined_identifier
+warning • The operand can't be 'null', so the condition is always 'true'. Remove the condition • lib/features/dossier/screens/obsession_dossier_screen.dart:1318:55 • unnecessary_null_comparison
+warning • The '!' will have no effect because the receiver can't be null. Try removing the '!' operator • lib/features/dossier/screens/obsession_dossier_screen.dart:1318:84 • unnecessary_non_null_assertion
+warning • The value of the local variable 'mood' isn't used. Try removing the variable or using it • lib/features/dossier/screens/obsession_dossier_screen.dart:1381:11 • unused_local_variable
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:1482:42 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:1557:29 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:1755:51 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:1795:58 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:1797:64 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:1819:41 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:1893:56 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:1895:62 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:1933:79 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:1979:41 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:1981:60 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:2007:42 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:2067:41 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:2096:41 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:2219:38 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:2222:71 • deprecated_member_use
 warning • Unused import: '../../../core/utils/author_identity.dart'. Try removing the import directive • lib/features/memories/screens/letter_book_screen.dart:6:8 • unused_import
 warning • Unused import: '../../../core/widgets/liquid_glass/liquid_glass_background.dart'. Try removing the import directive • lib/features/memories/screens/letter_book_screen.dart:7:8 • unused_import
 warning • The declaration '_cyclePaperTint' isn't referenced. Try removing the declaration of '_cyclePaperTint' • lib/features/memories/screens/letter_book_screen.dart:129:16 • unused_element
@@ -295,31 +296,31 @@ warning • The declaration '_cyclePaperTint' isn't referenced. Try removing the
    info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/memories/screens/letter_book_screen.dart:486:74 • deprecated_member_use
    info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/memories/screens/letter_book_screen.dart:494:66 • deprecated_member_use
 warning • The value of the local variable 'auth' isn't used. Try removing the variable or using it • lib/features/memories/screens/letter_book_screen.dart:546:11 • unused_local_variable
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/memories/screens/letter_book_screen.dart:618:63 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/memories/screens/letter_book_screen.dart:618:96 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/memories/screens/letter_book_screen.dart:889:47 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/memories/screens/letter_book_screen.dart:889:80 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/memories/screens/letter_book_screen.dart:893:35 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/memories/screens/letter_book_screen.dart:912:38 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/memories/screens/letter_book_screen.dart:966:50 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/memories/screens/letter_book_screen.dart:1004:92 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/memories/screens/letter_book_screen.dart:1032:66 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/memories/screens/letter_book_screen.dart:1036:49 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/memories/screens/letter_book_screen.dart:1050:66 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/memories/screens/letter_book_screen.dart:1077:51 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/memories/screens/letter_book_screen.dart:1128:34 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/memories/screens/letter_book_screen.dart:1157:46 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/memories/screens/letter_book_screen.dart:1196:69 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/memories/screens/letter_book_screen.dart:1199:100 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/memories/screens/letter_book_screen.dart:1201:69 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/memories/screens/letter_book_screen.dart:1226:50 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/memories/screens/letter_book_screen.dart:1239:44 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/memories/screens/letter_book_screen.dart:1302:47 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/memories/screens/letter_book_screen.dart:1302:80 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/memories/screens/letter_book_screen.dart:1327:38 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/memories/screens/letter_book_screen.dart:1328:57 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/memories/screens/letter_book_screen.dart:1352:43 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/memories/screens/letter_book_screen.dart:1354:62 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/memories/screens/letter_book_screen.dart:615:63 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/memories/screens/letter_book_screen.dart:615:96 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/memories/screens/letter_book_screen.dart:886:47 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/memories/screens/letter_book_screen.dart:886:80 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/memories/screens/letter_book_screen.dart:890:35 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/memories/screens/letter_book_screen.dart:909:38 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/memories/screens/letter_book_screen.dart:963:50 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/memories/screens/letter_book_screen.dart:1001:92 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/memories/screens/letter_book_screen.dart:1029:66 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/memories/screens/letter_book_screen.dart:1033:49 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/memories/screens/letter_book_screen.dart:1047:66 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/memories/screens/letter_book_screen.dart:1074:51 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/memories/screens/letter_book_screen.dart:1125:34 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/memories/screens/letter_book_screen.dart:1154:46 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/memories/screens/letter_book_screen.dart:1193:69 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/memories/screens/letter_book_screen.dart:1196:100 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/memories/screens/letter_book_screen.dart:1198:69 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/memories/screens/letter_book_screen.dart:1223:50 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/memories/screens/letter_book_screen.dart:1236:44 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/memories/screens/letter_book_screen.dart:1299:47 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/memories/screens/letter_book_screen.dart:1299:80 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/memories/screens/letter_book_screen.dart:1324:38 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/memories/screens/letter_book_screen.dart:1325:57 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/memories/screens/letter_book_screen.dart:1349:43 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/memories/screens/letter_book_screen.dart:1351:62 • deprecated_member_use
 warning • Unused import: '../../../core/theme/app_colors.dart'. Try removing the import directive • lib/features/memories/screens/memories_screen.dart:3:8 • unused_import
    info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/memories/widgets/add_memory_dialog.dart:353:30 • deprecated_member_use
    info • The import of 'dart:ui' is unnecessary because all of the used elements are also provided by the import of 'package:flutter/material.dart'. Try removing the import directive • lib/features/memories/widgets/glass_memory_card.dart:1:8 • unnecessary_import
@@ -824,21 +825,21 @@ warning • Unused import: '../../music/theme/glass_tokens.dart'. Try removing t
    info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/vault/screens/new_vault_screen.dart:593:64 • deprecated_member_use
    info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/vault/screens/new_vault_screen.dart:662:71 • deprecated_member_use
    info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/vault/screens/new_vault_screen.dart:696:29 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/vault/screens/new_vault_screen.dart:1056:62 • deprecated_member_use
-warning • The declaration '_buildEmblemSelector' isn't referenced. Try removing the declaration of '_buildEmblemSelector' • lib/features/vault/screens/new_vault_screen.dart:1167:10 • unused_element
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/vault/screens/new_vault_screen.dart:1226:56 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/vault/screens/new_vault_screen.dart:1289:43 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/vault/screens/new_vault_screen.dart:1422:47 • deprecated_member_use
-warning • The operand can't be 'null', so the condition is always 'true'. Remove the condition • lib/features/vault/screens/new_vault_screen.dart:1445:83 • unnecessary_null_comparison
-warning • The '!' will have no effect because the receiver can't be null. Try removing the '!' operator • lib/features/vault/screens/new_vault_screen.dart:1445:109 • unnecessary_non_null_assertion
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/vault/screens/new_vault_screen.dart:1446:47 • deprecated_member_use
-warning • The operand can't be 'null', so the condition is always 'true'. Remove the condition • lib/features/vault/screens/new_vault_screen.dart:1449:75 • unnecessary_null_comparison
-warning • The '!' will have no effect because the receiver can't be null. Try removing the '!' operator • lib/features/vault/screens/new_vault_screen.dart:1449:101 • unnecessary_non_null_assertion
-warning • The operand can't be 'null', so the condition is always 'true'. Remove the condition • lib/features/vault/screens/new_vault_screen.dart:1457:42 • unnecessary_null_comparison
-warning • The '!' will have no effect because the receiver can't be null. Try removing the '!' operator • lib/features/vault/screens/new_vault_screen.dart:1457:68 • unnecessary_non_null_assertion
-warning • The operand can't be 'null', so the condition is always 'true'. Remove the condition • lib/features/vault/screens/new_vault_screen.dart:1461:77 • unnecessary_null_comparison
-warning • The '!' will have no effect because the receiver can't be null. Try removing the '!' operator • lib/features/vault/screens/new_vault_screen.dart:1461:103 • unnecessary_non_null_assertion
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/vault/screens/new_vault_screen.dart:1510:58 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/vault/screens/new_vault_screen.dart:1043:62 • deprecated_member_use
+warning • The declaration '_buildEmblemSelector' isn't referenced. Try removing the declaration of '_buildEmblemSelector' • lib/features/vault/screens/new_vault_screen.dart:1154:10 • unused_element
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/vault/screens/new_vault_screen.dart:1213:56 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/vault/screens/new_vault_screen.dart:1276:43 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/vault/screens/new_vault_screen.dart:1409:47 • deprecated_member_use
+warning • The operand can't be 'null', so the condition is always 'true'. Remove the condition • lib/features/vault/screens/new_vault_screen.dart:1432:83 • unnecessary_null_comparison
+warning • The '!' will have no effect because the receiver can't be null. Try removing the '!' operator • lib/features/vault/screens/new_vault_screen.dart:1432:109 • unnecessary_non_null_assertion
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/vault/screens/new_vault_screen.dart:1433:47 • deprecated_member_use
+warning • The operand can't be 'null', so the condition is always 'true'. Remove the condition • lib/features/vault/screens/new_vault_screen.dart:1436:75 • unnecessary_null_comparison
+warning • The '!' will have no effect because the receiver can't be null. Try removing the '!' operator • lib/features/vault/screens/new_vault_screen.dart:1436:101 • unnecessary_non_null_assertion
+warning • The operand can't be 'null', so the condition is always 'true'. Remove the condition • lib/features/vault/screens/new_vault_screen.dart:1444:42 • unnecessary_null_comparison
+warning • The '!' will have no effect because the receiver can't be null. Try removing the '!' operator • lib/features/vault/screens/new_vault_screen.dart:1444:68 • unnecessary_non_null_assertion
+warning • The operand can't be 'null', so the condition is always 'true'. Remove the condition • lib/features/vault/screens/new_vault_screen.dart:1448:77 • unnecessary_null_comparison
+warning • The '!' will have no effect because the receiver can't be null. Try removing the '!' operator • lib/features/vault/screens/new_vault_screen.dart:1448:103 • unnecessary_non_null_assertion
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/vault/screens/new_vault_screen.dart:1497:58 • deprecated_member_use
    info • The import of 'dart:ui' is unnecessary because all of the used elements are also provided by the import of 'package:flutter/material.dart'. Try removing the import directive • lib/features/vault/screens/vault_detail_screen.dart:3:8 • unnecessary_import
 warning • Unused import: 'package:audioplayers/audioplayers.dart'. Try removing the import directive • lib/features/vault/screens/vault_detail_screen.dart:10:8 • unused_import
 warning • Unused import: '../../../core/services/audio_cache_service.dart'. Try removing the import directive • lib/features/vault/screens/vault_detail_screen.dart:14:8 • unused_import
@@ -871,16 +872,16 @@ warning • The declaration '_buildBackgroundMusicBanner' isn't referenced. Try 
    info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/vault/screens/vault_detail_screen.dart:1066:41 • deprecated_member_use
    info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/vault/screens/vault_detail_screen.dart:1149:39 • deprecated_member_use
    info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/vault/screens/vault_detail_screen.dart:1151:41 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/vault/screens/vault_detail_screen.dart:1201:44 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/vault/screens/vault_detail_screen.dart:1236:39 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/vault/screens/vault_detail_screen.dart:1238:52 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/vault/screens/vault_detail_screen.dart:1261:43 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/vault/screens/vault_detail_screen.dart:1294:46 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/vault/screens/vault_detail_screen.dart:1315:37 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/vault/screens/vault_detail_screen.dart:1384:53 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/vault/screens/vault_detail_screen.dart:1440:50 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/vault/screens/vault_detail_screen.dart:1531:45 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/vault/screens/vault_detail_screen.dart:1542:45 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/vault/screens/vault_detail_screen.dart:1196:44 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/vault/screens/vault_detail_screen.dart:1231:39 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/vault/screens/vault_detail_screen.dart:1233:52 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/vault/screens/vault_detail_screen.dart:1256:43 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/vault/screens/vault_detail_screen.dart:1289:46 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/vault/screens/vault_detail_screen.dart:1310:37 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/vault/screens/vault_detail_screen.dart:1379:53 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/vault/screens/vault_detail_screen.dart:1435:50 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/vault/screens/vault_detail_screen.dart:1526:45 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/vault/screens/vault_detail_screen.dart:1537:45 • deprecated_member_use
    info • The import of 'dart:ui' is unnecessary because all of the used elements are also provided by the import of 'package:flutter/material.dart'. Try removing the import directive • lib/features/vault/screens/vault_screen.dart:1:8 • unnecessary_import
 warning • Unused import: '../../../core/theme/app_colors.dart'. Try removing the import directive • lib/features/vault/screens/vault_screen.dart:8:8 • unused_import
 warning • Unused import: '../../music/widgets/glass/glass_ambient_background.dart'. Try removing the import directive • lib/features/vault/screens/vault_screen.dart:16:8 • unused_import
@@ -1193,178 +1194,6 @@ warning • Unused import: 'package:pages_of_us/core/theme/models/theme_palette.
    info • 'green' is deprecated and shouldn't be used. Use (*.g * 255.0).round().clamp(0, 255). Try replacing the use of the deprecated member with the replacement • test/theme_contrast_test.dart:19:29 • deprecated_member_use
    info • 'blue' is deprecated and shouldn't be used. Use (*.b * 255.0).round().clamp(0, 255). Try replacing the use of the deprecated member with the replacement • test/theme_contrast_test.dart:20:29 • deprecated_member_use
 
-963 issues found. (ran in 12.6s)
+964 issues found. (ran in 13.5s)
 === FLUTTER TEST ===
-
-::group::✅ Passing tests
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Registry contains all 15 themes
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Sanctuary Obsidian" (default_sanctuary) passes WCAG AA (>= 4.5:1) in Light Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Sanctuary Obsidian" (default_sanctuary) passes WCAG AA (>= 4.5:1) in Dark Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Sunset Chai" (sunset_chai) passes WCAG AA (>= 4.5:1) in Light Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Sunset Chai" (sunset_chai) passes WCAG AA (>= 4.5:1) in Dark Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Cashmere Oat" (cashmere_oat) passes WCAG AA (>= 4.5:1) in Light Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Cashmere Oat" (cashmere_oat) passes WCAG AA (>= 4.5:1) in Dark Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Velvet Noir" (velvet_noir) passes WCAG AA (>= 4.5:1) in Light Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Velvet Noir" (velvet_noir) passes WCAG AA (>= 4.5:1) in Dark Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Midnight Rain" (midnight_rain) passes WCAG AA (>= 4.5:1) in Light Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Midnight Rain" (midnight_rain) passes WCAG AA (>= 4.5:1) in Dark Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Lavender Dream" (lavender_dream) passes WCAG AA (>= 4.5:1) in Light Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Lavender Dream" (lavender_dream) passes WCAG AA (>= 4.5:1) in Dark Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Sky & Mint" (sky_and_mint) passes WCAG AA (>= 4.5:1) in Light Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Sky & Mint" (sky_and_mint) passes WCAG AA (>= 4.5:1) in Dark Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Rose Quartz" (rose_quartz) passes WCAG AA (>= 4.5:1) in Light Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Rose Quartz" (rose_quartz) passes WCAG AA (>= 4.5:1) in Dark Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Ocean Glow" (ocean_glow) passes WCAG AA (>= 4.5:1) in Light Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/ownership_and_delete_test.dart: OwnershipHelper - Strict Solo Ownership & Pairing Visibility extractOwnerUid handles bare UIDs and legacy nickname:::uid strings
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Ocean Glow" (ocean_glow) passes WCAG AA (>= 4.5:1) in Dark Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Golden Hour" (golden_hour) passes WCAG AA (>= 4.5:1) in Light Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/ownership_and_delete_test.dart: OwnershipHelper - Strict Solo Ownership & Pairing Visibility solo user sees only own items; partner and third-party items stay hidden
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Golden Hour" (golden_hour) passes WCAG AA (>= 4.5:1) in Dark Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/ownership_and_delete_test.dart: OwnershipHelper - Strict Solo Ownership & Pairing Visibility paired users share read visibility while disconnecting hides ex-partner items
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Cherry Blossom" (cherry_blossom) passes WCAG AA (>= 4.5:1) in Light Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/ownership_and_delete_test.dart: OwnershipHelper - Strict Solo Ownership & Pairing Visibility only the item owner can delete an item, never the paired partner
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Cherry Blossom" (cherry_blossom) passes WCAG AA (>= 4.5:1) in Dark Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Northern Lights" (northern_lights) passes WCAG AA (>= 4.5:1) in Light Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Northern Lights" (northern_lights) passes WCAG AA (>= 4.5:1) in Dark Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Peach Fizz" (peach_fizz) passes WCAG AA (>= 4.5:1) in Light Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Peach Fizz" (peach_fizz) passes WCAG AA (>= 4.5:1) in Dark Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/ownership_and_delete_test.dart: DeletedIdsStore - Tombstone Persistence persists deleted IDs across reloads and supports rollback via unmarkDeleted
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Moonlit Blue" (moonlit_blue) passes WCAG AA (>= 4.5:1) in Light Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Moonlit Blue" (moonlit_blue) passes WCAG AA (>= 4.5:1) in Dark Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/ownership_and_delete_test.dart: OrphanAuditService & MediaUploadService - Audit & Remote Deletion Parsing looksSuspiciousRow flags missing owner, seed owners, test titles, and foreign owners
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Forest Mist" (forest_mist) passes WCAG AA (>= 4.5:1) in Light Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Forest Mist" (forest_mist) passes WCAG AA (>= 4.5:1) in Dark Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/ownership_and_delete_test.dart: OrphanAuditService & MediaUploadService - Audit & Remote Deletion Parsing extractSupabaseStoragePath and extractImageKitFileName parse real URLs accurately
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/ownership_and_delete_test.dart: Legacy UID Recovery, Isolation & Velvet Dossier Palette collectLegacyUidAliases recovers prior UID from same-space Nickname:::LegacyUid without cross-account leakage
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/ownership_and_delete_test.dart: Legacy UID Recovery, Isolation & Velvet Dossier Palette DossierPalette produces genuinely distinct colors when Velvet Noir is ON vs OFF
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/ownership_and_delete_test.dart: Legacy UID Recovery, Isolation & Velvet Dossier Palette AuthorIdentity & MilestoneItem resolve bare legacy UID via myLegacyUids without flipping owner to partner
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/ownership_and_delete_test.dart: Legacy UID Recovery, Isolation & Velvet Dossier Palette LetterItem parses JSON envelope_color cleanly without overflowing category text
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/ownership_and_delete_test.dart: Legacy UID Recovery, Isolation & Velvet Dossier Palette TelemetryMath ignores corrupted step-counter overflows (> 80000) and impossible walking minutes
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/ownership_and_delete_test.dart: Legacy UID Recovery, Isolation & Velvet Dossier Palette universal couple isolation: two couples sharing the exact same nickname never leak or claim each other
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/ownership_and_delete_test.dart: Legacy UID Recovery, Isolation & Velvet Dossier Palette midnight rollover clears stale yesterday steps, distance, and walking minutes cleanly
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/ownership_and_delete_test.dart: Legacy UID Recovery, Isolation & Velvet Dossier Palette SharedLivingThemeBackground produces distinct non-identical gradients per theme in light & dark mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/watch_together_test.dart: WatchPlayback - Sync Model & Sequence Ordering serializes and parses actionSeq and playback fields cleanly
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/watch_together_test.dart: WatchVideoService - HD Stream Quality Ordering extractSelectableQualities prioritizes HD variants ahead of SD/360p
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/telemetry_math_test.dart: TelemetryMath - Local Midnight & Daily Summary localDateKeyFor respects local timezone offset and pads month/day
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/telemetry_math_test.dart: TelemetryMath - Local Midnight & Daily Summary DailyActivitySummary roundtrips cleanly to and from JSON
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/telemetry_math_test.dart: TelemetryMath - Step Baseline & Reboot Recovery initial baseline does not attribute historical boot steps to today
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/telemetry_math_test.dart: TelemetryMath - Step Baseline & Reboot Recovery device reboot preserves pre-reboot steps and continues counting
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/telemetry_math_test.dart: TelemetryMath - Unlock/Lock Events & Screen Time aggregates unlock/lock counts, timestamps, and session durations accurately
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/telemetry_math_test.dart: TelemetryMath - Unlock/Lock Events & Screen Time ScreenEvent.fromJson parses native tsMs and durationSec keys
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/telemetry_math_test.dart: TelemetryMath - GPS Distance Filtering & Trail Sums rejects low-accuracy spikes and indoor jitter while summing real walk
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/telemetry_math_test.dart: TelemetryMath - GPS Distance Filtering & Trail Sums sumTrailKm preserves sparse saved days across 7-day and 30-day windows
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/telemetry_math_test.dart: TelemetryMath - Shared Partner Resolution & Discrepancy never fabricates steps from distance when step sources are unavailable
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/telemetry_math_test.dart: TelemetryMath - Shared Partner Resolution & Discrepancy checkStepsVsDistanceDiscrepancy flags impossible step-vs-GPS combinations
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/telemetry_math_test.dart: TelemetryMath - Shared Partner Resolution & Discrepancy isTimestampStale & formatAgeLabel report staleness accurately
-::endgroup::
-
-🎉 59 tests passed.
 === FLUTTER BUILD LOG ===
-Upgrading gradle.properties
-Upgrading gradle.properties
-Running Gradle task 'assembleRelease'...                        
-
-FAILURE: Build failed with an exception.
-
-* Where:
-Settings file '/home/runner/work/PAGES-OF-US-/PAGES-OF-US-/android/settings.gradle' line: 26
-
-* What went wrong:
-Error resolving plugin [id: 'dev.flutter.flutter-plugin-loader', version: '1.0.0']
-> A problem occurred configuring project ':gradle'.
-   > Could not resolve all artifacts for configuration 'classpath'.
-      > Could not resolve org.jetbrains.kotlin:kotlin-stdlib:2.0.21.
-        Required by:
-            project :gradle
-         > Could not resolve org.jetbrains.kotlin:kotlin-stdlib:2.0.21.
-            > Could not get resource 'https://plugins.gradle.org/m2/org/jetbrains/kotlin/kotlin-stdlib/2.0.21/kotlin-stdlib-2.0.21.pom'.
-               > Could not GET 'https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.0.21/kotlin-stdlib-2.0.21.pom'. Received status code 429 from server: Too Many Requests
-      > Could not resolve org.jetbrains.kotlin:kotlin-gradle-plugin:2.2.20.
-        Required by:
-            project :gradle > org.jetbrains.kotlin.jvm:org.jetbrains.kotlin.jvm.gradle.plugin:2.2.20
-         > Could not resolve org.jetbrains.kotlin:kotlin-gradle-plugin:2.2.20.
-            > Could not parse POM https://plugins.gradle.org/m2/org/jetbrains/kotlin/kotlin-gradle-plugin/2.2.20/kotlin-gradle-plugin-2.2.20.pom
-               > Could not resolve org.jetbrains.kotlin:kotlin-gradle-plugins-bom:2.2.20.
-                  > Could not resolve org.jetbrains.kotlin:kotlin-gradle-plugins-bom:2.2.20.
-                     > Could not get resource 'https://plugins.gradle.org/m2/org/jetbrains/kotlin/kotlin-gradle-plugins-bom/2.2.20/kotlin-gradle-plugins-bom-2.2.20.pom'.
-                        > Could not GET 'https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugins-bom/2.2.20/kotlin-gradle-plugins-bom-2.2.20.pom'. Received status code 429 from server: Too Many Requests
-      > Could not resolve org.jetbrains.kotlin:kotlin-gradle-plugin-api:2.0.21.
-        Required by:
-            project :gradle > org.gradle.kotlin.kotlin-dsl:org.gradle.kotlin.kotlin-dsl.gradle.plugin:5.2.0 > org.gradle.kotlin:gradle-kotlin-dsl-plugins:5.2.0
-         > Could not resolve org.jetbrains.kotlin:kotlin-gradle-plugin-api:2.0.21.
-            > Could not get resource 'https://plugins.gradle.org/m2/org/jetbrains/kotlin/kotlin-gradle-plugin-api/2.0.21/kotlin-gradle-plugin-api-2.0.21.pom'.
-               > Could not GET 'https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin-api/2.0.21/kotlin-gradle-plugin-api-2.0.21.pom'. Received status code 429 from server: Too Many Requests
-      > Could not resolve org.jetbrains.kotlin:kotlin-sam-with-receiver:2.0.21.
-        Required by:
-            project :gradle > org.gradle.kotlin.kotlin-dsl:org.gradle.kotlin.kotlin-dsl.gradle.plugin:5.2.0 > org.gradle.kotlin:gradle-kotlin-dsl-plugins:5.2.0
-         > Could not resolve org.jetbrains.kotlin:kotlin-sam-with-receiver:2.0.21.
-            > Could not parse POM https://plugins.gradle.org/m2/org/jetbrains/kotlin/kotlin-sam-with-receiver/2.0.21/kotlin-sam-with-receiver-2.0.21.pom
-               > Could not resolve org.jetbrains.kotlin:kotlin-gradle-plugins-bom:2.0.21.
-                  > Could not resolve org.jetbrains.kotlin:kotlin-gradle-plugins-bom:2.0.21.
-                     > Could not get resource 'https://plugins.gradle.org/m2/org/jetbrains/kotlin/kotlin-gradle-plugins-bom/2.0.21/kotlin-gradle-plugins-bom-2.0.21.pom'.
-                        > Could not GET 'https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugins-bom/2.0.21/kotlin-gradle-plugins-bom-2.0.21.pom'. Received status code 429 from server: Too Many Requests
-> There are 3 more failures with identical causes.
-
-* Try:
-> Run with --stacktrace option to get the stack trace.
-> Run with --info or --debug option to get more log output.
-> Run with --scan to get full insights.
-> Get more help at https://help.gradle.org.
-
-BUILD FAILED in 35s
-Running Gradle task 'assembleRelease'...                           35.6s
-[!] Gradle threw an error while downloading artifacts from the network.
-Retrying Gradle Build: #1, wait time: 100ms
-Running Gradle task 'assembleRelease'...                        
-
-FAILURE: Build failed with an exception.
-
-* Where:
-Settings file '/home/runner/work/PAGES-OF-US-/PAGES-OF-US-/android/settings.gradle' line: 26
-
-* What went wrong:
-Error resolving plugin [id: 'dev.flutter.flutter-plugin-loader', version: '1.0.0']
-> A problem occurred configuring project ':gradle'.
-   > Could not resolve all artifacts for configuration 'classpath'.
-      > Could not resolve org.jetbrains.kotlin:kotlin-stdlib:2.0.21.
-        Required by:
-            project :gradle
-         > Could not resolve org.jetbrains.kotlin:kotlin-stdlib:2.0.21.
-            > Could not get resource 'https://plugins.gradle.org/m2/org/jetbrains/kotlin/kotlin-stdlib/2.0.21/kotlin-stdlib-2.0.21.pom'.
-               > Could not GET 'https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.0.21/kotlin-stdlib-2.0.21.pom'. Received status code 429 from server: Too Many Requests
-      > Could not resolve org.jetbrains.kotlin:kotlin-gradle-plugin:2.2.20.
-        Required by:
-            project :gradle > org.jetbrains.kotlin.jvm:org.jetbrains.kotlin.jvm.gradle.plugin:2.2.20
-         > Could not resolve org.jetbrains.kotlin:kotlin-gradle-plugin:2.2.20.
-            > Could not parse POM https://plugins.gradle.org/m2/org/jetbrains/kotlin/kotlin-gradle-plugin/2.2.20/kotlin-gradle-plugin-2.2.20.pom
-               > Could not resolve org.jetbrains.kotlin:kotlin-gradle-plugins-bom:2.2.20.
-                  > Could not resolve org.jetbrains.kotlin:kotlin-gradle-plugins-bom:2.2.20.
-                     > Could not get resource 'https://plugins.gradle.org/m2/org/jetbrains/kotlin/kotlin-gradle-plugins-bom/2.2.20/kotlin-gradle-plugins-bom-2.2.20.pom'.
-                        > Could not GET 'https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugins-bom/2.2.20/kotlin-gradle-plugins-bom-2.2.20.pom'. Received status code 429 from server: Too Many Requests
-      > Could not resolve org.jetbrains.kotlin:kotlin-gradle-plugin-api:2.0.21.
-        Required by:
-            project :gradle > org.gradle.kotlin.kotlin-dsl:org.gradle.kotlin.kotlin-dsl.gradle.plugin:5.2.0 > org.gradle.kotlin:gradle-kotlin-dsl-plugins:5.2.0
-         > Could not resolve org.jetbrains.kotlin:kotlin-gradle-plugin-api:2.0.21.
-            > Could not get resource 'https://plugins.gradle.org/m2/org/jetbrains/kotlin/kotlin-gradle-plugin-api/2.0.21/kotlin-gradle-plugin-api-2.0.21.pom'.
-               > Could not GET 'https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin-api/2.0.21/kotlin-gradle-plugin-api-2.0.21.pom'. Received status code 429 from server: Too Many Requests
-      > Could not resolve org.jetbrains.kotlin:kotlin-sam-with-receiver:2.0.21.
-        Required by:
-            project :gradle > org.gradle.kotlin.kotlin-dsl:org.gradle.kotlin.kotlin-dsl.gradle.plugin:5.2.0 > org.gradle.kotlin:gradle-kotlin-dsl-plugins:5.2.0
-         > Could not resolve org.jetbrains.kotlin:kotlin-sam-with-receiver:2.0.21.
-            > Could not parse POM https://plugins.gradle.org/m2/org/jetbrains/kotlin/kotlin-sam-with-receiver/2.0.21/kotlin-sam-with-receiver-2.0.21.pom
-               > Could not resolve org.jetbrains.kotlin:kotlin-gradle-plugins-bom:2.0.21.
-                  > Could not resolve org.jetbrains.kotlin:kotlin-gradle-plugins-bom:2.0.21.
-                     > Could not get resource 'https://plugins.gradle.org/m2/org/jetbrains/kotlin/kotlin-gradle-plugins-bom/2.0.21/kotlin-gradle-plugins-bom-2.0.21.pom'.
-                        > Could not GET 'https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugins-bom/2.0.21/kotlin-gradle-plugins-bom-2.0.21.pom'. Received status code 429 from server: Too Many Requests
-> There are 3 more failures with identical causes.
-
-* Try:
-> Run with --stacktrace option to get the stack trace.
-> Run with --info or --debug option to get more log output.
-> Run with --scan to get full insights.
-> Get more help at https://help.gradle.org.
-
-BUILD FAILED in 15s
-Running Gradle task 'assembleRelease'...                           16.0s
-[!] Gradle threw an error while downloading artifacts from the network.
-Gradle task assembleRelease failed with exit code 1
