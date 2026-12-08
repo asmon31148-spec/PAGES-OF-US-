@@ -138,6 +138,7 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
   bool _refreshing = false;
   bool _isSatelliteMap = false;
   bool _showAllWhispers = false;
+  bool _showRouteAndStops = false;
   bool _useOsmFallback = false;
   int _tileErrorCount = 0;
   bool _mapTilesLoading = true;
@@ -584,31 +585,72 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
 
                   const SizedBox(height: 16),
 
-                  // 4. Interactive Full-Detail Route Breadcrumb Map (Google Dark / Satellite — Zero Watermark)
-                  _sectionTitle('LIVE ROUTE & ZONE RADAR MAP', pal),
-                  const SizedBox(height: 8),
-                  _buildBreadcrumbTrailMap(
-                    pLoc: pLoc,
-                    telemetry: telemetry,
-                    journeyPoints: (_snappedTrail != null && _snappedTrail!.length >= 2)
-                        ? _snappedTrail!
-                        : journeyPoints,
-                    pinnedPlaces: world.pinnedPlaces,
-                    partnerName: partnerName,
-                    isDark: useDarkMapTint,
-                    pal: pal,
+                  // 4 & 5. Collapsible Live Route Map & Arrival/Departure Stops Log
+                  InkWell(
+                    onTap: () => setState(() => _showRouteAndStops = !_showRouteAndStops),
+                    borderRadius: BorderRadius.circular(14),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                      decoration: BoxDecoration(
+                        color: pal.card,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: pal.softBorder),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.route_rounded, size: 17, color: const Color(0xFF3B82F6)),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'LIVE ROUTE & STOPS LOG',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 1.0,
+                                color: pal.primaryInk,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            _showRouteAndStops ? 'Hide' : 'Show',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: pal.accent,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Icon(
+                            _showRouteAndStops
+                                ? Icons.keyboard_arrow_up_rounded
+                                : Icons.keyboard_arrow_down_rounded,
+                            size: 18,
+                            color: pal.accent,
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-
-                  const SizedBox(height: 16),
-
-                  // 5. Geofence Arrival/Departure Radar + Stay Points Log
-                  _sectionTitle('ARRIVAL, DEPARTURE & STOPS LOG', pal),
-                  const SizedBox(height: 8),
-                  _buildTimelineLog(
-                    geoEvents: geoEvents,
-                    stayPoints: stayPoints,
-                    pal: pal,
-                  ),
+                  if (_showRouteAndStops) ...[
+                    const SizedBox(height: 10),
+                    _buildBreadcrumbTrailMap(
+                      pLoc: pLoc,
+                      telemetry: telemetry,
+                      journeyPoints: (_snappedTrail != null && _snappedTrail!.length >= 2)
+                          ? _snappedTrail!
+                          : journeyPoints,
+                      pinnedPlaces: world.pinnedPlaces,
+                      partnerName: partnerName,
+                      isDark: useDarkMapTint,
+                      pal: pal,
+                    ),
+                    const SizedBox(height: 12),
+                    _buildTimelineLog(
+                      geoEvents: geoEvents,
+                      stayPoints: stayPoints,
+                      pal: pal,
+                    ),
+                  ],
 
                   const SizedBox(height: 16),
 
@@ -1676,8 +1718,8 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
                           polylines: [
                             Polyline(
                               points: trailCoords,
-                              color: pal.accent,
-                              strokeWidth: 4.5,
+                              color: const Color(0xFF3B82F6),
+                              strokeWidth: 4.0,
                             ),
                           ],
                         ),

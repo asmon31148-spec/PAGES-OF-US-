@@ -389,6 +389,15 @@ class WorldProvider extends ChangeNotifier {
     super.dispose();
   }
 
+  bool _isNewerOrMissing(UserLocationData incoming, UserLocationData? existing) {
+    if (existing == null) return true;
+    final inDt = DateTime.tryParse(incoming.updatedAt)?.toUtc();
+    final exDt = DateTime.tryParse(existing.updatedAt)?.toUtc();
+    if (inDt == null) return false;
+    if (exDt == null) return true;
+    return !inDt.isBefore(exDt);
+  }
+
   UserLocationData? getUserLocation(String? userId) {
     if (userId == null) return null;
     return _locations[userId];
@@ -1202,11 +1211,13 @@ class WorldProvider extends ChangeNotifier {
                   hasChanges = true;
                 }
               } else if (_partnerId != null && _partnerId!.isNotEmpty && key == _partnerId) {
-                _locations[key] = loc;
-                hasChanges = true;
-                if (loc.lat != 0.0 || loc.lng != 0.0) {
-                  if (loc.placeName == null || loc.placeName == 'Nearby' || loc.placeName!.trim().isEmpty) {
-                    _reverseGeocodePartner(key, loc.lat, loc.lng);
+                if (_isNewerOrMissing(loc, _locations[key])) {
+                  _locations[key] = loc;
+                  hasChanges = true;
+                  if (loc.lat != 0.0 || loc.lng != 0.0) {
+                    if (loc.placeName == null || loc.placeName == 'Nearby' || loc.placeName!.trim().isEmpty) {
+                      _reverseGeocodePartner(key, loc.lat, loc.lng);
+                    }
                   }
                 }
               }
@@ -1256,7 +1267,8 @@ class WorldProvider extends ChangeNotifier {
       if (loc.userId != _currentUserId &&
           _partnerId != null &&
           _partnerId!.isNotEmpty &&
-          loc.userId == _partnerId) {
+          loc.userId == _partnerId &&
+          _isNewerOrMissing(loc, _locations[loc.userId])) {
         _locations[loc.userId] = loc;
         if (_partnerFirstPlaceToday == null && loc.placeName != null && loc.placeName!.isNotEmpty && loc.placeName != 'Nearby') {
           _partnerFirstPlaceToday = loc.placeName;
@@ -1305,10 +1317,12 @@ class WorldProvider extends ChangeNotifier {
                 _locations[key] = loc;
               }
             } else if (_partnerId != null && key == _partnerId) {
-              _locations[key] = loc;
-              if (loc.lat != 0.0 || loc.lng != 0.0) {
-                if (loc.placeName == null || loc.placeName == 'Nearby' || loc.placeName!.trim().isEmpty) {
-                  _reverseGeocodePartner(key, loc.lat, loc.lng);
+              if (_isNewerOrMissing(loc, _locations[key])) {
+                _locations[key] = loc;
+                if (loc.lat != 0.0 || loc.lng != 0.0) {
+                  if (loc.placeName == null || loc.placeName == 'Nearby' || loc.placeName!.trim().isEmpty) {
+                    _reverseGeocodePartner(key, loc.lat, loc.lng);
+                  }
                 }
               }
             }
