@@ -30,21 +30,19 @@ class ThemePalette {
     required this.specularBorderOpacity,
   });
 
-  /// Flat, calm semi-transparent surface color tinted subtly by the active theme.
+  /// Clean solid elevated surface color with zero muddy background bleed-through.
   Color flatSurfaceColor(bool isDark) {
     final tint = gradientColors.isNotEmpty ? gradientColors.first : accentColor;
-    final blended = Color.alphaBlend(
-      tint.withValues(alpha: isDark ? 0.08 : 0.03),
+    return Color.alphaBlend(
+      tint.withValues(alpha: isDark ? 0.04 : 0.02),
       cardBackground,
     );
-    return blended.withValues(alpha: isDark ? 0.88 : 0.96);
   }
 
-  /// Clean 1px hairline border color tuned to the active theme's accent.
-  Color crispBorderColor(bool isDark) => Color.alphaBlend(
-        accentColor.withValues(alpha: isDark ? 0.26 : 0.22),
-        dividerColor,
-      );
+  /// Clean 1px neutral hairline border color that never clashes or overlaps card surfaces.
+  Color crispBorderColor(bool isDark) => isDark
+      ? Colors.white.withValues(alpha: 0.12)
+      : Colors.black.withValues(alpha: 0.08);
 
   /// Contrast-safe foreground text/icon color on top of [accentColor].
   Color get onAccentText => contrastTextOn(accentColor);
