@@ -1337,6 +1337,22 @@ class StageProvider extends ChangeNotifier {
     );
   }
 
+  bool _shouldAcceptPinnedNote(PinnedNote? existing, PinnedNote incoming) {
+    if (existing == null) return true;
+    final existingTime = DateTime.tryParse(existing.updatedAt);
+    final incomingTime = DateTime.tryParse(incoming.updatedAt);
+    if (incomingTime != null && existingTime != null) {
+      if (incomingTime.isBefore(existingTime)) return false;
+      if (incomingTime.isAfter(existingTime)) return true;
+    }
+    // Equal or unparseable timestamps: never let an empty note wipe a non-empty one.
+    if (incoming.text.trim().isEmpty && existing.text.trim().isNotEmpty) {
+      return false;
+    }
+    return incoming.text != existing.text ||
+        incoming.authorNickname != existing.authorNickname;
+  }
+
   void _mergeRawPinnedNotes(
     Map<String, dynamic> rawNotes, {
     required String userId,
@@ -1358,8 +1374,11 @@ class StageProvider extends ChangeNotifier {
       if (v is Map &&
           _isAllowedNoteKey(k, userId: userId, partnerId: partnerId, spaceId: spaceId)) {
         try {
-          updated[k] = PinnedNote.fromJson(Map<String, dynamic>.from(v));
-          changed = true;
+          final incoming = PinnedNote.fromJson(Map<String, dynamic>.from(v));
+          if (_shouldAcceptPinnedNote(updated[k], incoming)) {
+            updated[k] = incoming;
+            changed = true;
+          }
         } catch (_) {}
       }
     });
@@ -1402,8 +1421,7 @@ class StageProvider extends ChangeNotifier {
           .maybeSingle();
       if (myRes != null && myRes['content'] is Map) {
         final note = PinnedNote.fromJson(Map<String, dynamic>.from(myRes['content'] as Map));
-        if (note.text.isNotEmpty &&
-            (!_pinnedNotes.containsKey(userId) || _pinnedNotes[userId]!.text.isEmpty)) {
+        if (_shouldAcceptPinnedNote(_pinnedNotes[userId], note)) {
           _pinnedNotes[userId] = note;
           await LocalCacheService.setCachedPinnedNotes(
             _pinnedNotes.map((k, v) => MapEntry(k, v.toJson())),
@@ -1428,8 +1446,7 @@ class StageProvider extends ChangeNotifier {
         }
         if (pRes != null && pRes['content'] is Map) {
           final note = PinnedNote.fromJson(Map<String, dynamic>.from(pRes['content'] as Map));
-          if (note.text.isNotEmpty &&
-              (!_pinnedNotes.containsKey(partnerId) || _pinnedNotes[partnerId]!.text.isEmpty)) {
+          if (_shouldAcceptPinnedNote(_pinnedNotes[partnerId], note)) {
             _pinnedNotes[partnerId] = note;
             await LocalCacheService.setCachedPinnedNotes(
               _pinnedNotes.map((k, v) => MapEntry(k, v.toJson())),
@@ -1593,18 +1610,11 @@ class StageProvider extends ChangeNotifier {
       updatedAt: DateTime.now().toIso8601String(),
     );
     try {
-      final remote = await SupabaseService.getAppContent('pinned_notes_$spaceId');
-      if (remote != null) {
-        final rawNotes = remote['notes'] is Map
-            ? Map<String, dynamic>.from(remote['notes'] as Map)
-            : remote;
-        _mergeRawPinnedNotes(
-          rawNotes,
-          userId: userId,
-          partnerId: _activePartnerId,
-          spaceId: spaceId,
-        );
-      }
+      await _fetchPinnedNotesFromSupabase(
+        spaceId: spaceId,
+        userId: userId,
+        partnerId: _activePartnerId,
+      );
     } catch (_) {}
     _pinnedNotes[userId] = note;
     await LocalCacheService.setCachedPinnedNotes(

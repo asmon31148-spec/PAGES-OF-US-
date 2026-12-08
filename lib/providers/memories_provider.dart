@@ -957,8 +957,21 @@ class MemoriesProvider extends ChangeNotifier {
     try {
       final supabase = SupabaseService.client;
       if (supabase != null) {
-        await supabase.from('memories').insert(optimisticItem.toJson(spaceId: spaceId));
-        // 4th: Broadcast new memory event to partner
+        final payload = optimisticItem.toJson(spaceId: spaceId);
+        try {
+          await supabase
+              .from('memories')
+              .upsert(payload)
+              .timeout(const Duration(seconds: 12));
+        } catch (_) {
+          // One automatic retry for transient network hiccups
+          await Future.delayed(const Duration(milliseconds: 500));
+          await supabase
+              .from('memories')
+              .upsert(payload)
+              .timeout(const Duration(seconds: 12));
+        }
+        // Broadcast new memory event to partner
         try {
           final ch = supabase.channel('memories_$spaceId');
           await ch.sendBroadcastMessage(
@@ -973,7 +986,12 @@ class MemoriesProvider extends ChangeNotifier {
           );
         } catch (_) {}
       }
-    } catch (_) {}
+    } catch (e) {
+      _memories.removeWhere((m) => m.id == newId);
+      notifyListeners();
+      await DeviceStatusService.recordSyncError('add_memory', e.toString());
+      throw Exception('Could not save memory to database. Please try again.');
+    }
   }
 
   Future<bool> deleteMemory(String spaceId, String memoryId) async {
