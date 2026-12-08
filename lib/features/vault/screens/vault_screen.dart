@@ -387,7 +387,7 @@ class _VaultScreenState extends State<VaultScreen> {
             // 1. Top Bar with Frosted Glass Elegance
             AppTopBar(
               onAvatarTap: _openProfileModal,
-              overrideTitle: 'The Vault',
+              overrideTitle: 'Pages of Us',
               overrideSubtitle: '$allCount vaults · $lockedCount locked',
               showThemeToggle: true,
             ),

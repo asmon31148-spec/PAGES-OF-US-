@@ -33,13 +33,18 @@ class ThemePalette {
   /// Flat, calm semi-transparent surface color tinted subtly by the active theme.
   Color flatSurfaceColor(bool isDark) {
     final tint = gradientColors.isNotEmpty ? gradientColors.first : accentColor;
-    final blended = Color.alphaBlend(tint.withValues(alpha: isDark ? 0.08 : 0.05), cardBackground);
-    return blended.withValues(alpha: isDark ? 0.88 : 0.94);
+    final blended = Color.alphaBlend(
+      tint.withValues(alpha: isDark ? 0.08 : 0.03),
+      cardBackground,
+    );
+    return blended.withValues(alpha: isDark ? 0.88 : 0.96);
   }
 
   /// Clean 1px hairline border color tuned to the active theme's accent.
-  Color crispBorderColor(bool isDark) =>
-      Color.alphaBlend(accentColor.withValues(alpha: isDark ? 0.26 : 0.20), dividerColor);
+  Color crispBorderColor(bool isDark) => Color.alphaBlend(
+        accentColor.withValues(alpha: isDark ? 0.26 : 0.22),
+        dividerColor,
+      );
 
   /// Contrast-safe foreground text/icon color on top of [accentColor].
   Color get onAccentText => contrastTextOn(accentColor);
@@ -74,8 +79,12 @@ class ThemePalette {
       secondaryText: isDark
           ? Color.alphaBlend(warmTint.withValues(alpha: 0.10), secondaryText)
           : Color.alphaBlend(const Color(0xFF4A3F35).withValues(alpha: 0.08), secondaryText),
-      accentColor: Color.alphaBlend(warmTint.withValues(alpha: isDark ? 0.10 : 0.06), accentColor),
-      iconColor: Color.alphaBlend(warmTint.withValues(alpha: isDark ? 0.10 : 0.06), iconColor),
+      accentColor: isDark
+          ? Color.alphaBlend(warmTint.withValues(alpha: 0.10), accentColor)
+          : accentColor,
+      iconColor: isDark
+          ? Color.alphaBlend(warmTint.withValues(alpha: 0.10), iconColor)
+          : iconColor,
       dividerColor: dividerColor,
       canvasBackground: isDark
           ? Color.alphaBlend(warmNight.withValues(alpha: 0.22), canvasBackground)

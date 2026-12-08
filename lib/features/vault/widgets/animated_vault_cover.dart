@@ -208,23 +208,13 @@ class _AnimatedVaultCoverState extends State<AnimatedVaultCover>
       animation: _controller,
       builder: (context, child) {
         final t = _controller.value;
-        final wave = math.sin(t * math.pi * 2);
-        // Subtle 1.07 -> 1.13 zoom + gentle pan cleanly crops edge corners & feels alive
-        final scale = 1.10 + (0.03 * wave);
-        final dx = 0.018 * math.cos(t * math.pi * 2);
-        final dy = 0.014 * wave;
 
         return ClipRect(
           child: Stack(
             fit: StackFit.expand,
             children: [
-              Transform.translate(
-                offset: Offset(dx * 40, dy * 40),
-                child: Transform.scale(
-                  scale: scale,
-                  child: child,
-                ),
-              ),
+              // Crisp 1:1 uncropped artwork (zero zoom-crop or fade)
+              child!,
               if (widget.animate)
                 CustomPaint(
                   painter: _VaultCoverEffectPainter(
@@ -240,7 +230,7 @@ class _AnimatedVaultCoverState extends State<AnimatedVaultCover>
       child: Image.asset(
         preset.assetPath,
         fit: widget.fit,
-        filterQuality: FilterQuality.medium,
+        filterQuality: FilterQuality.high,
       ),
     );
   }

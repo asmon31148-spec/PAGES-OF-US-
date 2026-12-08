@@ -91,22 +91,16 @@ class MediaUploadService {
 
       request.add(prefixBytes);
       int sent = prefixBytes.length;
-      int sinceFlush = 0;
 
       await for (final chunk in fileStreamFactory()) {
-        // Slice into 64 KB blocks so OS TCP socket drains steadily & reports progress
-        const int sliceSize = 64 * 1024;
+        // Slice into 128 KB blocks without per-block flush() so TCP pipelines at full speed
+        const int sliceSize = 128 * 1024;
         for (int i = 0; i < chunk.length; i += sliceSize) {
           final end =
               (i + sliceSize < chunk.length) ? i + sliceSize : chunk.length;
           final slice = chunk.sublist(i, end);
           request.add(slice);
           sent += slice.length;
-          sinceFlush += slice.length;
-          if (sinceFlush >= 256 * 1024) {
-            await request.flush();
-            sinceFlush = 0;
-          }
           onBytesProgress?.call(sent, totalLength);
         }
       }
@@ -181,13 +175,13 @@ class MediaUploadService {
     onProgress?.call(0.01);
 
     try {
-      // Compress large videos (> 20 MB) so 250 MB clips shrink to ~25-45 MB
-      if (isVideo && originalSize > 20 * 1024 * 1024) {
-        progressBase = 0.35;
-        progressSpan = 0.65;
+      // Only compress videos > 90 MB; smaller videos upload immediately at full speed
+      if (isVideo && originalSize > 90 * 1024 * 1024) {
+        progressBase = 0.30;
+        progressSpan = 0.70;
         final compressed = await _compressLargeVideo(
           file,
-          onProgress: (cp) => onProgress?.call((cp * 0.35).clamp(0.01, 0.35)),
+          onProgress: (cp) => onProgress?.call((cp * 0.30).clamp(0.01, 0.30)),
           onStatus: onStatus,
         );
         if (compressed != null) {

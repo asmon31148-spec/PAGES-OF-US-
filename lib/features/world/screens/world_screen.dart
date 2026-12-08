@@ -270,7 +270,7 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
                   children: [
                     // Top Bar
                     AppTopBar(
-                      title: 'Our World',
+                      title: 'Pages of Us',
                       subtitle: 'Realtime tether & presence',
                       onOpenProfile: () => ProfileModal.show(context),
                     ),

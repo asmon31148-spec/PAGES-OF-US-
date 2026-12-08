@@ -69,14 +69,14 @@ object VideoCompressor {
                     return@post
                 }
 
-                // Compute duration-aware bitrate targeting <= 75 MB output
-                // so even 8-15 minute videos fit comfortably under Cloudinary's 100 MB cap.
+                // Compute duration-aware bitrate targeting <= 60 MB output
+                // so large (>90 MB) videos encode rapidly at 480p-540p and upload fast.
                 val durationSec = readDurationSeconds(inputPath)
-                val targetTotalBps = (75.0 * 1024.0 * 1024.0 * 8.0) / durationSec
+                val targetTotalBps = (60.0 * 1024.0 * 1024.0 * 8.0) / durationSec
                 val targetVideoBitrate = (targetTotalBps - 96_000.0)
                     .toInt()
-                    .coerceIn(350_000, 2_200_000)
-                val effectiveHeight = if (durationSec > 360.0) 540 else targetHeight
+                    .coerceIn(350_000, 1_800_000)
+                val effectiveHeight = if (durationSec > 180.0) 480 else 540
 
                 val outFile = File(
                     context.cacheDir,

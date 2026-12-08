@@ -13,8 +13,6 @@ import '../widgets/stage_presence_view.dart';
 import '../widgets/stage_daily_sync_card.dart';
 import '../widgets/stage_pinned_corkboard.dart';
 import '../widgets/stage_memory_hero_card.dart';
-import '../widgets/stage_daily_care_card.dart';
-import '../widgets/stage_milestones_card.dart';
 import '../widgets/mood_aura_modal.dart';
 import '../widgets/anniversary_modal.dart';
 import '../widgets/profile_modal.dart';
@@ -198,36 +196,30 @@ class _StageScreenState extends State<StageScreen> {
                         ),
                       ),
 
-                      // Section 2: Partner Connection Status (Presence Avatars + Aura + Live Pulse Button)
+                      // 1. Partner Connection Status (Presence Avatars + Aura + Live Pulse)
                       StagePresenceView(
                         onOpenMoodModal: () => MoodAuraModal.show(context),
                         onOpenPairModal: () => PairingModal.show(context),
                         onOpenProfileModal: () => ProfileModal.show(context),
                       ),
 
-                      // Sanctuary Quick Action Hub (Cinema, Touch, Listen, Notes)
+                      // 2. Today's Shared Question & Answer
+                      const StageDailySyncCard(),
+
+                      // 3. Pinned Love Notes
+                      const StagePinnedCorkboard(),
+
+                      // 4. Daily Rituals Bento & Quick Portals (Daily Care, Milestones, Cinema, Touch, Music)
                       const StageQuickPortalBar(),
 
-                      // Section 1: Weather Status Atmosphere Card
-                      const StageAtmosphereCard(),
-
-                      // Section 2: Highlight Screen Section (Memory Spotlight Hero Deck & Voice Whisper)
+                      // 5. Memory Spotlight Hero Deck & Voice Whisper
                       StageMemoryHeroCard(
                         onGoToMemories: widget.onGoToMemories,
                         onSelectTab: widget.onSelectTab,
                       ),
 
-                      // Section 3: Living Daily Care & Routine
-                      const StageDailyCareCard(),
-
-                      // Section 4: Milestones & Dreams
-                      const StageMilestonesCard(),
-
-                      // Section 6: Pinned Message Section
-                      const StagePinnedCorkboard(),
-
-                      // Section 7: Question & Answer Section
-                      const StageDailySyncCard(),
+                      // 6. Partner Weather & Atmosphere
+                      const StageAtmosphereCard(),
                     ],
                   ),
                 ),

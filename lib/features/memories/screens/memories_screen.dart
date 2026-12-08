@@ -59,7 +59,7 @@ class _MemoriesScreenState extends State<MemoriesScreen> {
             children: [
               // Top Bar
               AppTopBar(
-                title: 'Our Library',
+                title: 'Pages of Us',
                 subtitle: 'Moments, letters & keepsakes',
                 onOpenProfile: () => ProfileModal.show(context),
               ),

@@ -56,7 +56,7 @@ class _TogetherScreenState extends State<TogetherScreen>
       child: Column(
         children: [
           AppTopBar(
-            title: 'Together',
+            title: 'Pages of Us',
             subtitle: 'Shared experiences',
             onOpenProfile: () => ProfileModal.show(context),
           ),
