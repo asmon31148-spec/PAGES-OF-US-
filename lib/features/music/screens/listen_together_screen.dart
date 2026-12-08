@@ -150,7 +150,7 @@ class _ListenTogetherScreenState extends State<ListenTogetherScreen> {
 
     final pairCode = (space?.pairCode != null && space!.pairCode.isNotEmpty) ? space.pairCode : 'SANCTUARY';
 
-    final currentSong = context.select<AudioProvider, SongTrack>((a) => a.currentSong);
+    final currentSong = context.select<AudioProvider, SongItem>((a) => a.currentSong);
     final isPlaying = context.select<AudioProvider, bool>((a) => a.isSongPlaying);
     final isBuffering = context.select<AudioProvider, bool>((a) => a.isSongBuffering);
     final bufferingTitle = context.select<AudioProvider, String?>((a) => a.bufferingSongTitle);
@@ -158,7 +158,7 @@ class _ListenTogetherScreenState extends State<ListenTogetherScreen> {
     final dur = context.select<AudioProvider, Duration>((a) => a.songDuration);
 
     // Upcoming queue
-    final upcomingList = context.select<AudioProvider, List<SongTrack>>((a) => a.upcomingSongs);
+    final upcomingList = context.select<AudioProvider, List<SongItem>>((a) => a.upcomingSongs);
     final bottomPadding = MediaQuery.of(context).padding.bottom;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
