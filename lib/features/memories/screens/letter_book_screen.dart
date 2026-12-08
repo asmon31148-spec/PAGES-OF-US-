@@ -221,9 +221,9 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                 Row(
                   children: [
                     for (final entry in [
-                      (_BookPaperTint.ivory, 'Ivory', const Color(0xFFF8F3E8), const Color(0xFF231F1A)),
-                      (_BookPaperTint.sepia, 'Sepia', const Color(0xFFEDE1CA), const Color(0xFF2C2218)),
-                      (_BookPaperTint.midnight, 'Midnight', const Color(0xFF1E1A26), const Color(0xFFF3ECE6)),
+                      (_BookPaperTint.ivory, 'Ivory', const Color(0xFFFAF6EE), const Color(0xFF1F1B18)),
+                      (_BookPaperTint.sepia, 'Sepia', const Color(0xFFF4EAD5), const Color(0xFF2C2118)),
+                      (_BookPaperTint.midnight, 'Midnight', const Color(0xFF141822), const Color(0xFFF2EFE9)),
                     ])
                       Expanded(
                         child: GestureDetector(
@@ -554,24 +554,21 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
     final bool isPaperDark;
     switch (_paperTint) {
       case _BookPaperTint.ivory:
-        paperBg = const Color(0xFFF8F3E8);
-        textColor = const Color(0xFF231F1A);
-        subtextColor = const Color(0xFF6E655A);
+        paperBg = const Color(0xFFFAF6EE);
+        textColor = const Color(0xFF1F1B18);
+        subtextColor = const Color(0xFF6B6258);
         isPaperDark = false;
         break;
       case _BookPaperTint.sepia:
-        paperBg = const Color(0xFFEDE1CA);
-        textColor = const Color(0xFF2C2218);
-        subtextColor = const Color(0xFF705E4A);
+        paperBg = const Color(0xFFF4EAD5);
+        textColor = const Color(0xFF2C2118);
+        subtextColor = const Color(0xFF6E5C48);
         isPaperDark = false;
         break;
       case _BookPaperTint.midnight:
-        paperBg = Color.alphaBlend(
-          palette.accentColor.withValues(alpha: 0.08),
-          const Color(0xFF1E1A26),
-        );
-        textColor = const Color(0xFFF3ECE6);
-        subtextColor = const Color(0xFFB3A6B8);
+        paperBg = const Color(0xFF141822);
+        textColor = const Color(0xFFF2EFE9);
+        subtextColor = const Color(0xFF9BA3B4);
         isPaperDark = true;
         break;
     }

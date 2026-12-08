@@ -139,6 +139,7 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
   bool _isSatelliteMap = false;
   bool _showAllWhispers = false;
   bool _showRouteAndStops = false;
+  bool _showPastAppActivity = false;
   bool _useOsmFallback = false;
   int _tileErrorCount = 0;
   bool _mapTilesLoading = true;
@@ -444,53 +445,6 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
           ),
         ),
         actions: [
-          GestureDetector(
-            onTap: () async {
-              HapticFeedback.lightImpact();
-              if (spaceId.isNotEmpty && user != null) {
-                final activated = await themeProv.toggleVelvetNoir(
-                  spaceId: spaceId,
-                  userId: user.id,
-                  userName: user.nickname,
-                );
-                if (mounted) {
-                  ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        activated
-                            ? 'Velvet Noir theme activated 🥀 (tap again to turn off)'
-                            : 'Velvet Noir deactivated — restored ${themeProv.currentTheme.name} ✨',
-                      ),
-                      backgroundColor: activated ? pal.accent : AppColors.sage,
-                      duration: const Duration(seconds: 2),
-                    ),
-                  );
-                }
-              }
-            },
-            child: Container(
-              margin: const EdgeInsets.symmetric(vertical: 11),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: themeProv.themeId == 'velvet_noir'
-                    ? crimson.withOpacity(0.18)
-                    : pal.subtleFill,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: themeProv.themeId == 'velvet_noir' ? crimson.withOpacity(0.55) : pal.softBorder,
-                ),
-              ),
-              child: Text(
-                themeProv.themeId == 'velvet_noir' ? '🥀 Velvet ON' : '🥀 Velvet OFF',
-                style: TextStyle(
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.bold,
-                  color: themeProv.themeId == 'velvet_noir' ? pal.primaryInk : pal.mutedInk,
-                ),
-              ),
-            ),
-          ),
           IconButton(
             tooltip: 'Sync Live Signals',
             icon: _refreshing
@@ -1173,14 +1127,80 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
                     : (telemetry.lastActivityAt != null
                         ? 'Last active ${_formatRelativeTime(telemetry.lastActivityAt)} (${DateFormat('MMM d, h:mm a').format(telemetry.lastActivityAt!.toLocal())}) · $appTodayStr today'
                         : '$appTodayStr in app today'));
-            return _metricTile(
-              icon: isInAppNow ? Icons.visibility_rounded : Icons.phone_android_rounded,
-              title: 'PAGES OF US APP ACTIVITY',
-              value: appVal,
-              subtitle: appSub,
-              accent: isInAppNow ? pal.softGreen : pal.mutedInk,
-              pal: pal,
-              fullWidth: true,
+            return Column(
+              children: [
+                _metricTile(
+                  icon: isInAppNow ? Icons.visibility_rounded : Icons.phone_android_rounded,
+                  title: 'PAGES OF US APP ACTIVITY',
+                  value: appVal,
+                  subtitle: appSub,
+                  accent: isInAppNow ? pal.softGreen : pal.mutedInk,
+                  pal: pal,
+                  fullWidth: true,
+                ),
+                if (stage.partnerDailySummaries.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: pal.card,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: pal.softBorder, width: 1.0),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        InkWell(
+                          onTap: () => setState(() => _showPastAppActivity = !_showPastAppActivity),
+                          borderRadius: BorderRadius.circular(8),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                'PAST DAYS ACTIVITY (${stage.partnerDailySummaries.length})',
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  letterSpacing: 0.7,
+                                  fontWeight: FontWeight.w700,
+                                  color: pal.mutedInk,
+                                ),
+                              ),
+                              Icon(
+                                _showPastAppActivity
+                                    ? Icons.expand_less_rounded
+                                    : Icons.expand_more_rounded,
+                                size: 18,
+                                color: pal.mutedInk,
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (_showPastAppActivity) ...[
+                          const SizedBox(height: 8),
+                          ...stage.partnerDailySummaries.take(7).map((day) {
+                            final parsedDay = DateTime.tryParse(day.dateKey);
+                            final dateLabel = parsedDay != null
+                                ? DateFormat('EEE, MMM d').format(parsedDay)
+                                : day.dateKey;
+                            final appM = day.appTimeSeconds ~/ 60;
+                            final appStr = appM >= 60 ? '${appM ~/ 60}h ${appM % 60}m' : '${appM}m';
+                            final scrM = day.screenTimeSeconds ~/ 60;
+                            final scrStr = scrM >= 60 ? '${scrM ~/ 60}h ${scrM % 60}m' : '${scrM}m';
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 4),
+                              child: Text(
+                                '$dateLabel · App: $appStr · Screen: $scrStr · ${day.unlockCount} unlocks',
+                                style: TextStyle(fontSize: 11.5, color: pal.primaryInk),
+                              ),
+                            );
+                          }),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ],
             );
           },
         ),

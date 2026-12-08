@@ -1126,6 +1126,9 @@ class MemoriesProvider extends ChangeNotifier {
     if (idx == -1) return;
 
     final prev = _letters[idx];
+    if (!prev.isMine) {
+      throw Exception('Only the author can edit this letter.');
+    }
     final updated = LetterItem(
       id: prev.id,
       title: title,
@@ -1150,9 +1153,8 @@ class MemoriesProvider extends ChangeNotifier {
         await supabase.from('letters').update({
           'title': title,
           'body': body,
-          'seal_type': sealType,
-          'category': category,
-          'sealed_until_date': sealedUntilDate,
+          'envelope_color': '$sealType:$category',
+          'sealed_until': sealedUntilDate,
         }).eq('id', letterId);
       }
     } catch (e) {

@@ -752,20 +752,7 @@ class _NewVaultScreenState extends State<NewVaultScreen> {
                         fit: BoxFit.cover,
                       )
               else
-                Center(
-                  child: Container(
-                    width: 72,
-                    height: 72,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Colors.white.withValues(alpha: 0.14),
-                      border: Border.all(color: Colors.white.withValues(alpha: 0.3), width: 1.0),
-                    ),
-                    child: const Center(
-                      child: Icon(Icons.auto_awesome_rounded, color: Colors.white70, size: 30),
-                    ),
-                  ),
-                ),
+                const AnimatedVaultCover(coverToken: 'preset:couple_sky'),
 
               // Bottom dark scrim for legible ribbon
               Positioned(

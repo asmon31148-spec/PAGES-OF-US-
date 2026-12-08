@@ -1162,13 +1162,8 @@ class _VaultDetailScreenState extends State<VaultDetailScreen> {
       );
     }
 
-    // 3. Default: Center Emblem with golden ambiance
-    return Container(
-      color: Colors.white.withValues(alpha: 0.04),
-      child: Center(
-        child: VaultEmblem(shape: _vault.emblemShape, size: 90),
-      ),
-    );
+    // 3. Default: High-resolution default cover
+    return const AnimatedVaultCover(coverToken: 'preset:couple_sky');
   }
 
   Widget _buildVideoMemoryCard() {
