@@ -610,9 +610,10 @@ class AudioProvider extends ChangeNotifier {
   }
 
   Future<void> seekSong(Duration position) async {
-    await _songPlayer.seek(position);
     _songPosition = position;
     songPositionNotifier.value = position;
+    notifyListeners();
+    await _songPlayer.seek(position);
     if (audioHandler != null && _isSongPlaying) {
       audioHandler!.updatePlaybackState(
         isPlaying: _isSongPlaying,
@@ -620,7 +621,6 @@ class AudioProvider extends ChangeNotifier {
         duration: _songDuration,
       );
     }
-    notifyListeners();
     _broadcastSync('SEEK', position.inSeconds);
   }
 

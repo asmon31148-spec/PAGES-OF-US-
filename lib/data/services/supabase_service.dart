@@ -383,7 +383,7 @@ class SupabaseService {
     }
   }
 
-  // App Content Retrieval
+  // App Content Retrieval (Map payloads)
   static Future<Map<String, dynamic>?> getAppContent(String id) async {
     if (_client == null) return null;
     try {
@@ -392,11 +392,29 @@ class SupabaseService {
           .select('content')
           .eq('id', id)
           .maybeSingle();
-      if (res != null && res['content'] != null) {
+      if (res != null && res['content'] is Map) {
         return Map<String, dynamic>.from(res['content'] as Map);
       }
     } catch (e) {
       await DeviceStatusService.recordSyncError('getAppContent($id)', e.toString());
+    }
+    return null;
+  }
+
+  // App Content Retrieval (List payloads)
+  static Future<List<dynamic>?> getAppContentList(String id) async {
+    if (_client == null) return null;
+    try {
+      final res = await _client!
+          .from('app_content')
+          .select('content')
+          .eq('id', id)
+          .maybeSingle();
+      if (res != null && res['content'] is List) {
+        return List<dynamic>.from(res['content'] as List);
+      }
+    } catch (e) {
+      await DeviceStatusService.recordSyncError('getAppContentList($id)', e.toString());
     }
     return null;
   }

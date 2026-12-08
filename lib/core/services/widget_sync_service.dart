@@ -30,11 +30,10 @@ class WidgetSyncService {
         touches > 0 ? '$touches Touches Today ❤️' : '0 Touches Today ❤️',
       );
 
-      if (careLines != null && careLines.isNotEmpty) {
-        if (careLines.isNotEmpty) await HomeWidget.saveWidgetData<String>('careLine1', careLines[0]);
-        if (careLines.length > 1) await HomeWidget.saveWidgetData<String>('careLine2', careLines[1]);
-        if (careLines.length > 2) await HomeWidget.saveWidgetData<String>('careLine3', careLines[2]);
-      }
+      final lines = careLines ?? const <String>[];
+      await HomeWidget.saveWidgetData<String>('careLine1', lines.isNotEmpty ? lines[0] : '');
+      await HomeWidget.saveWidgetData<String>('careLine2', lines.length > 1 ? lines[1] : '');
+      await HomeWidget.saveWidgetData<String>('careLine3', lines.length > 2 ? lines[2] : '');
 
       await HomeWidget.updateWidget(
         name: appWidgetProvider,

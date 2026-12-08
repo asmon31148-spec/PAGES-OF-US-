@@ -420,6 +420,11 @@ class MemoriesProvider extends ChangeNotifier {
             event: PostgresChangeEvent.all,
             schema: 'public',
             table: 'memories',
+            filter: PostgresChangeFilter(
+              type: PostgresChangeFilterType.eq,
+              column: 'space_id',
+              value: spaceId,
+            ),
             callback: (_) => fetchMemories(
               spaceId: _currentSpaceId ?? spaceId,
               currentUserId: _currentUserId ?? currentUserId,
@@ -463,6 +468,11 @@ class MemoriesProvider extends ChangeNotifier {
             event: PostgresChangeEvent.all,
             schema: 'public',
             table: 'letters',
+            filter: PostgresChangeFilter(
+              type: PostgresChangeFilterType.eq,
+              column: 'space_id',
+              value: spaceId,
+            ),
             callback: (_) => fetchLetters(
               spaceId: _currentSpaceId ?? spaceId,
               currentUserId: _currentUserId ?? currentUserId,
@@ -479,6 +489,11 @@ class MemoriesProvider extends ChangeNotifier {
             event: PostgresChangeEvent.all,
             schema: 'public',
             table: 'milestones',
+            filter: PostgresChangeFilter(
+              type: PostgresChangeFilterType.eq,
+              column: 'space_id',
+              value: spaceId,
+            ),
             callback: (_) => fetchMilestones(
               spaceId: _currentSpaceId ?? spaceId,
               currentUserId: _currentUserId ?? currentUserId,

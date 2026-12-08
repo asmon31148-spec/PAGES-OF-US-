@@ -306,6 +306,10 @@ class DeviceTelemetry {
         if (extNowPlayingApp != null) 'extNowPlayingApp': extNowPlayingApp,
         if (foregroundApp != null) 'foregroundApp': foregroundApp,
         if (topAppsToday.isNotEmpty) 'topAppsToday': topAppsToday,
+        'isLocationEnabled': isLocationEnabled,
+        'appInForeground': appInForeground,
+        if (appSessionStartAt != null)
+          'appSessionStartAtMs': appSessionStartAt!.millisecondsSinceEpoch,
         'updatedAt': updatedAt,
       };
 
@@ -361,6 +365,9 @@ class DeviceTelemetry {
       extNowPlayingApp: extNowPlayingApp,
       foregroundApp: foregroundApp,
       topAppsToday: topAppsToday,
+      isLocationEnabled: isLocationEnabled,
+      appInForeground: appInForeground,
+      appSessionStartAt: appSessionStartAt,
       updatedAt: updatedAt,
     );
   }

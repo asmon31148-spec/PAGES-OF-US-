@@ -817,26 +817,28 @@ class _VaultDetailScreenState extends State<VaultDetailScreen> {
                 onPressed: _toggleMuteMusic,
               ),
 
-              // Edit button (available for both partners)
-              TextButton.icon(
-                onPressed: _navigateToEdit,
-                icon: const Icon(Icons.edit_outlined, color: Color(0xFFD4AF37), size: 16),
-                label: const Text(
-                  'Edit',
-                  style: TextStyle(
-                    color: Color(0xFFD4AF37),
-                    fontWeight: FontWeight.w600,
-                    fontSize: 13,
+              if (_vault.creatorId.isEmpty || _vault.creatorId == widget.currentUserId) ...[
+                // Edit button (owner only)
+                TextButton.icon(
+                  onPressed: _navigateToEdit,
+                  icon: const Icon(Icons.edit_outlined, color: Color(0xFFD4AF37), size: 16),
+                  label: const Text(
+                    'Edit',
+                    style: TextStyle(
+                      color: Color(0xFFD4AF37),
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                    ),
                   ),
                 ),
-              ),
 
-              // Delete button
-              IconButton(
-                icon: const Icon(Icons.delete_outline_rounded, color: Color(0xFFE57373), size: 20),
-                tooltip: 'Delete vault',
-                onPressed: _confirmDeleteVault,
-              ),
+                // Delete button (owner only)
+                IconButton(
+                  icon: const Icon(Icons.delete_outline_rounded, color: Color(0xFFE57373), size: 20),
+                  tooltip: 'Delete vault',
+                  onPressed: _confirmDeleteVault,
+                ),
+              ],
               const SizedBox(width: 4),
             ],
           ),

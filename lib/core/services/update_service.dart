@@ -144,9 +144,13 @@ class UpdateService {
     required String downloadUrl,
     required Function(double progress, int downloaded, int total) onProgress,
   }) async {
+    final parsedUri = Uri.tryParse(downloadUrl);
+    if (parsedUri == null || parsedUri.scheme != 'https') {
+      throw Exception('Insecure update URL rejected (HTTPS required).');
+    }
     final client = http.Client();
     try {
-      final request = http.Request('GET', Uri.parse(downloadUrl));
+      final request = http.Request('GET', parsedUri);
       final response = await client.send(request).timeout(const Duration(seconds: 30));
       if (response.statusCode < 200 || response.statusCode >= 300) {
         throw Exception('Server returned HTTP ${response.statusCode}');
@@ -155,11 +159,7 @@ class UpdateService {
       final total = response.contentLength ?? 0;
       int downloaded = 0;
 
-      Directory? saveDir;
-      try {
-        saveDir = await getExternalStorageDirectory();
-      } catch (_) {}
-      saveDir ??= await getTemporaryDirectory();
+      final Directory saveDir = await getTemporaryDirectory();
 
       final apkFile = File('${saveDir.path}/PagesOfUs_Update.apk');
       if (await apkFile.exists()) {

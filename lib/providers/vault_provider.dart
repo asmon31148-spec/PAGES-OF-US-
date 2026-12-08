@@ -428,7 +428,16 @@ class VaultProvider extends ChangeNotifier {
         return _isAllowedVault(v, userId, spaceId);
       }).toList();
 
-      _vaults = filtered;
+      final merged = <String, VaultItem>{};
+      for (final existing in _vaults) {
+        if (_isAllowedVault(existing, userId, spaceId)) {
+          merged[existing.id] = existing;
+        }
+      }
+      for (final incoming in filtered) {
+        merged[incoming.id] = incoming;
+      }
+      _vaults = merged.values.toList();
 
       if (removedMidnight && _activeSpaceId != null) {
         _syncVaultsToCloud(_activeSpaceId!);

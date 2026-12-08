@@ -20,7 +20,7 @@ class NowPlayingScreen extends StatelessWidget {
     final audioProvider = context.watch<AudioProvider>();
     final downloader = context.watch<MusicDownloadService>();
     final currentSong = audioProvider.currentSong;
-    final isPlaying = audioProvider.isPlaying;
+    final isPlaying = audioProvider.isSongPlaying;
     final isBuffering = audioProvider.isSongBuffering;
     final dur = audioProvider.songDuration;
 

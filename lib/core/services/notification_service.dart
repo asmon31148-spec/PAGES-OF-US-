@@ -18,10 +18,17 @@ class _NotifCopy {
   const _NotifCopy(this.title, this.body);
 }
 
+@pragma('vm:entry-point')
+void _onBackgroundNotificationResponse(NotificationResponse response) {
+  debugPrint('Background notification action: ${response.actionId}, payload: ${response.payload}');
+}
+
 class NotificationService {
   static final FlutterLocalNotificationsPlugin _localNotifications =
       FlutterLocalNotificationsPlugin();
   static StreamSubscription<String>? _tokenRefreshSub;
+  static StreamSubscription<RemoteMessage>? _fcmMessageSub;
+  static bool _isInitialized = false;
 
   // Channels (Categorized so users can customize each independently without disturbance)
   static const String callsChannelId = 'com.pagesofus.app.calls';
@@ -250,6 +257,8 @@ class NotificationService {
   }
 
   static Future<void> init() async {
+    if (_isInitialized) return;
+    _isInitialized = true;
     // 1. Timezone database initialization and device local timezone resolution
     _configureLocalTimeZone();
 
@@ -279,6 +288,7 @@ class NotificationService {
           selectNotificationStream.add(payload);
         }
       },
+      onDidReceiveBackgroundNotificationResponse: _onBackgroundNotificationResponse,
     );
 
     // 3. Android Categorized Channels
@@ -354,7 +364,8 @@ class NotificationService {
       );
 
       // 4. Firebase Cloud Messaging (FCM) Foreground Listener
-      FirebaseMessaging.onMessage.listen((RemoteMessage message) {
+      await _fcmMessageSub?.cancel();
+      _fcmMessageSub = FirebaseMessaging.onMessage.listen((RemoteMessage message) {
         final notification = message.notification;
         final data = message.data;
         if (notification != null || data.isNotEmpty) {
@@ -576,7 +587,7 @@ class NotificationService {
     );
 
     await _localNotifications.show(
-      90010,
+      90012,
       'Puddle alert near $partnerNickname 🌧️',
       'It\'s raining over their sky! Perfect excuse to text: "Wish I was sharing an umbrella with you" ☔☕',
       const NotificationDetails(android: androidDetails),
@@ -799,7 +810,7 @@ class NotificationService {
     final payload = type.toLowerCase() == 'letter' ? 'letter_$id' : 'memory_$id';
 
     await _localNotifications.show(
-      id.hashCode.abs() % 100000,
+      100000 + (id.hashCode.abs() % 100000),
       notifTitle,
       notifBody,
       const NotificationDetails(android: androidDetails),
@@ -894,7 +905,7 @@ class NotificationService {
     );
 
     await _localNotifications.show(
-      vaultId.hashCode.abs() % 100000,
+      100000 + (vaultId.hashCode.abs() % 100000),
       isEdit
           ? '🔐 $partnerNickname updated a vault'
           : '🔐 $partnerNickname created a new vault!',
@@ -984,7 +995,8 @@ class NotificationService {
   }) async {
     if (unlockDateTime.isBefore(DateTime.now())) return;
 
-    final id = capsuleId.hashCode.abs() % 100000;
+    _configureLocalTimeZone();
+    final id = 100000 + (capsuleId.hashCode.abs() % 100000);
     final scheduledDate = tz.TZDateTime.from(unlockDateTime, tz.local);
 
     final lower = title.toLowerCase();

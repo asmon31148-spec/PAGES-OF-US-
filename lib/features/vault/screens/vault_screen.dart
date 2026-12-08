@@ -450,13 +450,17 @@ class _VaultScreenState extends State<VaultScreen> {
 
                   final vault = filteredVaults[index];
                   final isLocked = vaultProvider.isVaultLocked(vault, currentUserId);
+                  final isVaultOwner =
+                      vault.creatorId.isEmpty || vault.creatorId == currentUserId;
                   return _buildVaultCard(
                     vault: vault,
                     isLocked: isLocked,
                     currentUserId: currentUserId,
                     partnerNickname: partnerNickname,
                     onTap: () => _onVaultTapped(vault, currentUserId, partnerNickname, spaceId, userNickname),
-                    onLongPress: () => _confirmDeleteVaultFromGrid(vault, spaceId),
+                    onLongPress: isVaultOwner
+                        ? () => _confirmDeleteVaultFromGrid(vault, spaceId)
+                        : () {},
                     isDark: isDark,
                     accentColor: palette.accentColor,
                   );

@@ -1093,9 +1093,9 @@ class _WatchPlayerScreenState extends State<WatchPlayerScreen> with WidgetsBindi
     _lastRemotePlayback = playback;
     if (_isWebViewMode && _wvAdActive) return;
 
-    // Calculate latency using server time offset (capped to max 1500ms to eliminate artificial 4s lead/lag)
+    // Calculate elapsed playback since last server timestamp (up to 10 min for late-join/resync)
     final nowServer = WatchTogetherService.instance.currentServerTime;
-    final delay = (nowServer - playback.updatedAt).clamp(0, 1500);
+    final delay = (nowServer - playback.updatedAt).clamp(0, 600000);
 
     if (playback.isPlaying) {
       final targetMs = playback.positionMs + delay;
@@ -1164,6 +1164,7 @@ class _WatchPlayerScreenState extends State<WatchPlayerScreen> with WidgetsBindi
 
     final serverNow = WatchTogetherService.instance.currentServerTime;
     _lastSentActionAtMs = serverNow;
+    _lastRemotePlayback = null;
     _ignoreRemoteUntil = DateTime.now().add(const Duration(milliseconds: 1200));
 
     WatchTogetherService.instance.updatePlayback(

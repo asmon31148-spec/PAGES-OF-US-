@@ -46,7 +46,7 @@ class SanctuaryAudioHandler extends BaseAudioHandler with QueueHandler, SeekHand
           MediaAction.seekBackward,
         },
         androidCompactActionIndices: const [0, 1, 2],
-        processingState: isPlaying ? AudioProcessingState.ready : AudioProcessingState.idle,
+        processingState: AudioProcessingState.ready,
         playing: isPlaying,
         updatePosition: position,
         bufferedPosition: duration,
