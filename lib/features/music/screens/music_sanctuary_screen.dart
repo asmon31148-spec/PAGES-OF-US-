@@ -364,102 +364,274 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 12),
 
-          // 2. Curated For You & Zoobiii (Recommended Albums & Mixes)
-          Row(
-            children: [
-              const Icon(Icons.auto_awesome_rounded, size: 16, color: GlassTokens.accent),
-              const SizedBox(width: 6),
-              Text(
-                'Curated for You & $partnerName',
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
+          // Quick Spotify-style Search / Add bar
+          GestureDetector(
+            onTap: () {
+              HapticFeedback.lightImpact();
+              YoutubeMusicSearchSheet.show(context);
+            },
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+              decoration: BoxDecoration(
+                color: const Color(0xFF171A23),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
               ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          SizedBox(
-            height: 126,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              physics: const BouncingScrollPhysics(),
-              itemCount: _curatedMixes.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 12),
-              itemBuilder: (context, index) {
-                final mix = _curatedMixes[index];
-                final gradient = mix['gradient'] as List<Color>;
-                return GestureDetector(
-                  onTap: () {
-                    HapticFeedback.lightImpact();
-                    YoutubeMusicSearchSheet.show(context, initialQuery: mix['query'] as String);
-                  },
-                  child: Container(
-                    width: 154,
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(18),
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          gradient[0].withOpacity(0.32),
-                          gradient[1].withOpacity(0.12),
-                        ],
-                      ),
-                      border: Border.all(color: gradient[0].withOpacity(0.4)),
+              child: const Row(
+                children: [
+                  Icon(Icons.search_rounded, size: 18, color: Colors.white70),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Search YouTube Music, songs or artists...',
+                      style: TextStyle(fontSize: 13, color: Colors.white60),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  ),
+                  Icon(Icons.add_circle_outline_rounded, size: 18, color: GlassTokens.accent),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 18),
+
+          // 2. All Songs / Your Library right up front (Spotify / Amazon Music hierarchy)
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                children: [
+                  const Text(
+                    'All Songs',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      '${displaySongs.length}',
+                      style: const TextStyle(fontSize: 11, color: GlassTokens.accent, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                ],
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (displaySongs.isNotEmpty) ...[
+                    GestureDetector(
+                      onTap: () {
+                        HapticFeedback.lightImpact();
+                        final idx = songs.indexOf(displaySongs.first);
+                        if (idx >= 0) audioProvider.selectSong(idx);
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: GlassTokens.accent,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            Container(
-                              width: 34,
-                              height: 34,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: gradient[0].withOpacity(0.5),
-                              ),
-                              child: Icon(mix['icon'] as IconData, color: Colors.white, size: 18),
-                            ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(0.15),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Text(
-                                mix['badge'] as String,
-                                style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Colors.white70),
-                              ),
+                            Icon(Icons.play_arrow_rounded, size: 14, color: Color(0xFF14161D)),
+                            SizedBox(width: 3),
+                            Text(
+                              'Play All',
+                              style: TextStyle(fontSize: 11, color: Color(0xFF14161D), fontWeight: FontWeight.bold),
                             ),
                           ],
                         ),
-                        const Spacer(),
-                        Text(
-                          mix['title'] as String,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                  GestureDetector(
+                    onTap: () => _showSortBottomSheet(context),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF171A23),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            _sortMode == 'favorites'
+                                ? 'Favorites ♥'
+                                : _sortMode == 'title'
+                                    ? 'Title (A-Z)'
+                                    : _sortMode == 'artist'
+                                        ? 'Artist'
+                                        : _sortMode == 'offline'
+                                            ? 'Offline Only'
+                                            : 'Recent',
+                            style: const TextStyle(fontSize: 11, color: GlassTokens.accent, fontWeight: FontWeight.bold),
+                          ),
+                          const SizedBox(width: 4),
+                          const Icon(Icons.sort_rounded, size: 13, color: GlassTokens.accent),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+
+          if (displaySongs.isEmpty)
+            GlassCard(
+              enableBlur: false,
+              padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 20),
+              child: Center(
+                child: Column(
+                  children: [
+                    Icon(
+                      _sortMode == 'favorites' ? Icons.favorite_border_rounded : Icons.music_off_outlined,
+                      color: Colors.white.withValues(alpha: 0.25),
+                      size: 38,
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      _sortMode == 'favorites'
+                          ? 'No starred favorite songs yet'
+                          : _sortMode == 'offline'
+                              ? 'No offline songs downloaded yet'
+                              : 'No songs in library',
+                      style: const TextStyle(color: Colors.white70, fontSize: 14, fontWeight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      _sortMode == 'favorites'
+                          ? 'Tap the heart icon on any song or in Now Playing to star it ♥'
+                          : _sortMode == 'offline'
+                              ? 'Tap search above to find songs and download them'
+                              : 'Search songs or upload audio files to start listening',
+                      style: TextStyle(color: Colors.white.withValues(alpha: 0.45), fontSize: 12),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else
+            ListView.separated(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: displaySongs.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 8),
+              itemBuilder: (ctx, i) {
+                final song = displaySongs[i];
+                final originalIndex = songs.indexOf(song);
+                final isCurrent = originalIndex == audioProvider.currentSongIndex;
+                final isOffline = song.isLocal || MusicDownloadService.instance.isDownloaded(song.id);
+
+                return GestureDetector(
+                  onTap: () {
+                    HapticFeedback.lightImpact();
+                    audioProvider.selectSong(originalIndex);
+                  },
+                  child: GlassCard(
+                    enableBlur: false,
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    borderColor: isCurrent ? GlassTokens.accent.withValues(alpha: 0.7) : null,
+                    tintColor: isCurrent ? GlassTokens.accent.withValues(alpha: 0.12) : null,
+                    child: Row(
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: song.thumbnailUrl != null && song.thumbnailUrl!.isNotEmpty
+                              ? CachedNetworkImage(
+                                  imageUrl: song.thumbnailUrl!,
+                                  width: 44,
+                                  height: 44,
+                                  fit: BoxFit.cover,
+                                  errorWidget: (_, __, ___) => Container(
+                                    width: 44,
+                                    height: 44,
+                                    color: song.coverColor,
+                                    child: Icon(
+                                      isCurrent && audioProvider.isSongPlaying ? Icons.equalizer_rounded : Icons.music_note_rounded,
+                                      color: Colors.black87,
+                                      size: 20,
+                                    ),
+                                  ),
+                                )
+                              : Container(
+                                  width: 44,
+                                  height: 44,
+                                  color: song.coverColor,
+                                  child: Icon(
+                                    isCurrent && audioProvider.isSongPlaying ? Icons.equalizer_rounded : Icons.music_note_rounded,
+                                    color: Colors.black87,
+                                    size: 20,
+                                  ),
+                                ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                song.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.bold,
+                                  color: isCurrent ? GlassTokens.accent : Colors.white,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Row(
+                                children: [
+                                  if (isOffline) ...[
+                                    const Icon(Icons.offline_pin_rounded, size: 12, color: GlassTokens.accent),
+                                    const SizedBox(width: 4),
+                                  ],
+                                  Expanded(
+                                    child: Text(
+                                      '${song.artist} · ${song.durationFormatted}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 11.5,
+                                        color: GlassTokens.textSecondary,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
                           ),
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          mix['subtitle'] as String,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 10.5,
-                            color: GlassTokens.textSecondary,
+                        IconButton(
+                          icon: Icon(
+                            audioProvider.isFavorite(song.id) ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                            color: audioProvider.isFavorite(song.id) ? const Color(0xFFE07A5F) : Colors.white38,
+                            size: 18,
                           ),
+                          onPressed: () {
+                            HapticFeedback.lightImpact();
+                            audioProvider.toggleFavorite(song.id);
+                          },
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.more_horiz_rounded, color: Colors.white70, size: 20),
+                          onPressed: () => _showSongOptions(context, song),
                         ),
                       ],
                     ),
@@ -467,8 +639,7 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
                 );
               },
             ),
-          ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 22),
 
           // 3. Recently Played Horizontal Carousel (if songs exist)
           if (recentSongs.isNotEmpty) ...[
@@ -695,209 +866,93 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
             const SizedBox(height: 20),
           ],
 
-          // 4. All Songs / Library Header & Sort
+          // 5. Curated Radio Mixes (Discover)
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  const Text(
-                    'All Songs',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.08),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      '${displaySongs.length}',
-                      style: const TextStyle(fontSize: 11, color: GlassTokens.accent, fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                ],
-              ),
-              GestureDetector(
-                onTap: () => _showSortBottomSheet(context),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.06),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: Colors.white12),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        _sortMode == 'favorites'
-                            ? 'Favorites ♥'
-                            : _sortMode == 'title'
-                                ? 'Title (A-Z)'
-                                : _sortMode == 'artist'
-                                    ? 'Artist'
-                                    : _sortMode == 'offline'
-                                        ? 'Offline Only'
-                                        : 'Recent',
-                        style: const TextStyle(fontSize: 11, color: GlassTokens.accent, fontWeight: FontWeight.bold),
-                      ),
-                      const SizedBox(width: 4),
-                      const Icon(Icons.sort_rounded, size: 13, color: GlassTokens.accent),
-                    ],
-                  ),
+              const Icon(Icons.auto_awesome_rounded, size: 16, color: GlassTokens.accent),
+              const SizedBox(width: 6),
+              Text(
+                'Curated for You & $partnerName',
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
-
-          if (displaySongs.isEmpty)
-            GlassCard(
-              enableBlur: false,
-              padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 20),
-              child: Center(
-                child: Column(
-                  children: [
-                    Icon(
-                      _sortMode == 'favorites' ? Icons.favorite_border_rounded : Icons.music_off_outlined,
-                      color: Colors.white.withOpacity(0.25),
-                      size: 40,
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      _sortMode == 'favorites'
-                          ? 'No starred favorite songs yet'
-                          : _sortMode == 'offline'
-                              ? 'No offline songs downloaded yet'
-                              : 'No songs in library',
-                      style: const TextStyle(color: Colors.white70, fontSize: 14, fontWeight: FontWeight.w600),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      _sortMode == 'favorites'
-                          ? 'Tap the heart icon on any song or in Now Playing to star it ♥'
-                          : _sortMode == 'offline'
-                              ? 'Tap search above to find songs and download them'
-                              : 'Search songs or upload audio files to start listening',
-                      style: TextStyle(color: Colors.white.withOpacity(0.4), fontSize: 12),
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
-                ),
-              ),
-            )
-          else
-            ListView.separated(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: displaySongs.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 8),
-              itemBuilder: (ctx, i) {
-                final song = displaySongs[i];
-                final originalIndex = songs.indexOf(song);
-                final isCurrent = originalIndex == audioProvider.currentSongIndex;
-                final isOffline = song.isLocal || MusicDownloadService.instance.isDownloaded(song.id);
-
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 126,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
+              itemCount: _curatedMixes.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 12),
+              itemBuilder: (context, index) {
+                final mix = _curatedMixes[index];
+                final gradient = mix['gradient'] as List<Color>;
                 return GestureDetector(
                   onTap: () {
                     HapticFeedback.lightImpact();
-                    audioProvider.selectSong(originalIndex);
+                    YoutubeMusicSearchSheet.show(context, initialQuery: mix['query'] as String);
                   },
-                  child: GlassCard(
-                    enableBlur: false,
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    borderColor: isCurrent ? GlassTokens.accent.withOpacity(0.7) : null,
-                    tintColor: isCurrent ? GlassTokens.accent.withOpacity(0.12) : null,
-                    child: Row(
+                  child: Container(
+                    width: 154,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Color.alphaBlend(gradient[0].withValues(alpha: 0.22), const Color(0xFF171A23)),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: gradient[0].withValues(alpha: 0.45)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(10),
-                          child: song.thumbnailUrl != null && song.thumbnailUrl!.isNotEmpty
-                              ? CachedNetworkImage(
-                                  imageUrl: song.thumbnailUrl!,
-                                  width: 44,
-                                  height: 44,
-                                  fit: BoxFit.cover,
-                                  errorWidget: (_, __, ___) => Container(
-                                    width: 44,
-                                    height: 44,
-                                    color: song.coverColor,
-                                    child: Icon(
-                                      isCurrent && audioProvider.isSongPlaying ? Icons.equalizer_rounded : Icons.music_note_rounded,
-                                      color: Colors.black87,
-                                      size: 20,
-                                    ),
-                                  ),
-                                )
-                              : Container(
-                                  width: 44,
-                                  height: 44,
-                                  color: song.coverColor,
-                                  child: Icon(
-                                    isCurrent && audioProvider.isSongPlaying ? Icons.equalizer_rounded : Icons.music_note_rounded,
-                                    color: Colors.black87,
-                                    size: 20,
-                                  ),
-                                ),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Container(
+                              width: 34,
+                              height: 34,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: gradient[0].withValues(alpha: 0.65),
+                              ),
+                              child: Icon(mix['icon'] as IconData, color: Colors.white, size: 18),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                mix['badge'] as String,
+                                style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Colors.white),
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                song.title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.bold,
-                                  color: isCurrent ? GlassTokens.accent : Colors.white,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Row(
-                                children: [
-                                  if (isOffline) ...[
-                                    const Icon(Icons.offline_pin_rounded, size: 12, color: GlassTokens.accent),
-                                    const SizedBox(width: 4),
-                                  ],
-                                  Expanded(
-                                    child: Text(
-                                      '${song.artist} · ${song.durationFormatted}',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontSize: 11.5,
-                                        color: GlassTokens.textSecondary,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
+                        const Spacer(),
+                        Text(
+                          mix['title'] as String,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
                           ),
                         ),
-                        IconButton(
-                          icon: Icon(
-                            audioProvider.isFavorite(song.id) ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                            color: audioProvider.isFavorite(song.id) ? const Color(0xFFE07A5F) : Colors.white38,
-                            size: 18,
+                        const SizedBox(height: 2),
+                        Text(
+                          mix['subtitle'] as String,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 10.5,
+                            color: Colors.white70,
                           ),
-                          onPressed: () {
-                            HapticFeedback.lightImpact();
-                            audioProvider.toggleFavorite(song.id);
-                          },
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.more_horiz_rounded, color: Colors.white70, size: 20),
-                          onPressed: () => _showSongOptions(context, song),
                         ),
                       ],
                     ),
@@ -905,6 +960,7 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
                 );
               },
             ),
+          ),
           const SizedBox(height: 80),
         ],
       ),

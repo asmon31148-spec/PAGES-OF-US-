@@ -29,15 +29,15 @@ class SharedLivingThemeBackground extends StatelessWidget {
         : palette.canvasBackground;
 
     final topColor = Color.alphaBlend(
-      c0.withValues(alpha: isDark ? 0.26 : 0.42),
+      c0.withValues(alpha: isDark ? 0.24 : 0.14),
       baseCanvas,
     );
     final midColor = Color.alphaBlend(
-      c1.withValues(alpha: isDark ? 0.14 : 0.26),
+      c1.withValues(alpha: isDark ? 0.14 : 0.08),
       baseCanvas,
     );
     final bottomColor = Color.alphaBlend(
-      c2.withValues(alpha: isDark ? 0.22 : 0.36),
+      c2.withValues(alpha: isDark ? 0.20 : 0.12),
       baseCanvas,
     );
 
@@ -74,7 +74,7 @@ class SharedLivingThemeBackground extends StatelessWidget {
                       center: const Alignment(-0.75, -0.78),
                       radius: 1.05,
                       colors: [
-                        c0.withValues(alpha: isDark ? 0.24 : 0.34),
+                        c0.withValues(alpha: isDark ? 0.22 : 0.10),
                         Colors.transparent,
                       ],
                     ),
@@ -86,7 +86,7 @@ class SharedLivingThemeBackground extends StatelessWidget {
                       center: const Alignment(0.80, 0.72),
                       radius: 1.0,
                       colors: [
-                        c2.withValues(alpha: isDark ? 0.20 : 0.28),
+                        c2.withValues(alpha: isDark ? 0.18 : 0.08),
                         Colors.transparent,
                       ],
                     ),

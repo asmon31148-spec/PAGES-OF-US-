@@ -184,22 +184,23 @@ class AppTopBar extends StatelessWidget {
                 ),
               ),
 
-              // Music & Atmosphere Mute / Unmute Quick Toggle Button
-              if (showMusic || isAudioPlaying) ...[
-                GestureDetector(
-                  onTap: () {
-                    HapticFeedback.lightImpact();
-                    context.read<AudioProvider>().toggleMasterMute();
-                  },
-                  onLongPress: () {
-                    HapticFeedback.mediumImpact();
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const MusicSanctuaryScreen(),
-                      ),
-                    );
-                  },
+              // Quick Music Sanctuary Launcher (tap to open Music, long-press to mute/unmute)
+              GestureDetector(
+                onTap: () {
+                  HapticFeedback.lightImpact();
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const MusicSanctuaryScreen(),
+                    ),
+                  );
+                },
+                onLongPress: () {
+                  HapticFeedback.mediumImpact();
+                  context.read<AudioProvider>().toggleMasterMute();
+                },
+                child: Tooltip(
+                  message: 'Open Music Sanctuary',
                   child: Container(
                     height: 34,
                     padding: EdgeInsets.symmetric(horizontal: isAudioPlaying ? 10 : 0),
@@ -222,11 +223,13 @@ class AppTopBar extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(
-                          isAudioPlaying ? Icons.music_note_rounded : Icons.music_off_rounded,
-                          size: 15,
-                          color: forceDark
-                              ? AppColors.romanceInk
-                              : (isDark ? AppColors.darkInk : AppColors.lightInk),
+                          isAudioPlaying ? Icons.graphic_eq_rounded : Icons.headphones_rounded,
+                          size: 16,
+                          color: isAudioPlaying
+                              ? palette.accentColor
+                              : (forceDark
+                                  ? AppColors.romanceInk
+                                  : palette.primaryText),
                         ),
                         if (isAudioPlaying) ...[
                           const SizedBox(width: 4),
@@ -245,7 +248,7 @@ class AppTopBar extends StatelessWidget {
                     ),
                   ),
                 ),
-              ],
+              ),
 
               // Light / Dark Theme Switcher
               if (showThemeToggle) ...[

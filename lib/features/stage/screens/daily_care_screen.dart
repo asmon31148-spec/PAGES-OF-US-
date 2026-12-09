@@ -381,26 +381,27 @@ class _DailyCareScreenState extends State<DailyCareScreen> with SingleTickerProv
   }
 
   Widget _buildTabBar(bool isDark, String partnerName, bool hasPartner) {
+    final palette = context.read<ThemeProvider>().currentPalette;
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: isDark ? Colors.white.withOpacity(0.08) : Colors.white.withOpacity(0.60),
+        color: palette.flatSurfaceColor(isDark),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: isDark ? Colors.white.withOpacity(0.12) : Colors.black.withOpacity(0.06),
+          color: palette.crispBorderColor(isDark),
         ),
       ),
       child: TabBar(
         controller: _tabController,
         indicator: BoxDecoration(
-          color: AppColors.sage.withOpacity(isDark ? 0.28 : 0.16),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.sage.withOpacity(0.50)),
+          color: palette.accentColor,
+          borderRadius: BorderRadius.circular(10),
         ),
         indicatorSize: TabBarIndicatorSize.tab,
         dividerColor: Colors.transparent,
-        labelColor: isDark ? AppColors.darkInk : AppColors.sage,
-        unselectedLabelColor: isDark ? AppColors.darkSoft : AppColors.lightSoft,
+        labelColor: palette.onAccentText,
+        unselectedLabelColor: palette.secondaryText,
         labelStyle: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
         unselectedLabelStyle: const TextStyle(fontSize: 11.5),
         tabs: [
@@ -795,8 +796,8 @@ class _DailyCareScreenState extends State<DailyCareScreen> with SingleTickerProv
 
                 // Delete / remove option (available for every care item)
                 IconButton(
-                  icon: const Icon(Icons.delete_outline_rounded, size: 16),
-                  color: Colors.redAccent.withOpacity(0.75),
+                  icon: const Icon(Icons.delete_outline_rounded, size: 17),
+                  color: isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),
                   tooltip: 'Delete Checkup',

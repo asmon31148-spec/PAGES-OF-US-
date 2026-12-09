@@ -29,11 +29,9 @@ class LiquidGlassTheme {
 
   static Color flatSurface(bool isDark, {Color? tint, ThemePalette? palette}) {
     final base = palette?.flatSurfaceColor(isDark) ??
-        (isDark
-            ? const Color(0xFF171A22).withValues(alpha: 0.92)
-            : Colors.white.withValues(alpha: 0.90));
+        (isDark ? const Color(0xFF171A22) : Colors.white);
     if (tint != null) {
-      return Color.alphaBlend(tint.withValues(alpha: isDark ? 0.14 : 0.10), base);
+      return Color.alphaBlend(tint.withValues(alpha: isDark ? 0.14 : 0.08), base);
     }
     return base;
   }

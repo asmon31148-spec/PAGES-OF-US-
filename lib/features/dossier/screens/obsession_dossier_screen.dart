@@ -932,14 +932,10 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
     final isScreenActive = telemetry != null &&
         !isStaleSync &&
         (telemetry.isDeviceUnlocked || telemetry.isScreenOn);
-    final rawWasScreenOn = telemetry != null &&
-        (telemetry.isDeviceUnlocked || telemetry.isScreenOn);
     final screenLabel = telemetry == null
         ? 'Awaiting signal'
         : isStaleSync
-            ? (rawWasScreenOn
-                ? 'Last known: Screen On (${_formatRelativeTime(lastUpdatedDt)})'
-                : 'Last known: Screen Off (${_formatRelativeTime(lastUpdatedDt)})')
+            ? 'Device offline • Last synced ${_formatRelativeTime(lastUpdatedDt)}'
             : (telemetry.isDeviceUnlocked
                 ? 'Screen On • Unlocked'
                 : (telemetry.isScreenOn ? 'Screen On' : 'Screen Off'));
@@ -968,7 +964,7 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
     final sessionEndRef = isStaleSync && lastUpdatedDt != null
         ? lastUpdatedDt.toLocal()
         : DateTime.now();
-    final activeSessionMins = (rawWasScreenOn && telemetry?.lastUnlockedAt != null)
+    final activeSessionMins = (isScreenActive && telemetry?.lastUnlockedAt != null)
         ? sessionEndRef.difference(telemetry!.lastUnlockedAt!.toLocal()).inMinutes.clamp(0, 720)
         : 0;
     final screenTotalLabel = screenMins >= 60

@@ -310,10 +310,13 @@ class _StageDailySyncCardState extends State<StageDailySyncCard> {
                     ? () => _submitAnswer(context: context, authProvider: authProvider, stageProvider: stageProvider)
                     : null,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: canSubmit
-                      ? palette.accentColor
-                      : palette.accentColor.withValues(alpha: 0.28),
+                  backgroundColor: palette.accentColor,
                   foregroundColor: palette.onAccentText,
+                  disabledBackgroundColor: Color.alphaBlend(
+                    palette.accentColor.withValues(alpha: isDark ? 0.14 : 0.10),
+                    palette.flatSurfaceColor(isDark),
+                  ),
+                  disabledForegroundColor: palette.secondaryText,
                   elevation: canSubmit ? 2 : 0,
                   padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
                   shape: RoundedRectangleBorder(
@@ -329,7 +332,11 @@ class _StageDailySyncCardState extends State<StageDailySyncCard> {
                     : Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.send_rounded, size: 15, color: palette.onAccentText),
+                          Icon(
+                            Icons.send_rounded,
+                            size: 15,
+                            color: canSubmit ? palette.onAccentText : palette.secondaryText,
+                          ),
                           const SizedBox(width: 6),
                           const Text('Submit Answer 💌', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold)),
                         ],

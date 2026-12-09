@@ -47,21 +47,17 @@ class GlassCard extends StatelessWidget {
                 width: GlassTokens.borderWidth,
               ));
 
-    final gradient = tintColor != null
-        ? LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              tintColor!.withOpacity(0.28),
-              tintColor!.withOpacity(0.08),
-            ],
+    final solidBase = tintColor != null
+        ? Color.alphaBlend(
+            tintColor!.withValues(alpha: 0.18),
+            const Color(0xFF171A23),
           )
-        : GlassTokens.glassGradient;
+        : const Color(0xFF171A23);
 
     final innerContainer = Container(
       padding: padding ?? const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        gradient: gradient,
+        color: solidBase,
         borderRadius: effectiveRadius,
         border: border,
       ),
@@ -74,17 +70,8 @@ class GlassCard extends StatelessWidget {
       margin: margin,
       decoration: BoxDecoration(
         borderRadius: effectiveRadius,
-        boxShadow: [GlassTokens.softShadow],
       ),
-      child: enableBlur && blurSigma > 0
-          ? ClipRRect(
-              borderRadius: effectiveRadius,
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
-                child: innerContainer,
-              ),
-            )
-          : innerContainer,
+      child: innerContainer,
     );
 
     if (onTap != null) {

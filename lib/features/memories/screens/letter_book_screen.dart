@@ -1258,17 +1258,6 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                             color: textColor,
                           ),
                         ),
-                        const SizedBox(width: 12),
-                        Container(
-                          width: 34,
-                          height: 34,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: sealColor,
-                          ),
-                          alignment: Alignment.center,
-                          child: const Text('♥', style: TextStyle(color: Colors.white, fontSize: 14)),
-                        ),
                       ],
                     ),
                   ],

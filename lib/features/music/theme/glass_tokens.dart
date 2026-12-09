@@ -3,22 +3,21 @@ import 'package:flutter/material.dart';
 /// Design tokens for Apple iOS 26 Liquid Glass styling
 /// Following the Antigravity Liquid Glass UI Guide
 class GlassTokens {
-  // Blur sigmas
-  static const double blurNormal = 18.0; // Cards, mini player
-  static const double blurStrong = 28.0; // Bottom bar, sheets
+  // Zero-blur crisp surface tokens (prevents hazy wash & color suppression)
+  static const double blurNormal = 0.0;
+  static const double blurStrong = 0.0;
 
-  // Glass tint & border
-  static final Color glassTint = Colors.white.withOpacity(0.14);
-  static final Color glassBorder = Colors.white.withOpacity(0.30);
+  // Solid elevated surface tint & crisp border
+  static const Color glassTint = Color(0xFF171A23);
+  static final Color glassBorder = Colors.white.withValues(alpha: 0.14);
   static const double borderWidth = 1.0;
 
-  // Gradient rim highlight (depth from top-left to bottom-right)
-  static final LinearGradient glassGradient = LinearGradient(
+  static const LinearGradient glassGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
     colors: [
-      Colors.white.withOpacity(0.22),
-      Colors.white.withOpacity(0.06),
+      Color(0xFF1A1E28),
+      Color(0xFF151821),
     ],
   );
 
