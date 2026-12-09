@@ -9,6 +9,7 @@ import '../../data/services/supabase_service.dart';
 
 class UploadResult {
   final String url;
+  final List<String> partUrls;
   final String? thumbnailUrl;
   final String fileName;
   final int size;
@@ -16,6 +17,7 @@ class UploadResult {
 
   UploadResult({
     required this.url,
+    this.partUrls = const [],
     this.thumbnailUrl,
     required this.fileName,
     required this.size,
@@ -151,8 +153,98 @@ class MediaUploadService {
     return null;
   }
 
+  /// Losslessly splits a >90 MB video into keyframe-aligned <= 85 MB parts
+  /// on Android so original 1080p/4K quality is preserved across every part.
+  static Future<List<File>?> _splitLargeVideo(
+    File file, {
+    void Function(double progress)? onProgress,
+    void Function(String status)? onStatus,
+  }) async {
+    if (!Platform.isAndroid) return null;
+    try {
+      _videoCompressChannel.setMethodCallHandler((call) async {
+        if (call.method == 'onCompressionProgress') {
+          final pct = (call.arguments as num?)?.toInt() ?? 0;
+          onProgress?.call((pct / 100.0).clamp(0.0, 1.0));
+          onStatus?.call('Preparing HD parts... ($pct%)');
+        }
+      });
+      onStatus?.call('Preparing lossless HD video parts...');
+      final rawList = await _videoCompressChannel.invokeMethod<List<dynamic>>(
+        'splitVideo',
+        {'path': file.path, 'maxPartBytes': 85 * 1024 * 1024},
+      );
+      if (rawList != null && rawList.length >= 2) {
+        final files = <File>[];
+        for (final item in rawList) {
+          final f = File(item.toString());
+          if (await f.exists() && await f.length() > 0) {
+            files.add(f);
+          }
+        }
+        if (files.length >= 2) return files;
+      }
+    } catch (_) {
+      // Fallback to HD transcode if container cannot be remuxed cleanly
+    } finally {
+      _videoCompressChannel.setMethodCallHandler(null);
+    }
+    return null;
+  }
+
+  /// Uploads a single file (part or full) through ImageKit -> Cloudinary -> Supabase.
+  static Future<UploadResult> _uploadSingleFile(
+    File uploadTarget, {
+    required String folder,
+    required bool isVideo,
+    required void Function(double progress) onProgress,
+    required void Function(String? err) onError,
+  }) async {
+    final fileSize = await uploadTarget.length();
+    String? failureReason;
+
+    if (isVideo && fileSize <= 24 * 1024 * 1024) {
+      final targetFolder =
+          folder.contains('vault') ? '/vault_videos' : '/memories_videos';
+      final imageKitResult = await _uploadToImageKit(
+        uploadTarget,
+        targetFolder,
+        onProgress,
+      );
+      if (imageKitResult != null) return imageKitResult;
+    }
+
+    final cloudResult = fileSize > 20 * 1024 * 1024
+        ? await _uploadToCloudinaryChunked(
+            uploadTarget,
+            folder,
+            onProgress,
+            onError: (msg) => failureReason = msg,
+          )
+        : await _uploadToCloudinary(
+            uploadTarget,
+            folder,
+            onProgress,
+            onError: (msg) => failureReason = msg,
+          );
+    if (cloudResult != null) return cloudResult;
+
+    final supaResult = await _uploadToSupabase(
+      uploadTarget,
+      folder,
+      onProgress,
+      onError: (msg) => failureReason ??= msg,
+    );
+    if (supaResult != null) return supaResult;
+
+    onError(failureReason);
+    throw Exception(
+      failureReason ?? 'Failed to upload media. Please check your internet connection.',
+    );
+  }
+
   /// Uploads media file based on intelligent multi-cloud routing:
-  /// - Large Videos (> 20 MB) -> Media3 720p compression + Chunked streaming upload
+  /// - Videos > 90 MB -> Lossless keyframe split into <= 85 MB HD parts (0 quality loss)
   /// - Videos <= 24 MB -> ImageKit.io
   /// - Photos, Audio & Videos -> Cloudinary (streaming / chunked)
   /// - Fallback -> Supabase Storage
@@ -167,99 +259,94 @@ class MediaUploadService {
     final originalSize = await file.length();
     String? failureReason;
 
-    File uploadTarget = file;
+    List<File> tempParts = [];
     File? tempCompressed;
-    double progressBase = 0.0;
-    double progressSpan = 1.0;
-
     onProgress?.call(0.01);
 
     try {
-      // Only compress videos > 90 MB; smaller videos upload immediately at full speed
+      // 1. Large Videos (> 90 MB): Losslessly split into <= 85 MB parts at keyframes
       if (isVideo && originalSize > 90 * 1024 * 1024) {
-        progressBase = 0.30;
-        progressSpan = 0.70;
-        final compressed = await _compressLargeVideo(
+        final parts = await _splitLargeVideo(
           file,
-          onProgress: (cp) => onProgress?.call((cp * 0.30).clamp(0.01, 0.30)),
+          onProgress: (sp) => onProgress?.call((sp * 0.12).clamp(0.01, 0.12)),
           onStatus: onStatus,
         );
-        if (compressed != null) {
-          final compressedSize = await compressed.length();
-          if (compressedSize < originalSize) {
-            tempCompressed = compressed;
-            uploadTarget = compressed;
+        if (parts != null && parts.length >= 2) {
+          tempParts = parts;
+          final uploadedUrls = <String>[];
+          String? firstThumb;
+          String provider = 'cloudinary';
+          final totalMb = (originalSize / (1024 * 1024)).toStringAsFixed(1);
+
+          for (int i = 0; i < parts.length; i++) {
+            final partFile = parts[i];
+            final partBase = 0.12 + (i / parts.length) * 0.88;
+            final partSpan = 0.88 / parts.length;
+            final res = await _uploadSingleFile(
+              partFile,
+              folder: folder,
+              isVideo: true,
+              onProgress: (u) {
+                final mapped = (partBase + u * partSpan).clamp(0.12, 0.99);
+                onProgress?.call(mapped);
+                onStatus?.call('Uploading HD part ${i + 1}/${parts.length} (${(mapped * 100).toInt()}% • $totalMb MB)');
+              },
+              onError: (err) => failureReason = err,
+            );
+            uploadedUrls.add(res.url);
+            firstThumb ??= res.thumbnailUrl;
+            provider = res.provider;
           }
+
+          onProgress?.call(1.0);
+          return UploadResult(
+            url: jsonEncode(uploadedUrls),
+            partUrls: uploadedUrls,
+            thumbnailUrl: firstThumb,
+            fileName: p.basename(file.path),
+            size: originalSize,
+            provider: provider,
+          );
+        }
+
+        // Fallback to high-bitrate 720p/1080p transcode only if container couldn't remux
+        final compressed = await _compressLargeVideo(
+          file,
+          onProgress: (cp) => onProgress?.call((cp * 0.25).clamp(0.01, 0.25)),
+          onStatus: onStatus,
+        );
+        if (compressed != null && await compressed.length() < originalSize) {
+          tempCompressed = compressed;
         }
       }
 
+      final uploadTarget = tempCompressed ?? file;
       final fileSize = await uploadTarget.length();
       final totalMb = (fileSize / (1024 * 1024)).toStringAsFixed(1);
+      final progressBase = tempCompressed != null ? 0.25 : 0.0;
+      final progressSpan = 1.0 - progressBase;
 
-      void reportUploadProgress(double u) {
-        final mapped = (progressBase + (u * progressSpan)).clamp(0.01, 0.99);
-        onProgress?.call(mapped);
-        final sentMb = ((fileSize * u) / (1024 * 1024)).toStringAsFixed(1);
-        final pct = (mapped * 100).toInt();
-        onStatus?.call('Uploading... $pct% ($sentMb / $totalMb MB)');
-      }
-
-      // -------------------------------------------------------------
-      // ROUTE 1: VIDEOS <= 24 MB -> ImageKit.io
-      // -------------------------------------------------------------
-      if (isVideo && fileSize <= 24 * 1024 * 1024) {
-        final targetFolder =
-            folder.contains('vault') ? '/vault_videos' : '/memories_videos';
-        final imageKitResult = await _uploadToImageKit(
-          uploadTarget,
-          targetFolder,
-          reportUploadProgress,
-        );
-        if (imageKitResult != null) {
-          onProgress?.call(1.0);
-          return imageKitResult;
-        }
-      }
-
-      // -------------------------------------------------------------
-      // ROUTE 2: PHOTOS, AUDIO & VIDEOS -> Cloudinary (streaming / chunked)
-      // -------------------------------------------------------------
-      final cloudResult = fileSize > 20 * 1024 * 1024
-          ? await _uploadToCloudinaryChunked(
-              uploadTarget,
-              folder,
-              reportUploadProgress,
-              onError: (msg) => failureReason = msg,
-            )
-          : await _uploadToCloudinary(
-              uploadTarget,
-              folder,
-              reportUploadProgress,
-              onError: (msg) => failureReason = msg,
-            );
-      if (cloudResult != null) {
-        onProgress?.call(1.0);
-        return cloudResult;
-      }
-
-      // -------------------------------------------------------------
-      // ROUTE 3: FALLBACK -> Supabase Storage
-      // -------------------------------------------------------------
-      final supaResult = await _uploadToSupabase(
+      final res = await _uploadSingleFile(
         uploadTarget,
-        folder,
-        reportUploadProgress,
-        onError: (msg) => failureReason ??= msg,
+        folder: folder,
+        isVideo: isVideo,
+        onProgress: (u) {
+          final mapped = (progressBase + (u * progressSpan)).clamp(0.01, 0.99);
+          onProgress?.call(mapped);
+          final sentMb = ((fileSize * u) / (1024 * 1024)).toStringAsFixed(1);
+          final pct = (mapped * 100).toInt();
+          onStatus?.call('Uploading... $pct% ($sentMb / $totalMb MB)');
+        },
+        onError: (err) => failureReason = err,
       );
-      if (supaResult != null) {
-        onProgress?.call(1.0);
-        return supaResult;
-      }
-
-      throw Exception(
-        failureReason ?? 'Failed to upload media. Please check your internet connection.',
-      );
+      onProgress?.call(1.0);
+      return res;
     } finally {
+      for (final f in tempParts) {
+        try {
+          if (f.path != file.path && await f.exists()) await f.delete();
+        } catch (_) {}
+      }
       if (tempCompressed != null) {
         try {
           if (await tempCompressed.exists()) await tempCompressed.delete();

@@ -438,6 +438,21 @@ class MainActivity : AudioServiceActivity() {
                         )
                     }
                 }
+                "splitVideo" -> {
+                    val path = call.argument<String>("path") ?: ""
+                    val maxPartBytes = call.argument<Number>("maxPartBytes")?.toLong() ?: (85L * 1024L * 1024L)
+                    if (path.isEmpty()) {
+                        result.success(null)
+                    } else {
+                        VideoCompressor.splitVideo(
+                            applicationContext,
+                            path,
+                            maxPartBytes,
+                            videoChannel,
+                            result
+                        )
+                    }
+                }
                 else -> result.notImplemented()
             }
         }

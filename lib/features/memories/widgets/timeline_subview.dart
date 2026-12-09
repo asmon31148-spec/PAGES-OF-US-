@@ -11,6 +11,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/theme/app_colors.dart';
+import 'memory_actions_sheets.dart';
 import '../../../core/services/media_upload_service.dart';
 import '../../../core/services/voice_playback_service.dart';
 import '../../../core/widgets/liquid_glass/liquid_glass_card.dart';
@@ -525,24 +526,55 @@ class _TimelineSubviewState extends State<TimelineSubview> {
                       ),
                     ],
 
-                    // Tap Hint Footer
+                    // Tap Hint Footer + Comments
                     const SizedBox(height: 6),
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          'View moment',
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w500,
-                            color: branchColor.withOpacity(0.8),
+                        GestureDetector(
+                          onTap: () => showMemoryCommentsSheet(
+                            context: context,
+                            spaceId: context.read<AuthProvider>().space?.id ?? '',
+                            targetId: milestone.id,
+                            targetTitle: milestone.title,
+                            targetType: 'milestone',
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.chat_bubble_outline_rounded, size: 13, color: branchColor),
+                              const SizedBox(width: 4),
+                              Text(
+                                context.watch<MemoriesProvider>().commentsFor(milestone.id).isEmpty
+                                    ? 'Comment'
+                                    : '${context.watch<MemoriesProvider>().commentsFor(milestone.id).length}',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: branchColor,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        const SizedBox(width: 2),
-                        Icon(
-                          Icons.arrow_forward_ios_rounded,
-                          size: 9,
-                          color: branchColor.withOpacity(0.8),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'View moment',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w500,
+                                color: branchColor.withOpacity(0.8),
+                              ),
+                            ),
+                            const SizedBox(width: 2),
+                            Icon(
+                              Icons.arrow_forward_ios_rounded,
+                              size: 9,
+                              color: branchColor.withOpacity(0.8),
+                            ),
+                          ],
                         ),
                       ],
                     ),

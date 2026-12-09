@@ -1,10 +1,51 @@
+import 'dart:convert';
 import '../../core/utils/author_identity.dart';
+
+class MemoryComment {
+  final String id;
+  final String targetId;
+  final String authorId;
+  final String authorName;
+  final String text;
+  final String createdAt;
+
+  const MemoryComment({
+    required this.id,
+    required this.targetId,
+    required this.authorId,
+    required this.authorName,
+    required this.text,
+    required this.createdAt,
+  });
+
+  factory MemoryComment.fromJson(Map<String, dynamic> json) {
+    return MemoryComment(
+      id: json['id']?.toString() ?? '',
+      targetId: json['target_id']?.toString() ?? '',
+      authorId: json['author_id']?.toString() ?? '',
+      authorName: json['author_name']?.toString() ?? 'Partner',
+      text: json['text']?.toString() ?? '',
+      createdAt: json['created_at']?.toString() ?? '',
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'target_id': targetId,
+        'author_id': authorId,
+        'author_name': authorName,
+        'text': text,
+        'created_at': createdAt,
+      };
+}
 
 class MemoryItem {
   final String id;
   final String title;
   final String caption;
   final String mediaUrl;
+  final List<String> mediaParts;
+  final String? coverUrl;
   final String? voiceUrl;
   final String mediaType; // 'photo' | 'video' | 'audio'
   final String createdAt;
@@ -19,6 +60,8 @@ class MemoryItem {
     required this.title,
     required this.caption,
     required this.mediaUrl,
+    this.mediaParts = const [],
+    this.coverUrl,
     this.voiceUrl,
     required this.mediaType,
     required this.createdAt,
@@ -28,6 +71,10 @@ class MemoryItem {
     required this.isMine,
     this.likesCount = 0,
   });
+
+  /// Returns the raw value persisted to `media_url` (JSON array if multi-part, else single URL).
+  String get rawMediaField =>
+      mediaParts.length > 1 ? jsonEncode(mediaParts) : mediaUrl;
 
   factory MemoryItem.fromJson(
     Map<String, dynamic> json, {
@@ -53,7 +100,23 @@ class MemoryItem {
     final isMine = identity.isMine;
     final authorName = identity.displayName;
 
-    final mUrl = json['media_url']?.toString() ?? '';
+    final rawMediaStr = (json['media_url']?.toString() ?? '').trim();
+    List<String> parsedParts = const [];
+    String mUrl = rawMediaStr;
+    if (rawMediaStr.startsWith('[')) {
+      try {
+        final decoded = jsonDecode(rawMediaStr);
+        if (decoded is List) {
+          parsedParts = decoded.map((e) => e.toString()).where((s) => s.isNotEmpty).toList();
+          if (parsedParts.isNotEmpty) {
+            mUrl = parsedParts.first;
+          }
+        }
+      } catch (_) {}
+    }
+    if (parsedParts.isEmpty && mUrl.isNotEmpty) {
+      parsedParts = [mUrl];
+    }
     final thumb = json['thumbnail_url']?.toString();
 
     final isAudio = (mUrl.isEmpty && (thumb != null && thumb.isNotEmpty)) ||
@@ -76,10 +139,20 @@ class MemoryItem {
             ? 'video'
             : 'photo';
 
+    final thumbLower = (thumb ?? '').toLowerCase();
+    final isThumbImage = thumb != null &&
+        thumb.isNotEmpty &&
+        (thumbLower.contains('.jpg') ||
+            thumbLower.contains('.jpeg') ||
+            thumbLower.contains('.png') ||
+            thumbLower.contains('.webp') ||
+            thumbLower.contains('/image/upload/') ||
+            thumbLower.contains('memories_covers'));
+
     String? resolvedVoiceUrl;
     if (isAudio) {
       resolvedVoiceUrl = (thumb != null && thumb.isNotEmpty) ? thumb : mUrl;
-    } else if (thumb != null && (thumb.startsWith('http') || thumb.startsWith('data:audio') || thumb.contains('.m4a') || thumb.contains('.mp3'))) {
+    } else if (!isThumbImage && thumb != null && (thumb.startsWith('http') || thumb.startsWith('data:audio') || thumb.contains('.m4a') || thumb.contains('.mp3'))) {
       resolvedVoiceUrl = thumb;
     }
 
@@ -93,6 +166,8 @@ class MemoryItem {
                   : 'Photo Moment'),
       caption: json['caption']?.toString() ?? '',
       mediaUrl: isAudio ? '' : mUrl,
+      mediaParts: isAudio ? const [] : parsedParts,
+      coverUrl: isThumbImage ? thumb : null,
       voiceUrl: resolvedVoiceUrl,
       mediaType: mediaType,
       createdAt: json['created_at']?.toString() ?? '',
@@ -110,8 +185,8 @@ class MemoryItem {
       'space_id': spaceId,
       'title': title,
       'caption': caption,
-      'media_url': mediaUrl,
-      'thumbnail_url': voiceUrl,
+      'media_url': rawMediaField,
+      'thumbnail_url': coverUrl ?? voiceUrl,
       'author': author,
       'created_at': createdAt,
     };

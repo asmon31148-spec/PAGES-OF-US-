@@ -20,7 +20,10 @@ class GlassMemoryCard extends StatelessWidget {
   final MemoryItem memory;
   final bool isDark;
   final VoidCallback? onTap;
+  final VoidCallback? onEdit;
   final VoidCallback? onDelete;
+  final VoidCallback? onComment;
+  final int commentCount;
   final double radius;
   final double? aspectRatio;
 
@@ -29,7 +32,10 @@ class GlassMemoryCard extends StatelessWidget {
     required this.memory,
     required this.isDark,
     this.onTap,
+    this.onEdit,
     this.onDelete,
+    this.onComment,
+    this.commentCount = 0,
     this.radius = 24.0,
     this.aspectRatio,
   });
@@ -79,7 +85,9 @@ class GlassMemoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final videoThumb = _getVideoThumbnail(memory.mediaUrl);
+    final videoThumb = (memory.coverUrl != null && memory.coverUrl!.isNotEmpty)
+        ? memory.coverUrl!
+        : _getVideoThumbnail(memory.mediaUrl);
     final isVideo = memory.mediaType == 'video';
     final isAudio = memory.mediaType == 'audio';
     final isPhoto = memory.mediaType == 'photo' || (!isVideo && !isAudio);
@@ -222,7 +230,89 @@ class GlassMemoryCard extends StatelessWidget {
                 },
               ),
 
-            // 2. Smooth Editorial Gradient Scrim & Serif Caption Overlay
+            // 2. Top-Right Quick Actions (Comments + Edit/Delete menu)
+            if (onComment != null || (memory.isMine && (onEdit != null || onDelete != null)))
+              Positioned(
+                top: 8,
+                right: 8,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (onComment != null)
+                      GestureDetector(
+                        onTap: onComment,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.58),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: Colors.white.withValues(alpha: 0.22), width: 0.8),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.chat_bubble_outline_rounded, size: 12, color: Colors.white),
+                              if (commentCount > 0) ...[
+                                const SizedBox(width: 4),
+                                Text(
+                                  '$commentCount',
+                                  style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.bold),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                    if (memory.isMine && (onEdit != null || onDelete != null)) ...[
+                      const SizedBox(width: 6),
+                      Container(
+                        width: 28,
+                        height: 28,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.black.withValues(alpha: 0.58),
+                          border: Border.all(color: Colors.white.withValues(alpha: 0.22), width: 0.8),
+                        ),
+                        child: PopupMenuButton<String>(
+                          padding: EdgeInsets.zero,
+                          iconSize: 16,
+                          icon: const Icon(Icons.more_vert_rounded, color: Colors.white),
+                          onSelected: (val) {
+                            if (val == 'edit') onEdit?.call();
+                            if (val == 'delete') onDelete?.call();
+                          },
+                          itemBuilder: (_) => [
+                            if (onEdit != null)
+                              const PopupMenuItem(
+                                value: 'edit',
+                                child: Row(
+                                  children: [
+                                    Icon(Icons.edit_outlined, size: 17),
+                                    SizedBox(width: 8),
+                                    Text('Edit'),
+                                  ],
+                                ),
+                              ),
+                            if (onDelete != null)
+                              const PopupMenuItem(
+                                value: 'delete',
+                                child: Row(
+                                  children: [
+                                    Icon(Icons.delete_outline_rounded, size: 17, color: Colors.redAccent),
+                                    SizedBox(width: 8),
+                                    Text('Delete', style: TextStyle(color: Colors.redAccent)),
+                                  ],
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+
+            // 3. Smooth Editorial Gradient Scrim & Serif Caption Overlay
             Positioned(
               bottom: 0,
               left: 0,
@@ -330,6 +420,7 @@ class GlassMemoryCard extends StatelessWidget {
             MaterialPageRoute(
               builder: (_) => FullScreenVideoPlayer(
                 videoUrl: memory.mediaUrl,
+                videoParts: memory.mediaParts,
                 title: memory.title.isNotEmpty ? memory.title : 'Our Memory',
                 subtitle: memory.caption.isNotEmpty ? memory.caption : 'Preserved Moment',
               ),

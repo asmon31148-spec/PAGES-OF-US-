@@ -7,14 +7,20 @@ import '../theme/app_colors.dart';
 
 class FullScreenVideoPlayer extends StatefulWidget {
   final String videoUrl;
+  final List<String>? videoParts;
   final String title;
   final String? subtitle;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
 
   const FullScreenVideoPlayer({
     super.key,
     required this.videoUrl,
+    this.videoParts,
     required this.title,
     this.subtitle,
+    this.onEdit,
+    this.onDelete,
   });
 
   @override
@@ -22,7 +28,15 @@ class FullScreenVideoPlayer extends StatefulWidget {
 }
 
 class _FullScreenVideoPlayerState extends State<FullScreenVideoPlayer> {
-  late VideoPlayerController _controller;
+  late final List<String> _parts;
+  final List<Duration?> _partDurations = [];
+  int _currentPartIndex = 0;
+
+  VideoPlayerController? _controller;
+  VideoPlayerController? _nextController;
+  int? _preloadingPartIndex;
+  bool _isSwitchingPart = false;
+
   bool _isInitialized = false;
   bool _hasError = false;
   String _errorMessage = '';
@@ -44,33 +58,57 @@ class _FullScreenVideoPlayerState extends State<FullScreenVideoPlayer> {
   @override
   void initState() {
     super.initState();
+    final provided = widget.videoParts?.where((u) => u.trim().isNotEmpty).toList() ?? [];
+    _parts = provided.isNotEmpty ? provided : [widget.videoUrl.trim()];
+    _partDurations.addAll(List<Duration?>.filled(_parts.length, null));
     _initVideoController();
   }
 
-  Future<void> _initVideoController() async {
+  VideoPlayerController _createControllerFor(String rawUrl) {
+    final url = rawUrl.trim();
+    if (url.startsWith('http://') || url.startsWith('https://')) {
+      return VideoPlayerController.networkUrl(Uri.parse(url));
+    } else if (url.startsWith('assets/')) {
+      return VideoPlayerController.asset(url);
+    } else {
+      final filePath = url.replaceFirst('file://', '');
+      return VideoPlayerController.file(File(filePath));
+    }
+  }
+
+  Future<void> _initVideoController({int partIndex = 0, Duration? seekTo}) async {
     try {
-      final url = widget.videoUrl.trim();
-      if (url.startsWith('http://') || url.startsWith('https://')) {
-        _controller = VideoPlayerController.networkUrl(Uri.parse(url));
-      } else if (url.startsWith('assets/')) {
-        _controller = VideoPlayerController.asset(url);
-      } else {
-        final filePath = url.replaceFirst('file://', '');
-        _controller = VideoPlayerController.file(File(filePath));
+      final ctrl = _createControllerFor(_parts[partIndex]);
+      await ctrl.initialize();
+      if (!mounted) {
+        await ctrl.dispose();
+        return;
       }
 
-      await _controller.initialize();
-      if (!mounted) return;
+      final prev = _controller;
+      if (prev != null) {
+        prev.removeListener(_videoListener);
+        unawaited(prev.dispose());
+      }
+
+      _controller = ctrl;
+      _currentPartIndex = partIndex;
+      _partDurations[partIndex] = ctrl.value.duration;
+
+      if (seekTo != null && seekTo > Duration.zero) {
+        await ctrl.seekTo(seekTo);
+      }
 
       setState(() {
         _isInitialized = true;
         _hasError = false;
       });
 
-      await _controller.play();
+      await ctrl.play();
       _startControlsTimer();
       _startPositionTicker();
-      _controller.addListener(_videoListener);
+      ctrl.addListener(_videoListener);
+      _preloadNextPartIfNeeded();
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -81,15 +119,91 @@ class _FullScreenVideoPlayerState extends State<FullScreenVideoPlayer> {
     }
   }
 
+  Future<void> _preloadNextPartIfNeeded() async {
+    final nextIdx = _currentPartIndex + 1;
+    if (nextIdx >= _parts.length) return;
+    if (_preloadingPartIndex == nextIdx && _nextController != null) return;
+
+    final oldNext = _nextController;
+    _nextController = null;
+    _preloadingPartIndex = nextIdx;
+    if (oldNext != null) {
+      unawaited(oldNext.dispose());
+    }
+
+    try {
+      final nextCtrl = _createControllerFor(_parts[nextIdx]);
+      await nextCtrl.initialize();
+      if (!mounted || _preloadingPartIndex != nextIdx) {
+        await nextCtrl.dispose();
+        return;
+      }
+      _nextController = nextCtrl;
+      _partDurations[nextIdx] = nextCtrl.value.duration;
+      if (mounted) setState(() {});
+    } catch (_) {
+      _preloadingPartIndex = null;
+    }
+  }
+
+  Future<void> _advanceToNextPart() async {
+    if (_isSwitchingPart) return;
+    final nextIdx = _currentPartIndex + 1;
+    if (nextIdx >= _parts.length) return;
+    _isSwitchingPart = true;
+
+    try {
+      if (_nextController != null && _preloadingPartIndex == nextIdx && _nextController!.value.isInitialized) {
+        final readyCtrl = _nextController!;
+        _nextController = null;
+        _preloadingPartIndex = null;
+
+        final oldCtrl = _controller;
+        oldCtrl?.removeListener(_videoListener);
+
+        _controller = readyCtrl;
+        _currentPartIndex = nextIdx;
+        _partDurations[nextIdx] = readyCtrl.value.duration;
+        readyCtrl.addListener(_videoListener);
+        await readyCtrl.play();
+        if (mounted) setState(() {});
+
+        if (oldCtrl != null) {
+          unawaited(oldCtrl.dispose());
+        }
+        _preloadNextPartIfNeeded();
+      } else {
+        await _initVideoController(partIndex: nextIdx);
+      }
+    } finally {
+      _isSwitchingPart = false;
+    }
+  }
+
   void _videoListener() {
-    if (!mounted || _isDragging) return;
-    setState(() {});
+    if (!mounted) return;
+    final ctrl = _controller;
+    if (ctrl != null && ctrl.value.isInitialized && !_isSwitchingPart && !_isDragging) {
+      final dur = ctrl.value.duration;
+      final pos = ctrl.value.position;
+      if (dur > Duration.zero &&
+          _currentPartIndex + 1 < _parts.length &&
+          (pos >= dur - const Duration(milliseconds: 140) ||
+              (!ctrl.value.isPlaying && pos >= dur - const Duration(milliseconds: 300)))) {
+        _advanceToNextPart();
+        return;
+      }
+    }
+    if (!_isDragging) {
+      setState(() {});
+    }
   }
 
   void _startPositionTicker() {
     _positionTicker?.cancel();
     _positionTicker = Timer.periodic(const Duration(milliseconds: 200), (_) {
-      if (mounted && _isInitialized && _controller.value.isPlaying && !_isDragging) {
+      final ctrl = _controller;
+      if (mounted && _isInitialized && ctrl != null && ctrl.value.isPlaying && !_isDragging) {
         setState(() {});
       }
     });
@@ -97,9 +211,11 @@ class _FullScreenVideoPlayerState extends State<FullScreenVideoPlayer> {
 
   void _startControlsTimer() {
     _controlsTimer?.cancel();
-    if (_controller.value.isPlaying && !_isDragging) {
+    final ctrl = _controller;
+    if (ctrl != null && ctrl.value.isPlaying && !_isDragging) {
       _controlsTimer = Timer(const Duration(milliseconds: 3500), () {
-        if (mounted && _controller.value.isPlaying && !_isDragging) {
+        final c = _controller;
+        if (mounted && c != null && c.value.isPlaying && !_isDragging) {
           setState(() => _showControls = false);
         }
       });
@@ -114,13 +230,15 @@ class _FullScreenVideoPlayerState extends State<FullScreenVideoPlayer> {
   }
 
   void _togglePlayPause() {
+    final ctrl = _controller;
+    if (ctrl == null) return;
     setState(() {
-      if (_controller.value.isPlaying) {
-        _controller.pause();
+      if (ctrl.value.isPlaying) {
+        ctrl.pause();
         _showControls = true;
         _controlsTimer?.cancel();
       } else {
-        _controller.play();
+        ctrl.play();
         _startControlsTimer();
       }
     });
@@ -144,17 +262,61 @@ class _FullScreenVideoPlayerState extends State<FullScreenVideoPlayer> {
     }
   }
 
-  void _seekRelative(int seconds) {
-    if (!_isInitialized) return;
+  Duration _estimatedPartDuration(int index) {
+    final known = _partDurations[index];
+    if (known != null && known > Duration.zero) return known;
+    return _controller?.value.duration ?? Duration.zero;
+  }
 
-    final current = _controller.value.position;
-    final total = _controller.value.duration;
-    final target = current + Duration(seconds: seconds);
-    final clamped = target < Duration.zero
+  Duration get _totalDuration {
+    if (_parts.length <= 1) return _controller?.value.duration ?? Duration.zero;
+    var sum = Duration.zero;
+    for (int i = 0; i < _parts.length; i++) {
+      sum += _estimatedPartDuration(i);
+    }
+    return sum;
+  }
+
+  Duration get _globalPosition {
+    final pos = _controller?.value.position ?? Duration.zero;
+    if (_parts.length <= 1) return pos;
+    var offset = Duration.zero;
+    for (int i = 0; i < _currentPartIndex; i++) {
+      offset += _estimatedPartDuration(i);
+    }
+    return offset + pos;
+  }
+
+  Future<void> _seekGlobal(Duration globalTarget) async {
+    final clamped = globalTarget < Duration.zero
         ? Duration.zero
-        : (target > total ? total : target);
+        : (globalTarget > _totalDuration ? _totalDuration : globalTarget);
+    if (_parts.length <= 1) {
+      await _controller?.seekTo(clamped);
+      return;
+    }
 
-    _controller.seekTo(clamped);
+    var acc = Duration.zero;
+    for (int i = 0; i < _parts.length; i++) {
+      final partDur = _estimatedPartDuration(i);
+      if (clamped <= acc + partDur || i == _parts.length - 1) {
+        final localOffset = (clamped - acc) < Duration.zero ? Duration.zero : (clamped - acc);
+        if (i == _currentPartIndex) {
+          await _controller?.seekTo(localOffset);
+        } else {
+          await _initVideoController(partIndex: i, seekTo: localOffset);
+        }
+        return;
+      }
+      acc += partDur;
+    }
+  }
+
+  void _seekRelative(int seconds) {
+    if (!_isInitialized || _controller == null) return;
+
+    final target = _globalPosition + Duration(seconds: seconds);
+    unawaited(_seekGlobal(target));
     _startControlsTimer();
 
     // Trigger visual feedback animation
@@ -196,10 +358,12 @@ class _FullScreenVideoPlayerState extends State<FullScreenVideoPlayer> {
     _controlsTimer?.cancel();
     _positionTicker?.cancel();
     _doubleTapFeedbackTimer?.cancel();
-    if (_isInitialized) {
-      _controller.removeListener(_videoListener);
-      _controller.dispose();
+    final c = _controller;
+    if (c != null) {
+      c.removeListener(_videoListener);
+      c.dispose();
     }
+    _nextController?.dispose();
     SystemChrome.setPreferredOrientations([
       DeviceOrientation.portraitUp,
       DeviceOrientation.portraitDown,
@@ -213,11 +377,11 @@ class _FullScreenVideoPlayerState extends State<FullScreenVideoPlayer> {
     Duration duration = Duration.zero;
     Duration position = Duration.zero;
 
-    if (_isInitialized) {
-      duration = _controller.value.duration;
+    if (_isInitialized && _controller != null) {
+      duration = _totalDuration;
       position = _isDragging
           ? Duration(milliseconds: _dragPositionMs.toInt())
-          : _controller.value.position;
+          : _globalPosition;
     }
 
     final durationMs = duration.inMilliseconds > 0 ? duration.inMilliseconds.toDouble() : 0.0;
@@ -236,14 +400,30 @@ class _FullScreenVideoPlayerState extends State<FullScreenVideoPlayer> {
               color: const Color(0xFF0E1016),
             ),
 
+            // Hidden pre-buffered next-part decoder for zero-delay part transitions
+            if (_nextController != null && _nextController!.value.isInitialized)
+              IgnorePointer(
+                child: Opacity(
+                  opacity: 0.0,
+                  child: Center(
+                    child: AspectRatio(
+                      aspectRatio: _nextController!.value.aspectRatio > 0
+                          ? _nextController!.value.aspectRatio
+                          : 16 / 9,
+                      child: VideoPlayer(_nextController!),
+                    ),
+                  ),
+                ),
+              ),
+
             // 2. Video Player Surface
             Center(
-              child: _isInitialized
+              child: _isInitialized && _controller != null
                   ? AspectRatio(
-                      aspectRatio: _controller.value.aspectRatio > 0
-                          ? _controller.value.aspectRatio
+                      aspectRatio: _controller!.value.aspectRatio > 0
+                          ? _controller!.value.aspectRatio
                           : 16 / 9,
-                      child: VideoPlayer(_controller),
+                      child: VideoPlayer(_controller!),
                     )
                   : _hasError
                       ? Padding(
@@ -446,7 +626,7 @@ class _FullScreenVideoPlayerState extends State<FullScreenVideoPlayer> {
               border: Border.all(color: Colors.white.withValues(alpha: 0.25), width: 1.0),
             ),
             child: Icon(
-              _controller.value.isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
+              (_controller?.value.isPlaying ?? false) ? Icons.pause_rounded : Icons.play_arrow_rounded,
               color: Colors.black,
               size: 38,
             ),
@@ -467,9 +647,14 @@ class _FullScreenVideoPlayerState extends State<FullScreenVideoPlayer> {
   Widget _buildTruePlayBar(Duration position, Duration duration, double positionMs, double durationMs) {
     // Calculate buffered range
     double bufferedFraction = 0.0;
-    if (durationMs > 0 && _controller.value.buffered.isNotEmpty) {
-      final lastBuffered = _controller.value.buffered.last.end;
-      bufferedFraction = (lastBuffered.inMilliseconds / durationMs).clamp(0.0, 1.0);
+    final ctrl = _controller;
+    if (durationMs > 0 && ctrl != null && ctrl.value.buffered.isNotEmpty) {
+      var offsetMs = 0;
+      for (int i = 0; i < _currentPartIndex; i++) {
+        offsetMs += _estimatedPartDuration(i).inMilliseconds;
+      }
+      final lastBuffered = ctrl.value.buffered.last.end.inMilliseconds + offsetMs;
+      bufferedFraction = (lastBuffered / durationMs).clamp(0.0, 1.0);
     }
 
     return Padding(
@@ -511,7 +696,7 @@ class _FullScreenVideoPlayerState extends State<FullScreenVideoPlayer> {
               },
               onChangeEnd: (val) async {
                 final target = Duration(milliseconds: val.toInt());
-                await _controller.seekTo(target);
+                await _seekGlobal(target);
                 setState(() {
                   _isDragging = false;
                 });

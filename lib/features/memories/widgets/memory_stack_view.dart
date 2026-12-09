@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'glass_memory_card.dart';
+import 'memory_actions_sheets.dart';
 import 'voice_whisper_player_card.dart';
 import '../../../widgets/sanctuary_voice_player.dart';
 import '../../../core/theme/app_colors.dart';
@@ -392,9 +393,32 @@ class _MemoryStackViewState extends State<MemoryStackView> {
           final audioUrl = (memory.voiceUrl != null && memory.voiceUrl!.trim().isNotEmpty)
               ? memory.voiceUrl!.trim()
               : memory.mediaUrl.trim();
+          final commentCount = memoriesProvider.commentsFor(memory.id).length;
           return GlassMemoryCard(
             memory: memory,
             isDark: isDark,
+            commentCount: commentCount,
+            onComment: () => showMemoryCommentsSheet(
+              context: context,
+              spaceId: widget.spaceId,
+              targetId: memory.id,
+              targetTitle: memory.title,
+              targetType: memory.mediaType,
+            ),
+            onEdit: memory.isMine
+                ? () => showEditMemorySheet(
+                      context: context,
+                      spaceId: widget.spaceId,
+                      memory: memory,
+                    )
+                : null,
+            onDelete: memory.isMine
+                ? () => confirmAndDeleteMemory(
+                      context: context,
+                      spaceId: widget.spaceId,
+                      memory: memory,
+                    )
+                : null,
             onTap: memory.mediaType == 'audio' && audioUrl.isNotEmpty
                 ? () => memoriesProvider.playVoiceWhisper(
                       memory.id,
@@ -485,11 +509,57 @@ class _MemoryStackViewState extends State<MemoryStackView> {
                       ),
                     ),
                     IconButton(
-                      icon: Icon(
-                        Icons.delete_outline,
-                        size: 18,
-                        color: isDark ? AppColors.darkSoft : AppColors.lightSoft,
+                      tooltip: 'Comments',
+                      icon: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.chat_bubble_outline_rounded,
+                            size: 17,
+                            color: isDark ? AppColors.darkSoft : AppColors.lightSoft,
+                          ),
+                          if (memoriesProvider.commentsFor(memory.id).isNotEmpty) ...[
+                            const SizedBox(width: 3),
+                            Text(
+                              '${memoriesProvider.commentsFor(memory.id).length}',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                color: isDark ? AppColors.darkSoft : AppColors.lightSoft,
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
+                      onPressed: () => showMemoryCommentsSheet(
+                        context: context,
+                        spaceId: widget.spaceId,
+                        targetId: memory.id,
+                        targetTitle: memory.title,
+                        targetType: memory.mediaType,
+                      ),
+                    ),
+                    if (memory.isMine)
+                      IconButton(
+                        tooltip: 'Edit Memory',
+                        icon: Icon(
+                          Icons.edit_outlined,
+                          size: 18,
+                          color: isDark ? AppColors.darkSoft : AppColors.lightSoft,
+                        ),
+                        onPressed: () => showEditMemorySheet(
+                          context: context,
+                          spaceId: widget.spaceId,
+                          memory: memory,
+                        ),
+                      ),
+                    if (memory.isMine)
+                      IconButton(
+                        icon: Icon(
+                          Icons.delete_outline,
+                          size: 18,
+                          color: isDark ? AppColors.darkSoft : AppColors.lightSoft,
+                        ),
                       onPressed: () async {
                         final confirmed = await showDialog<bool>(
                           context: context,
@@ -603,7 +673,9 @@ class _MemoryStackViewState extends State<MemoryStackView> {
   /// Cinematic Video Frame with Ambient Blurred Background & Crisp High-Def Foreground
   /// Solves the unnatural zoomed-in crop for vertical/horizontal phone videos
   Widget _buildMemoryVideoThumbnail(BuildContext context, MemoryItem memory, bool isDark) {
-    final thumbnailUrl = _getVideoThumbnail(memory.mediaUrl);
+    final thumbnailUrl = (memory.coverUrl != null && memory.coverUrl!.isNotEmpty)
+        ? memory.coverUrl!
+        : _getVideoThumbnail(memory.mediaUrl);
 
     return GestureDetector(
       onTap: () {
@@ -612,6 +684,7 @@ class _MemoryStackViewState extends State<MemoryStackView> {
           MaterialPageRoute(
             builder: (_) => FullScreenVideoPlayer(
               videoUrl: memory.mediaUrl,
+              videoParts: memory.mediaParts,
               title: memory.title.isNotEmpty ? memory.title : 'Our Memory',
               subtitle: memory.caption.isNotEmpty ? memory.caption : 'Preserved Moment',
             ),

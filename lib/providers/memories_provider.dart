@@ -26,6 +26,7 @@ class MemoriesProvider extends ChangeNotifier {
   List<MemoryItem> _memories = [];
   List<LetterItem> _letters = [];
   List<MilestoneItem> _milestones = [];
+  final Map<String, List<MemoryComment>> _commentsByTarget = {};
   bool _isLoading = false;
   String _mediaFilter = 'all'; // 'all', 'photos', 'videos', 'audio'
   String _searchQuery = '';
@@ -75,6 +76,8 @@ class MemoriesProvider extends ChangeNotifier {
   List<MemoryItem> get memories => _memories;
   List<LetterItem> get letters => _letters;
   List<MilestoneItem> get milestones => _milestones;
+  List<MemoryComment> commentsFor(String targetId) =>
+      List.unmodifiable(_commentsByTarget[targetId] ?? const []);
   bool get isLoading => _isLoading;
   String get mediaFilter => _mediaFilter;
   String get searchQuery => _searchQuery;
@@ -416,6 +419,35 @@ class MemoriesProvider extends ChangeNotifier {
               }
             },
           )
+          .onBroadcast(
+            event: 'NEW_COMMENT',
+            callback: (rawPayload) {
+              final data = (rawPayload['payload'] is Map<String, dynamic>)
+                  ? rawPayload['payload'] as Map<String, dynamic>
+                  : rawPayload;
+              final senderId = data['senderId']?.toString() ?? '';
+              final commentMap = data['comment'];
+              if (commentMap is Map<String, dynamic>) {
+                final c = MemoryComment.fromJson(commentMap);
+                if (c.targetId.isNotEmpty) {
+                  final list = _commentsByTarget.putIfAbsent(c.targetId, () => []);
+                  if (!list.any((e) => e.id == c.id)) {
+                    list.add(c);
+                    notifyListeners();
+                  }
+                }
+              }
+              if (senderId.isNotEmpty && senderId != _currentUserId) {
+                NotificationService.showNewMemoryNotification(
+                  partnerNickname: data['authorName']?.toString() ?? (partnerNickname ?? 'Partner'),
+                  type: data['targetType']?.toString() ?? 'photo',
+                  title: 'Commented on "${data['targetTitle'] ?? 'Memory'}"',
+                  caption: data['text']?.toString() ?? '',
+                  id: data['targetId']?.toString() ?? '',
+                );
+              }
+            },
+          )
           .onPostgresChanges(
             event: PostgresChangeEvent.all,
             schema: 'public',
@@ -655,6 +687,7 @@ class MemoriesProvider extends ChangeNotifier {
     String? partnerId,
     String? partnerNickname,
   }) async {
+    unawaited(fetchComments(spaceId));
     try {
       final supabase = SupabaseService.client;
       if (supabase == null) return;
@@ -750,6 +783,7 @@ class MemoriesProvider extends ChangeNotifier {
     String? partnerId,
     String? partnerNickname,
   }) async {
+    unawaited(fetchComments(spaceId));
     try {
       final supabase = SupabaseService.client;
       if (supabase == null) return;
@@ -827,6 +861,7 @@ class MemoriesProvider extends ChangeNotifier {
     String? partnerId,
     String? partnerNickname,
   }) async {
+    unawaited(fetchComments(spaceId));
     try {
       final supabase = SupabaseService.client;
       if (supabase == null) return;
@@ -954,6 +989,7 @@ class MemoriesProvider extends ChangeNotifier {
     required String title,
     required String caption,
     required String mediaUrl,
+    String? coverUrl,
     String? voiceUrl,
     required String author,
     required String currentUserId,
@@ -962,15 +998,29 @@ class MemoriesProvider extends ChangeNotifier {
     final newId = 'mem_${DateTime.now().millisecondsSinceEpoch}';
     final nowIso = DateTime.now().toIso8601String();
 
+    final parsedItem = MemoryItem.fromJson(
+      {
+        'id': newId,
+        'title': title,
+        'caption': caption,
+        'media_url': mediaUrl,
+        'thumbnail_url': coverUrl ?? voiceUrl,
+        'author': author,
+        'created_at': nowIso,
+        'is_mine': true,
+      },
+      currentUserId: currentUserId,
+    );
+
     final optimisticItem = MemoryItem(
-      id: newId,
-      title: title,
-      caption: caption,
-      mediaUrl: mediaUrl,
-      voiceUrl: voiceUrl,
-      mediaType: mediaUrl.isEmpty
-          ? 'audio'
-          : (mediaUrl.contains('.mp4') || mediaUrl.contains('.mov') ? 'video' : 'photo'),
+      id: parsedItem.id,
+      title: parsedItem.title,
+      caption: parsedItem.caption,
+      mediaUrl: parsedItem.mediaUrl,
+      mediaParts: parsedItem.mediaParts,
+      coverUrl: coverUrl ?? parsedItem.coverUrl,
+      voiceUrl: voiceUrl ?? parsedItem.voiceUrl,
+      mediaType: parsedItem.mediaType,
       createdAt: nowIso,
       rawDate: nowIso,
       author: author,
@@ -1021,6 +1071,137 @@ class MemoriesProvider extends ChangeNotifier {
       await DeviceStatusService.recordSyncError('add_memory', e.toString());
       throw Exception('Could not save memory to database. Please try again.');
     }
+  }
+
+  Future<bool> updateMemory({
+    required String spaceId,
+    required String memoryId,
+    required String title,
+    required String caption,
+    File? newCoverFile,
+  }) async {
+    final idx = _memories.indexWhere((m) => m.id == memoryId);
+    if (idx == -1) return false;
+    final existing = _memories[idx];
+
+    String? resolvedCover = existing.coverUrl;
+    if (newCoverFile != null) {
+      final uploadRes = await MediaUploadService.uploadFile(
+        newCoverFile,
+        folder: 'memories_covers',
+      );
+      resolvedCover = uploadRes.url;
+    }
+
+    final updated = MemoryItem(
+      id: existing.id,
+      title: title,
+      caption: caption,
+      mediaUrl: existing.mediaUrl,
+      mediaParts: existing.mediaParts,
+      coverUrl: resolvedCover,
+      voiceUrl: existing.voiceUrl,
+      mediaType: existing.mediaType,
+      createdAt: existing.createdAt,
+      rawDate: existing.rawDate,
+      author: existing.author,
+      authorName: existing.authorName,
+      isMine: existing.isMine,
+      likesCount: existing.likesCount,
+    );
+    _memories[idx] = updated;
+    notifyListeners();
+
+    try {
+      final supabase = SupabaseService.client;
+      if (supabase != null) {
+        await supabase.from('memories').update({
+          'title': title,
+          'caption': caption,
+          if (resolvedCover != null) 'thumbnail_url': resolvedCover,
+        }).eq('id', memoryId).timeout(const Duration(seconds: 10));
+      }
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> fetchComments(String spaceId) async {
+    if (spaceId.isEmpty) return;
+    try {
+      final res = await SupabaseService.getAppContent('comments_$spaceId');
+      if (res != null && res['items'] is List) {
+        final rawList = res['items'] as List;
+        final grouped = <String, List<MemoryComment>>{};
+        for (final item in rawList) {
+          if (item is Map<String, dynamic>) {
+            final c = MemoryComment.fromJson(item);
+            if (c.targetId.isNotEmpty) {
+              grouped.putIfAbsent(c.targetId, () => []).add(c);
+            }
+          } else if (item is Map) {
+            final c = MemoryComment.fromJson(Map<String, dynamic>.from(item));
+            if (c.targetId.isNotEmpty) {
+              grouped.putIfAbsent(c.targetId, () => []).add(c);
+            }
+          }
+        }
+        _commentsByTarget
+          ..clear()
+          ..addAll(grouped);
+        notifyListeners();
+      }
+    } catch (_) {}
+  }
+
+  Future<void> addComment({
+    required String spaceId,
+    required String targetId,
+    required String targetTitle,
+    required String targetType,
+    required String text,
+    required String authorId,
+    required String authorName,
+  }) async {
+    final clean = text.trim();
+    if (clean.isEmpty || spaceId.isEmpty) return;
+
+    final comment = MemoryComment(
+      id: 'cmt_${DateTime.now().millisecondsSinceEpoch}_${authorId.hashCode.abs() % 1000}',
+      targetId: targetId,
+      authorId: authorId,
+      authorName: authorName,
+      text: clean,
+      createdAt: DateTime.now().toIso8601String(),
+    );
+
+    _commentsByTarget.putIfAbsent(targetId, () => []).add(comment);
+    notifyListeners();
+
+    try {
+      final allItems = _commentsByTarget.values.expand((e) => e).map((e) => e.toJson()).toList();
+      await SupabaseService.upsertAppContent('comments_$spaceId', {
+        'items': allItems,
+        'updated_at': DateTime.now().toIso8601String(),
+      });
+      final supabase = SupabaseService.client;
+      if (supabase != null) {
+        final ch = supabase.channel('memories_$spaceId');
+        await ch.sendBroadcastMessage(
+          event: 'NEW_COMMENT',
+          payload: {
+            'senderId': authorId,
+            'authorName': authorName,
+            'targetId': targetId,
+            'targetTitle': targetTitle,
+            'targetType': targetType,
+            'text': clean,
+            'comment': comment.toJson(),
+          },
+        );
+      }
+    } catch (_) {}
   }
 
   Future<bool> deleteMemory(String spaceId, String memoryId) async {
@@ -1337,6 +1518,7 @@ class MemoriesProvider extends ChangeNotifier {
     required String author,
     required String currentUserId,
     File? mediaFile,
+    File? coverFile,
     File? audioFile,
     bool isStandaloneVoice = false,
   }) async {
@@ -1377,6 +1559,7 @@ class MemoriesProvider extends ChangeNotifier {
       } catch (_) {}
 
       String mediaUrl = '';
+      String? coverUrl;
       String? voiceUrl;
       final hasAudio = audioFile != null;
 
@@ -1393,6 +1576,15 @@ class MemoriesProvider extends ChangeNotifier {
           onStatus: (status) => updateStatus(_uploadProgress, status),
         );
         mediaUrl = result.url;
+      }
+
+      if (coverFile != null) {
+        updateStatus(0.92, 'Uploading custom video cover...');
+        final coverRes = await MediaUploadService.uploadFile(
+          coverFile,
+          folder: 'memories_covers',
+        );
+        coverUrl = coverRes.url;
       }
 
       if (audioFile != null) {
@@ -1420,17 +1612,13 @@ class MemoriesProvider extends ChangeNotifier {
         title: title,
         caption: caption,
         mediaUrl: mediaUrl,
+        coverUrl: coverUrl,
         voiceUrl: voiceUrl,
         author: author,
         currentUserId: currentUserId,
       );
-
-      await NotificationService.showUploadComplete(
-        title: 'Memory preserved ✦',
-        body: title.isNotEmpty
-            ? '"$title" is now saved in your library.'
-            : 'Your memory is now saved in your library.',
-      );
+      // Do not fire a local "Memory preserved" notification on the uploader's own device;
+      // only the paired partner receives real-time activity notifications.
     } catch (e) {
       final msg = e.toString().replaceFirst('Exception: ', '');
       _uploadError = msg;

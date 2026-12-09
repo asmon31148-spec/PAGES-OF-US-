@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -28,12 +29,30 @@ class _TogetherScreenState extends State<TogetherScreen>
     with AutomaticKeepAliveClientMixin {
   final PageController _heroPageController = PageController(viewportFraction: 0.90);
   int _activeHeroIndex = 0;
+  Timer? _autoSlideTimer;
+  bool _isUserInteracting = false;
+  static const int _heroCount = 6;
 
   @override
   bool get wantKeepAlive => true;
 
   @override
+  void initState() {
+    super.initState();
+    _autoSlideTimer = Timer.periodic(const Duration(seconds: 4), (_) {
+      if (!mounted || _isUserInteracting || !_heroPageController.hasClients) return;
+      final next = (_activeHeroIndex + 1) % _heroCount;
+      _heroPageController.animateToPage(
+        next,
+        duration: const Duration(milliseconds: 550),
+        curve: Curves.easeInOutCubic,
+      );
+    });
+  }
+
+  @override
   void dispose() {
+    _autoSlideTimer?.cancel();
     _heroPageController.dispose();
     super.dispose();
   }
@@ -163,21 +182,26 @@ class _TogetherScreenState extends State<TogetherScreen>
                       children: [
                         SizedBox(
                           height: 230,
-                          child: PageView.builder(
-                            controller: _heroPageController,
-                            padEnds: false,
-                            itemCount: heroItems.length,
-                            onPageChanged: (idx) => setState(() => _activeHeroIndex = idx),
-                            itemBuilder: (context, idx) {
-                              final item = heroItems[idx];
-                              return Padding(
-                                padding: EdgeInsets.only(right: idx == heroItems.length - 1 ? 0 : 12),
-                                child: _TogetherHeroSlideCard(
-                                  spec: item,
-                                  isDark: isDark,
-                                ),
-                              );
-                            },
+                          child: Listener(
+                            onPointerDown: (_) => _isUserInteracting = true,
+                            onPointerUp: (_) => _isUserInteracting = false,
+                            onPointerCancel: (_) => _isUserInteracting = false,
+                            child: PageView.builder(
+                              controller: _heroPageController,
+                              padEnds: false,
+                              itemCount: heroItems.length,
+                              onPageChanged: (idx) => setState(() => _activeHeroIndex = idx),
+                              itemBuilder: (context, idx) {
+                                final item = heroItems[idx];
+                                return Padding(
+                                  padding: EdgeInsets.only(right: idx == heroItems.length - 1 ? 0 : 12),
+                                  child: _TogetherHeroSlideCard(
+                                    spec: item,
+                                    isDark: isDark,
+                                  ),
+                                );
+                              },
+                            ),
                           ),
                         ),
                         const SizedBox(height: 12),
