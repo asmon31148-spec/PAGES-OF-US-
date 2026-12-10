@@ -3,6 +3,7 @@ package com.pagesofus.app
 import android.app.AppOpsManager
 import android.app.KeyguardManager
 import android.app.NotificationManager
+import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
@@ -628,6 +629,91 @@ object SanctuaryTelemetryStore {
         }
     }
 
+    /**
+     * Reconciles today's unlock count and interactive screen-on seconds from Android
+     * UsageEvents (midnight-aligned) so kills/reboots/background limits never leave
+     * unlocks at 0 or underreport daily screen time.
+     */
+    fun reconcileUsageStatsToday(context: Context, nowMs: Long = System.currentTimeMillis()) {
+        if (!hasUsageStatsPermission(context)) return
+        try {
+            val usm = context.getSystemService(Context.USAGE_STATS_SERVICE) as? UsageStatsManager ?: return
+            val cal = Calendar.getInstance().apply {
+                timeInMillis = nowMs
+                set(Calendar.HOUR_OF_DAY, 0)
+                set(Calendar.MINUTE, 0)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }
+            val midnightMs = cal.timeInMillis
+            val events = usm.queryEvents(midnightMs, nowMs) ?: return
+            val ev = UsageEvents.Event()
+
+            var osUnlocks = 0
+            var lastKeyguardHiddenMs = 0L
+            var interactiveStartMs = -1L
+            var osScreenMs = 0L
+
+            while (events.hasNextEvent()) {
+                events.getNextEvent(ev)
+                val ts = ev.timeStamp
+                if (ts < midnightMs || ts > nowMs) continue
+                when (ev.eventType) {
+                    UsageEvents.Event.KEYGUARD_HIDDEN -> {
+                        osUnlocks += 1
+                        if (ts > lastKeyguardHiddenMs) lastKeyguardHiddenMs = ts
+                    }
+                    UsageEvents.Event.SCREEN_INTERACTIVE -> {
+                        if (interactiveStartMs < 0L) interactiveStartMs = ts
+                    }
+                    UsageEvents.Event.SCREEN_NON_INTERACTIVE -> {
+                        if (interactiveStartMs >= 0L && ts > interactiveStartMs) {
+                            osScreenMs += (ts - interactiveStartMs).coerceAtMost(12 * 3600_000L)
+                        }
+                        interactiveStartMs = -1L
+                    }
+                }
+            }
+            if (interactiveStartMs >= 0L && nowMs > interactiveStartMs) {
+                osScreenMs += (nowMs - interactiveStartMs).coerceAtMost(12 * 3600_000L)
+            }
+
+            // Also compute total app foreground sum as lower-bound sanity check
+            val stats = usm.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, midnightMs, nowMs)
+            val sumFgSec = ((stats?.sumOf { it.totalTimeInForeground } ?: 0L) / 1000L)
+                .toInt()
+                .coerceIn(0, 64800)
+            val osScreenSec = ((osScreenMs / 1000L).toInt()).coerceIn(0, 64800)
+            val bestOsScreenSec = kotlin.math.max(osScreenSec, sumFgSec)
+
+            synchronized(lock) {
+                val p = prefs(context)
+                val storedUnlocks = p.getInt(KEY_UNLOCK_COUNT, 0)
+                val storedScreenSec = computeEffectiveScreenTimeLocked(p, nowMs)
+                val editor = p.edit()
+                var changed = false
+
+                if (osUnlocks > storedUnlocks) {
+                    editor.putInt(KEY_UNLOCK_COUNT, osUnlocks)
+                    if (lastKeyguardHiddenMs > p.getLong(KEY_LAST_UNLOCKED, 0L)) {
+                        editor.putLong(KEY_LAST_UNLOCKED, lastKeyguardHiddenMs)
+                    }
+                    changed = true
+                }
+                if (bestOsScreenSec > storedScreenSec) {
+                    // Preserve active open session delta separately so we don't double-count
+                    val activeDelta = if (p.getBoolean(KEY_IS_SCREEN_UNLOCKED, false)) {
+                        val s = p.getLong(KEY_UNLOCK_SESSION_START_MS, 0L)
+                        if (s > 0L && nowMs > s) ((nowMs - s) / 1000L).toInt().coerceIn(0, 43200) else 0
+                    } else 0
+                    editor.putInt(KEY_SCREEN_TIME_SECONDS, (bestOsScreenSec - activeDelta).coerceAtLeast(0))
+                    changed = true
+                }
+                if (changed) editor.apply()
+            }
+        } catch (_: Exception) {}
+    }
+
     fun hasUsageStatsPermission(context: Context): Boolean {
         return try {
             val appOps = context.getSystemService(Context.APP_OPS_SERVICE) as? AppOpsManager ?: return false
@@ -898,6 +984,7 @@ object SanctuaryTelemetryStore {
         readAndRecordNetwork(context, nowMs = nowMs)
         readAndRecordSoundAndCall(context, nowMs = nowMs)
         SanctuaryMediaListenerService.refreshActiveMedia(context)
+        reconcileUsageStatsToday(context, nowMs)
 
         val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
         val km = context.getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager

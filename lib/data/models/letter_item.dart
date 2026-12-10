@@ -1,5 +1,6 @@
 import 'dart:convert';
 import '../../core/utils/author_identity.dart';
+import '../../core/utils/rich_letter_document.dart';
 
 class LetterItem {
   final String id;
@@ -15,6 +16,10 @@ class LetterItem {
   final String? sealedUntilDate; // YYYY-MM-DD
   final bool isRead;
   final String? voiceUrl;
+
+  RichLetterDocument get richDocument => RichLetterDocument.parse(body);
+
+  String get plainBody => richDocument.text;
 
   LetterItem({
     required this.id,

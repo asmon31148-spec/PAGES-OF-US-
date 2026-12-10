@@ -6,7 +6,6 @@ import 'package:latlong2/latlong.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/models/theme_palette.dart';
 import '../../../core/services/device_status_service.dart';
 import '../../../core/utils/telemetry_math.dart';
@@ -138,8 +137,6 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
   bool _refreshing = false;
   bool _isSatelliteMap = false;
   bool _showAllWhispers = false;
-  bool _showRouteAndStops = false;
-  bool _showPastAppActivity = false;
   bool _useOsmFallback = false;
   int _tileErrorCount = 0;
   bool _mapTilesLoading = true;
@@ -147,6 +144,10 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
   LatLng? _lastCenteredCoord;
   bool _batteryOptExempt = true;
   bool _healthConnectPermitted = true;
+  bool _usageStatsPermitted = true;
+  bool _mediaListenerPermitted = true;
+  bool _showOfflineMap = false;
+  int _selectedTab = 0; // 0: Live Pulse, 1: History & Trails
   bool _showUnlockLog = false;
   List<JourneyPoint>? _snappedTrail;
   StageProvider? _stageProvider;
@@ -187,11 +188,15 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
 
     final exempt = await DeviceStatusService.isIgnoringBatteryOptimizations();
     final hc = await DeviceStatusService.hasHealthConnectPermissions();
+    final usg = await DeviceStatusService.hasUsageStatsPermission();
+    final media = await DeviceStatusService.hasMediaListenerPermission();
     final snapped = await world.getRoadSnappedPartnerTrail();
     if (!mounted) return;
     setState(() {
       _batteryOptExempt = exempt;
       _healthConnectPermitted = hc;
+      _usageStatsPermitted = usg;
+      _mediaListenerPermitted = media;
       _snappedTrail = snapped;
     });
   }
@@ -513,110 +518,124 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
                     ),
                   )
                 else ...[
-                  // 2. 100% Real Hardware Telemetry Cards (Zero Cut-off Text)
-                  _sectionTitle('REAL-TIME HARDWARE & DEVICE PULSE', pal),
-                  const SizedBox(height: 8),
-                  _buildTelemetrySection(
-                    telemetry: telemetry,
-                    movementState: movementState,
-                    pLoc: pLoc,
-                    pal: pal,
-                  ),
-
-                  const SizedBox(height: 16),
-
-                  // 3. Detailed Movement & Distance Analytics (100% Real GPS Metrics)
-                  _sectionTitle('MOVEMENT & ACTIVITY ANALYTICS', pal),
-                  const SizedBox(height: 8),
-                  _buildMovementAnalyticsSection(
-                    world: world,
-                    stage: stage,
-                    weather: weather,
-                    partnerName: partnerName,
-                    stayPointCount: stayPoints.length,
-                    pal: pal,
-                  ),
-
-                  const SizedBox(height: 16),
-
-                  // 4 & 5. Collapsible Live Route Map & Arrival/Departure Stops Log
-                  InkWell(
-                    onTap: () => setState(() => _showRouteAndStops = !_showRouteAndStops),
-                    borderRadius: BorderRadius.circular(14),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-                      decoration: BoxDecoration(
-                        color: pal.card,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: pal.softBorder),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(Icons.route_rounded, size: 17, color: const Color(0xFF3B82F6)),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              'LIVE ROUTE & STOPS LOG',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 1.0,
-                                color: pal.primaryInk,
+                  // Clean 2-tab Segmented Control: Live Pulse | History & Trails
+                  Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: pal.card,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: pal.softBorder),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () => setState(() => _selectedTab = 0),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(vertical: 9),
+                              decoration: BoxDecoration(
+                                color: _selectedTab == 0 ? pal.accent : Colors.transparent,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                'Live Pulse',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: _selectedTab == 0
+                                      ? ThemeData.estimateBrightnessForColor(pal.accent) == Brightness.dark
+                                          ? Colors.white
+                                          : const Color(0xFF1A1C22)
+                                      : pal.mutedInk,
+                                ),
                               ),
                             ),
                           ),
-                          Text(
-                            _showRouteAndStops ? 'Hide' : 'Show',
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
-                              color: pal.accent,
+                        ),
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () => setState(() => _selectedTab = 1),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(vertical: 9),
+                              decoration: BoxDecoration(
+                                color: _selectedTab == 1 ? pal.accent : Colors.transparent,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                'History & Trails',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: _selectedTab == 1
+                                      ? ThemeData.estimateBrightnessForColor(pal.accent) == Brightness.dark
+                                          ? Colors.white
+                                          : const Color(0xFF1A1C22)
+                                      : pal.mutedInk,
+                                ),
+                              ),
                             ),
                           ),
-                          const SizedBox(width: 4),
-                          Icon(
-                            _showRouteAndStops
-                                ? Icons.keyboard_arrow_up_rounded
-                                : Icons.keyboard_arrow_down_rounded,
-                            size: 18,
-                            color: pal.accent,
-                          ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
-                  if (_showRouteAndStops) ...[
-                    const SizedBox(height: 10),
-                    _buildBreadcrumbTrailMap(
+                  const SizedBox(height: 16),
+
+                  if (_selectedTab == 0) ...[
+                    // LIVE HARDWARE PULSE BENTO GRID
+                    _sectionTitle('LIVE HARDWARE & DEVICE PULSE', pal),
+                    const SizedBox(height: 8),
+                    _buildTelemetrySection(
+                      telemetry: telemetry,
+                      movementState: movementState,
+                      pLoc: pLoc,
+                      pal: pal,
+                    ),
+
+                    const SizedBox(height: 16),
+
+                    // Burn-After-Reading Secret Whispers
+                    _sectionTitle('BURN-AFTER-READING WHISPERS', pal),
+                    const SizedBox(height: 8),
+                    _buildWhispersSection(
+                      stage: stage,
+                      userId: user?.id ?? '',
+                      spaceId: spaceId,
+                      pal: pal,
+                    ),
+                  ] else ...[
+                    // HISTORY & TRAILS TAB
+                    _sectionTitle('MOVEMENT & ACTIVITY ANALYTICS', pal),
+                    const SizedBox(height: 8),
+                    _buildMovementAnalyticsSection(
+                      world: world,
+                      stage: stage,
+                      weather: weather,
+                      partnerName: partnerName,
+                      stayPointCount: stayPoints.length,
+                      pal: pal,
+                    ),
+                    const SizedBox(height: 14),
+                    _buildPastDaysSection(stage: stage, pal: pal),
+                    const SizedBox(height: 14),
+                    _sectionTitle('LOCATION & ROUTE HISTORY', pal),
+                    const SizedBox(height: 8),
+                    _buildOfflineAwareRouteCard(
                       pLoc: pLoc,
                       telemetry: telemetry,
                       journeyPoints: (_snappedTrail != null && _snappedTrail!.length >= 2)
                           ? _snappedTrail!
                           : journeyPoints,
                       pinnedPlaces: world.pinnedPlaces,
+                      geoEvents: geoEvents,
+                      stayPoints: stayPoints,
                       partnerName: partnerName,
                       isDark: useDarkMapTint,
                       pal: pal,
                     ),
-                    const SizedBox(height: 12),
-                    _buildTimelineLog(
-                      geoEvents: geoEvents,
-                      stayPoints: stayPoints,
-                      pal: pal,
-                    ),
                   ],
-
-                  const SizedBox(height: 16),
-
-                  // 6. Burn-After-Reading Secret Whispers
-                  _sectionTitle('BURN-AFTER-READING WHISPERS', pal),
-                  const SizedBox(height: 8),
-                  _buildWhispersSection(
-                    stage: stage,
-                    userId: user?.id ?? '',
-                    spaceId: spaceId,
-                    pal: pal,
-                  ),
                 ],
               ],
             ),
@@ -854,7 +873,7 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
               ],
             ),
           ),
-          if (!_batteryOptExempt || !_healthConnectPermitted) ...[
+          if (!_batteryOptExempt || !_healthConnectPermitted || !_usageStatsPermitted || !_mediaListenerPermitted) ...[
             const SizedBox(height: 10),
             Container(
               width: double.infinity,
@@ -873,6 +892,46 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
                     'Keep live stats accurate:',
                     style: TextStyle(fontSize: 11.5, color: pal.mutedInk, fontWeight: FontWeight.w600),
                   ),
+                  if (!_usageStatsPermitted)
+                    InkWell(
+                      onTap: () async {
+                        await DeviceStatusService.openUsageStatsSettings();
+                        await Future.delayed(const Duration(milliseconds: 500));
+                        await _loadPermissionsAndSnapTrail();
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: pal.softBlue.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: pal.softBlue.withValues(alpha: 0.5), width: 1.0),
+                        ),
+                        child: Text(
+                          'Enable Screen/Unlocks',
+                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: pal.primaryInk),
+                        ),
+                      ),
+                    ),
+                  if (!_mediaListenerPermitted)
+                    InkWell(
+                      onTap: () async {
+                        await DeviceStatusService.openMediaListenerSettings();
+                        await Future.delayed(const Duration(milliseconds: 500));
+                        await _loadPermissionsAndSnapTrail();
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: pal.softViolet.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: pal.softViolet.withValues(alpha: 0.5), width: 1.0),
+                        ),
+                        child: Text(
+                          'Enable Now Listening',
+                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: pal.primaryInk),
+                        ),
+                      ),
+                    ),
                   if (!_batteryOptExempt)
                     InkWell(
                       onTap: () async {
@@ -1100,123 +1159,69 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
         ? (telemetry?.recentScreenEvents ?? const <ScreenEvent>[])
         : const <ScreenEvent>[];
 
+    final ringerIcon = telemetry == null
+        ? Icons.notifications_none_rounded
+        : (telemetry.callState == 'in_call'
+            ? Icons.call_rounded
+            : (telemetry.isDndOn
+                ? Icons.do_not_disturb_on_rounded
+                : switch (telemetry.ringerMode) {
+                    'silent' => Icons.notifications_off_rounded,
+                    'vibrate' => Icons.vibration_rounded,
+                    _ => Icons.notifications_active_rounded,
+                  }));
+
     return Column(
       children: [
-        _metricTile(
-          icon: isScreenActive
-              ? Icons.lock_open_rounded
-              : Icons.lock_outline_rounded,
-          title: 'SCREEN & DEVICE ACTIVITY',
-          value: screenLabel,
-          subtitle: unlockSub,
-          accent: isScreenActive ? pal.softGreen : pal.mutedInk,
-          pal: pal,
-          fullWidth: true,
+        // Row 1 (Bento 2-col): Screen Activity + Pages of Us App Activity
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: _metricTile(
+                icon: isScreenActive ? Icons.lock_open_rounded : Icons.lock_outline_rounded,
+                title: 'SCREEN & UNLOCKS',
+                value: screenLabel,
+                subtitle: unlockSub,
+                accent: isScreenActive ? pal.softGreen : pal.mutedInk,
+                pal: pal,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Builder(
+                builder: (context) {
+                  final appSec = isTelemetryToday ? (telemetry?.appTimeSecondsToday ?? 0) : 0;
+                  final appMins = appSec ~/ 60;
+                  final appTodayStr = appMins >= 60 ? '${appMins ~/ 60}h ${appMins % 60}m' : '${appMins}m';
+                  final isInAppNow = isTelemetryToday &&
+                      (telemetry?.appInForeground == true) &&
+                      telemetry?.lastActivityAt != null &&
+                      DateTime.now().difference(telemetry!.lastActivityAt!.toLocal()).inMinutes < 3;
+                  final appVal = telemetry == null
+                      ? 'Awaiting signal'
+                      : (isInAppNow ? 'In App now' : 'Away');
+                  final appSub = telemetry == null
+                      ? 'Awaiting status'
+                      : (telemetry.lastActivityAt != null
+                          ? 'Active ${_formatRelativeTime(telemetry.lastActivityAt)} · $appTodayStr today'
+                          : '$appTodayStr in app today');
+                  return _metricTile(
+                    icon: isInAppNow ? Icons.visibility_rounded : Icons.phone_android_rounded,
+                    title: 'APP ACTIVITY',
+                    value: appVal,
+                    subtitle: appSub,
+                    accent: isInAppNow ? pal.softGreen : pal.mutedInk,
+                    pal: pal,
+                  );
+                },
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 10),
-        Builder(
-          builder: (context) {
-            final appSec = isTelemetryToday ? (telemetry?.appTimeSecondsToday ?? 0) : 0;
-            final appMins = appSec ~/ 60;
-            final appTodayStr = appMins >= 60 ? '${appMins ~/ 60}h ${appMins % 60}m' : '${appMins}m';
-            final isInAppNow = isTelemetryToday &&
-                (telemetry?.appInForeground == true) &&
-                telemetry?.lastActivityAt != null &&
-                DateTime.now().difference(telemetry!.lastActivityAt!.toLocal()).inMinutes < 3;
-            final sessionMins = (isInAppNow && telemetry?.appSessionStartAt != null)
-                ? DateTime.now().difference(telemetry!.appSessionStartAt!.toLocal()).inMinutes.clamp(0, 600)
-                : 0;
-            final appVal = telemetry == null
-                ? 'Awaiting signal'
-                : (isInAppNow
-                    ? '🟢 Active in App right now'
-                    : 'Not in Pages of Us');
-            final appSub = telemetry == null
-                ? 'Awaiting status'
-                : (isInAppNow
-                    ? '${sessionMins > 0 ? '${sessionMins}m this session · ' : 'Just opened · '}$appTodayStr today'
-                    : (telemetry.lastActivityAt != null
-                        ? 'Last active ${_formatRelativeTime(telemetry.lastActivityAt)} (${DateFormat('MMM d, h:mm a').format(telemetry.lastActivityAt!.toLocal())}) · $appTodayStr today'
-                        : '$appTodayStr in app today'));
-            final pastSummaries = context.watch<StageProvider>().partnerDailySummaries;
-            return Column(
-              children: [
-                _metricTile(
-                  icon: isInAppNow ? Icons.visibility_rounded : Icons.phone_android_rounded,
-                  title: 'PAGES OF US APP ACTIVITY',
-                  value: appVal,
-                  subtitle: appSub,
-                  accent: isInAppNow ? pal.softGreen : pal.mutedInk,
-                  pal: pal,
-                  fullWidth: true,
-                ),
-                if (pastSummaries.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: pal.card,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: pal.softBorder, width: 1.0),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        InkWell(
-                          onTap: () => setState(() => _showPastAppActivity = !_showPastAppActivity),
-                          borderRadius: BorderRadius.circular(8),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                'PAST DAYS ACTIVITY (${pastSummaries.length})',
-                                style: TextStyle(
-                                  fontSize: 10.5,
-                                  letterSpacing: 0.7,
-                                  fontWeight: FontWeight.w700,
-                                  color: pal.mutedInk,
-                                ),
-                              ),
-                              Icon(
-                                _showPastAppActivity
-                                    ? Icons.expand_less_rounded
-                                    : Icons.expand_more_rounded,
-                                size: 18,
-                                color: pal.mutedInk,
-                              ),
-                            ],
-                          ),
-                        ),
-                        if (_showPastAppActivity) ...[
-                          const SizedBox(height: 8),
-                          ...pastSummaries.take(7).map((day) {
-                            final parsedDay = DateTime.tryParse(day.dateKey);
-                            final dateLabel = parsedDay != null
-                                ? DateFormat('EEE, MMM d').format(parsedDay)
-                                : day.dateKey;
-                            final appM = day.appTimeSeconds ~/ 60;
-                            final appStr = appM >= 60 ? '${appM ~/ 60}h ${appM % 60}m' : '${appM}m';
-                            final scrM = day.screenTimeSeconds ~/ 60;
-                            final scrStr = scrM >= 60 ? '${scrM ~/ 60}h ${scrM % 60}m' : '${scrM}m';
-                            return Padding(
-                              padding: const EdgeInsets.only(bottom: 4),
-                              child: Text(
-                                '$dateLabel · App: $appStr · Screen: $scrStr · ${day.unlockCount} unlocks',
-                                style: TextStyle(fontSize: 11.5, color: pal.primaryInk),
-                              ),
-                            );
-                          }),
-                        ],
-                      ],
-                    ),
-                  ),
-                ],
-              ],
-            );
-          },
-        ),
-        const SizedBox(height: 10),
+
+        // Row 2 (Bento 2-col): Network + Battery (with charging icon)
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1224,7 +1229,9 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
               child: _metricTile(
                 icon: telemetry?.networkType == 'wifi'
                     ? Icons.wifi_rounded
-                    : Icons.signal_cellular_alt_rounded,
+                    : (telemetry?.networkType == 'offline'
+                        ? Icons.wifi_off_rounded
+                        : Icons.signal_cellular_alt_rounded),
                 title: 'NETWORK',
                 value: netLabel,
                 subtitle: netSub,
@@ -1249,21 +1256,37 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
             ),
           ],
         ),
-        if ((telemetry?.callState == 'in_call') ||
-            (telemetry?.soundUpdatedAt != null && !soundLabel.toLowerCase().contains('unknown'))) ...[
-          const SizedBox(height: 10),
-          _metricTile(
-            icon: telemetry?.callState == 'in_call'
-                ? Icons.call_rounded
-                : Icons.volume_up_rounded,
-            title: 'SOUND & CALLS',
-            value: soundLabel,
-            subtitle: soundSub,
-            accent: telemetry?.callState == 'in_call' ? pal.softGreen : pal.softViolet,
-            pal: pal,
-            fullWidth: true,
-          ),
-        ],
+        const SizedBox(height: 10),
+
+        // Row 3 (Bento 2-col): Alert / Ringer Mode + Movement & GPS
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: _metricTile(
+                icon: ringerIcon,
+                title: 'ALERT MODE',
+                value: soundLabel,
+                subtitle: soundSub,
+                accent: (telemetry?.isDndOn == true || telemetry?.ringerMode == 'silent')
+                    ? pal.softAmber
+                    : pal.softViolet,
+                pal: pal,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _metricTile(
+                icon: Icons.directions_run_rounded,
+                title: 'MOVEMENT & GPS',
+                value: moveLabel,
+                subtitle: gpsAccSub,
+                accent: pal.accent,
+                pal: pal,
+              ),
+            ),
+          ],
+        ),
         if (telemetry?.ambientUpdatedAt != null && !ambientLabel.toLowerCase().contains('resting')) ...[
           const SizedBox(height: 10),
           _metricTile(
@@ -1277,15 +1300,30 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
           ),
         ],
         const SizedBox(height: 10),
+        // Row 4: Now Listening (Spotify, YouTube Music, etc.)
         _metricTile(
-          icon: Icons.directions_run_rounded,
-          title: 'MOVEMENT & GPS PRECISION',
-          value: moveLabel,
-          subtitle: gpsAccSub,
-          accent: pal.accent,
+          icon: Icons.headphones_rounded,
+          title: 'NOW LISTENING',
+          value: musicLabel,
+          subtitle: musicSub,
+          accent: hasExtMusic ? pal.softGreen : pal.softViolet,
           pal: pal,
           fullWidth: true,
         ),
+        if (telemetry != null && (telemetry.foregroundApp != null || telemetry.topAppsToday.isNotEmpty)) ...[
+          const SizedBox(height: 10),
+          _metricTile(
+            icon: Icons.apps_rounded,
+            title: 'APP ACTIVITY TODAY',
+            value: telemetry.foregroundApp ?? 'Recent Apps',
+            subtitle: telemetry.topAppsToday
+                .map((a) => '${a['app']}: ${a['minutes']}m')
+                .join(' • '),
+            accent: pal.softBlue,
+            pal: pal,
+            fullWidth: true,
+          ),
+        ],
         if (recentEvents.isNotEmpty) ...[
           const SizedBox(height: 10),
           Container(
@@ -1343,30 +1381,183 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
             ),
           ),
         ],
-        const SizedBox(height: 10),
-        _metricTile(
-          icon: Icons.headphones_rounded,
-          title: 'NOW LISTENING',
-          value: musicLabel,
-          subtitle: musicSub,
-          accent: pal.softViolet,
-          pal: pal,
-          fullWidth: true,
-        ),
-        if (telemetry != null && (telemetry.foregroundApp != null || telemetry.topAppsToday.isNotEmpty)) ...[
-          const SizedBox(height: 10),
-          _metricTile(
-            icon: Icons.apps_rounded,
-            title: 'APP ACTIVITY TODAY',
-            value: telemetry.foregroundApp ?? 'Recent Apps',
-            subtitle: telemetry.topAppsToday
-                .map((a) => '${a['app']}: ${a['minutes']}m')
-                .join(' • '),
-            accent: pal.softBlue,
-            pal: pal,
-            fullWidth: true,
+      ],
+    );
+  }
+
+  Widget _buildPastDaysSection({
+    required StageProvider stage,
+    required DossierPalette pal,
+  }) {
+    final pastSummaries = stage.partnerDailySummaries;
+    if (pastSummaries.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: pal.card,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: pal.softBorder, width: 1.0),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'PAST DAYS ACTIVITY (${pastSummaries.length})',
+            style: TextStyle(
+              fontSize: 10.5,
+              letterSpacing: 0.8,
+              fontWeight: FontWeight.w800,
+              color: pal.mutedInk,
+            ),
           ),
+          const SizedBox(height: 10),
+          ...pastSummaries.take(10).map((day) {
+            final parsedDay = DateTime.tryParse(day.dateKey);
+            final dateLabel = parsedDay != null
+                ? DateFormat('EEE, MMM d').format(parsedDay)
+                : day.dateKey;
+            final appM = day.appTimeSeconds ~/ 60;
+            final appStr = appM >= 60 ? '${appM ~/ 60}h ${appM % 60}m' : '${appM}m';
+            final scrM = day.screenTimeSeconds ~/ 60;
+            final scrStr = scrM >= 60 ? '${scrM ~/ 60}h ${scrM % 60}m' : '${scrM}m';
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    dateLabel,
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: pal.primaryInk),
+                  ),
+                  Text(
+                    'Screen: $scrStr · ${day.unlockCount} unlocks · App: $appStr',
+                    style: TextStyle(fontSize: 11.5, color: pal.mutedInk),
+                  ),
+                ],
+              ),
+            );
+          }),
         ],
+      ),
+    );
+  }
+
+  Widget _buildOfflineAwareRouteCard({
+    required dynamic pLoc,
+    required DeviceTelemetry? telemetry,
+    required List<JourneyPoint> journeyPoints,
+    required List<dynamic> pinnedPlaces,
+    required List<dynamic> geoEvents,
+    required List<dynamic> stayPoints,
+    required String partnerName,
+    required bool isDark,
+    required DossierPalette pal,
+  }) {
+    final trailCoords = journeyPoints
+        .where((p) => p.lat != 0.0 && p.lng != 0.0)
+        .map((p) => LatLng(p.lat, p.lng))
+        .toList();
+    final hasPartnerCoord = pLoc != null && (pLoc.lat != 0.0 || pLoc.lng != 0.0);
+    final lastDt = telemetry != null ? DateTime.tryParse(telemetry.updatedAt) : null;
+    final isOffline = lastDt == null || DateTime.now().difference(lastDt).inMinutes >= 10;
+
+    if (isOffline || trailCoords.length < 2) {
+      final place = (pLoc?.placeName != null && pLoc!.placeName!.isNotEmpty)
+          ? pLoc.placeName!
+          : 'Location pending';
+      final coordsStr = hasPartnerCoord
+          ? '${pLoc.lat.toStringAsFixed(4)}, ${pLoc.lng.toStringAsFixed(4)}'
+          : 'Coordinates awaiting GPS';
+      final accStr = pLoc?.accuracy != null ? '±${pLoc.accuracy!.toStringAsFixed(0)}m' : 'N/A';
+      final syncedStr = pLoc != null ? _formatIsoRelative(pLoc.updatedAt) : 'Unknown';
+
+      return Column(
+        children: [
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: pal.card,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: pal.softBorder),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.location_history_rounded, color: pal.accent, size: 20),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Last Confirmed Location',
+                        style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: pal.primaryInk),
+                      ),
+                    ),
+                    if (hasPartnerCoord)
+                      TextButton.icon(
+                        onPressed: () => setState(() => _showOfflineMap = !_showOfflineMap),
+                        icon: Icon(
+                          _showOfflineMap ? Icons.map_rounded : Icons.map_outlined,
+                          size: 16,
+                          color: pal.accent,
+                        ),
+                        label: Text(
+                          _showOfflineMap ? 'Hide Map' : 'View on Map',
+                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: pal.accent),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  place,
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: pal.primaryInk),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Coords: $coordsStr · Accuracy: $accStr · Synced $syncedStr',
+                  style: TextStyle(fontSize: 11.5, color: pal.mutedInk),
+                ),
+              ],
+            ),
+          ),
+          if (_showOfflineMap && hasPartnerCoord) ...[
+            const SizedBox(height: 10),
+            _buildBreadcrumbTrailMap(
+              pLoc: pLoc,
+              telemetry: telemetry,
+              journeyPoints: journeyPoints,
+              pinnedPlaces: pinnedPlaces,
+              partnerName: partnerName,
+              isDark: isDark,
+              pal: pal,
+            ),
+          ],
+          if (geoEvents.isNotEmpty || stayPoints.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            _buildTimelineLog(geoEvents: geoEvents, stayPoints: stayPoints, pal: pal),
+          ],
+        ],
+      );
+    }
+
+    return Column(
+      children: [
+        _buildBreadcrumbTrailMap(
+          pLoc: pLoc,
+          telemetry: telemetry,
+          journeyPoints: journeyPoints,
+          pinnedPlaces: pinnedPlaces,
+          partnerName: partnerName,
+          isDark: isDark,
+          pal: pal,
+        ),
+        const SizedBox(height: 10),
+        _buildTimelineLog(geoEvents: geoEvents, stayPoints: stayPoints, pal: pal),
       ],
     );
   }

@@ -819,7 +819,7 @@ class _NewVaultScreenState extends State<NewVaultScreen> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'By You · $memoriesCount memories',
+                        'By You · $memoriesCount ${memoriesCount == 1 ? 'memory' : 'memories'}',
                         style: TextStyle(
                           color: Colors.white.withValues(alpha: 0.78),
                           fontSize: 10.5,

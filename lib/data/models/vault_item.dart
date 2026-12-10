@@ -72,8 +72,11 @@ class VaultItem {
     if (videoUrl != null && videoUrl!.isNotEmpty) count++;
     if (voiceNoteUrl != null && voiceNoteUrl!.isNotEmpty) count++;
     if (letter.isNotEmpty) count++;
-    return count > 0 ? count : 1;
+    return count;
   }
+
+  String get memoriesCountLabel =>
+      '$totalMemoriesCount ${totalMemoriesCount == 1 ? 'memory' : 'memories'}';
 
   factory VaultItem.fromJson(Map<String, dynamic> json) {
     return VaultItem(

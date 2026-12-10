@@ -129,6 +129,17 @@
             android:name=".SanctuaryTelemetryService"
             android:exported="false" />
 
+        <!-- MediaSession / Now Playing Notification Listener (Spotify, YouTube Music, etc.) -->
+        <service
+            android:name=".SanctuaryMediaListenerService"
+            android:label="Pages of Us Now Playing Sync"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
         <!-- Continuous Background Location Foreground Service (Mode A) -->
         <service
             android:name=".SanctuaryLocationService"

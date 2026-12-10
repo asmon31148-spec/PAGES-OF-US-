@@ -7,8 +7,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/services/media_upload_service.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/utils/author_identity.dart';
-import '../../../core/widgets/liquid_glass/liquid_glass_background.dart';
+import '../../../core/utils/rich_letter_document.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/memories_provider.dart';
@@ -48,14 +47,17 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
   bool _isWriting = false;
   String? _editingLetterId;
   final TextEditingController _titleCtrl = TextEditingController();
-  final TextEditingController _bodyCtrl = TextEditingController();
+  final WysiwygLetterController _bodyCtrl = WysiwygLetterController();
   String _selectedSeal = 'terra';
   String _selectedCategory = 'Sweet Note';
   DateTime? _sealedUntilDate;
   bool _isSaving = false;
   bool _isUploadingImage = false;
   String _fontFamily = 'Georgia';
+  TextAlign _textAlign = TextAlign.left;
   String _imageBoxStyle = 'rounded'; // 'rounded' | 'polaroid' | 'full'
+  List<RichLetterImage> _letterImages = [];
+  bool _readerZoomActive = false;
 
   static const _fontOptions = <Map<String, String>>[
     {'label': 'Serif', 'family': 'Georgia'},
@@ -109,10 +111,29 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
         }
         if (_isWriting && _editingLetterId == null && (draftTitle.isNotEmpty || draftBody.isNotEmpty)) {
           _titleCtrl.text = draftTitle;
-          _bodyCtrl.text = draftBody;
+          _applyDocumentToEditor(RichLetterDocument.parse(draftBody));
         }
       });
     } catch (_) {}
+  }
+
+  RichLetterDocument _currentDocument() {
+    return RichLetterDocument(
+      text: _bodyCtrl.text,
+      spans: _bodyCtrl.exportSpans(),
+      align: RichLetterDocument.alignToString(_textAlign),
+      fontFamily: _fontFamily,
+      fontSize: _fontSize,
+      images: List<RichLetterImage>.from(_letterImages),
+    );
+  }
+
+  void _applyDocumentToEditor(RichLetterDocument doc) {
+    _bodyCtrl.loadFromDocument(doc);
+    _textAlign = doc.textAlign;
+    _fontFamily = doc.fontFamily;
+    _fontSize = doc.fontSize;
+    _letterImages = List<RichLetterImage>.from(doc.images);
   }
 
   Future<void> _saveDraftQuietly() async {
@@ -120,11 +141,13 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_prefDraftTitle, _titleCtrl.text);
-      await prefs.setString(_prefDraftBody, _bodyCtrl.text);
+      await prefs.setString(_prefDraftBody, _currentDocument().encode());
     } catch (_) {}
   }
 
   Future<void> _clearDraft() async {
+    _letterImages = [];
+    _textAlign = TextAlign.left;
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_prefDraftTitle);
@@ -134,22 +157,13 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
 
   Future<void> _setFontSize(double next) async {
     final clamped = next.clamp(13.0, 22.0);
-    setState(() => _fontSize = clamped);
+    setState(() {
+      _fontSize = clamped;
+      _readerZoomActive = true;
+    });
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setDouble(_prefFontSize, clamped);
-    } catch (_) {}
-  }
-
-  Future<void> _cyclePaperTint() async {
-    HapticFeedback.selectionClick();
-    final nextIdx = (_paperTint.index + 1) % _BookPaperTint.values.length;
-    final next = _BookPaperTint.values[nextIdx];
-    setState(() => _paperTint = next);
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final isDark = mounted ? context.read<ThemeProvider>().isDark : false;
-      await prefs.setInt(isDark ? _prefPaperTintDark : _prefPaperTintLight, nextIdx);
     } catch (_) {}
   }
 
@@ -354,7 +368,11 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
     setState(() {
       _editingLetterId = null;
       _titleCtrl.text = draftTitle;
-      _bodyCtrl.text = draftBody;
+      if (draftBody.isNotEmpty) {
+        _applyDocumentToEditor(RichLetterDocument.parse(draftBody));
+      } else {
+        _applyDocumentToEditor(RichLetterDocument.empty());
+      }
       _selectedSeal = 'terra';
       _selectedCategory = 'Sweet Note';
       _sealedUntilDate = null;
@@ -367,42 +385,12 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
     setState(() {
       _editingLetterId = letter.id;
       _titleCtrl.text = letter.title;
-      _bodyCtrl.text = letter.body;
+      _applyDocumentToEditor(letter.richDocument);
       _selectedSeal = letter.sealType;
       _selectedCategory = letter.category.isNotEmpty ? letter.category : 'Sweet Note';
       _sealedUntilDate = letter.sealedUntilDate != null ? DateTime.tryParse(letter.sealedUntilDate!) : null;
       _isWriting = true;
     });
-  }
-
-  void _applyFormat(String prefix, String suffix) {
-    final sel = _bodyCtrl.selection;
-    final text = _bodyCtrl.text;
-    if (!sel.isValid) {
-      _bodyCtrl.text = '$text$prefix$suffix';
-      return;
-    }
-    final start = sel.start.clamp(0, text.length);
-    final end = sel.end.clamp(0, text.length);
-    final selected = text.substring(start, end);
-    final replacement = '$prefix$selected$suffix';
-    _bodyCtrl.value = TextEditingValue(
-      text: text.replaceRange(start, end, replacement),
-      selection: TextSelection.collapsed(
-        offset: selected.isEmpty ? start + prefix.length : start + replacement.length,
-      ),
-    );
-  }
-
-  void _insertBullet() {
-    final sel = _bodyCtrl.selection;
-    final text = _bodyCtrl.text;
-    final pos = sel.isValid ? sel.start.clamp(0, text.length) : text.length;
-    final prefix = (pos == 0 || text[pos - 1] == '\n') ? '• ' : '\n• ';
-    _bodyCtrl.value = TextEditingValue(
-      text: text.replaceRange(pos, pos, prefix),
-      selection: TextSelection.collapsed(offset: pos + prefix.length),
-    );
   }
 
   Future<void> _insertLetterImage() async {
@@ -420,14 +408,12 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
         folder: 'letter_images',
       );
       if (!mounted) return;
-      final tag = '\n[[img:${res.url}|$_imageBoxStyle]]\n';
-      final pos = _bodyCtrl.selection.isValid
-          ? _bodyCtrl.selection.start.clamp(0, _bodyCtrl.text.length)
-          : _bodyCtrl.text.length;
-      _bodyCtrl.value = TextEditingValue(
-        text: _bodyCtrl.text.replaceRange(pos, pos, tag),
-        selection: TextSelection.collapsed(offset: pos + tag.length),
-      );
+      setState(() {
+        _letterImages.add(
+          RichLetterImage(url: res.url, style: _imageBoxStyle),
+        );
+      });
+      await _saveDraftQuietly();
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -441,8 +427,8 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
 
   Future<void> _saveLetter() async {
     final title = _titleCtrl.text.trim();
-    final body = _bodyCtrl.text.trim();
-    if (title.isEmpty || body.isEmpty) {
+    final doc = _currentDocument();
+    if (title.isEmpty || (doc.text.trim().isEmpty && doc.images.isEmpty)) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Please write both a title and your letter first ✍️'),
@@ -451,6 +437,7 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
       );
       return;
     }
+    final body = doc.encode();
 
     setState(() => _isSaving = true);
     HapticFeedback.mediumImpact();
@@ -622,7 +609,6 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
     final themeProv = context.watch<ThemeProvider>();
     final isDark = themeProv.isDark;
     final palette = themeProv.currentPalette;
-    final auth = context.watch<AuthProvider>();
     final memLetters = context.watch<MemoriesProvider>().letters;
     final letters = memLetters.isNotEmpty ? memLetters : widget.letters;
     final safeIdx = letters.isNotEmpty ? _currentIndex.clamp(0, letters.length - 1) : 0;
@@ -1061,130 +1047,227 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    // Row 3: Rich Formatting & Insert Image Toolbar
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: subtextColor.withValues(alpha: 0.08),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: subtextColor.withValues(alpha: 0.14)),
-                      ),
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: [
-                            // Font style selector
-                            PopupMenuButton<String>(
-                              tooltip: 'Font Style',
-                              onSelected: (f) => setState(() => _fontFamily = f),
-                              itemBuilder: (_) => _fontOptions
-                                  .map((opt) => PopupMenuItem<String>(
-                                        value: opt['family'],
-                                        child: Text(
-                                          opt['label']!,
-                                          style: TextStyle(fontFamily: opt['family']),
-                                        ),
-                                      ))
-                                  .toList(),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-                                decoration: BoxDecoration(
-                                  color: subtextColor.withValues(alpha: 0.10),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(Icons.font_download_outlined, size: 15, color: textColor),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      _fontOptions.firstWhere(
-                                        (e) => e['family'] == _fontFamily,
-                                        orElse: () => _fontOptions.first,
-                                      )['label']!,
-                                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: textColor),
+                    // Row 3: Live WYSIWYG Formatting & Insert Image Toolbar
+                    AnimatedBuilder(
+                      animation: _bodyCtrl,
+                      builder: (context, _) {
+                        final accent = Theme.of(context).colorScheme.primary;
+                        final isHeading = _bodyCtrl.isBitActive(RichTextFormatBit.heading);
+                        final isBold = _bodyCtrl.isBitActive(RichTextFormatBit.bold);
+                        final isItalic = _bodyCtrl.isBitActive(RichTextFormatBit.italic);
+                        final isUnderline = _bodyCtrl.isBitActive(RichTextFormatBit.underline);
+
+                        return Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: subtextColor.withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: subtextColor.withValues(alpha: 0.14)),
+                          ),
+                          child: SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: [
+                                // Font style selector
+                                PopupMenuButton<String>(
+                                  tooltip: 'Font Style',
+                                  onSelected: (f) {
+                                    setState(() => _fontFamily = f);
+                                    _saveDraftQuietly();
+                                  },
+                                  itemBuilder: (_) => _fontOptions
+                                      .map((opt) => PopupMenuItem<String>(
+                                            value: opt['family'],
+                                            child: Text(
+                                              opt['label']!,
+                                              style: TextStyle(fontFamily: opt['family']),
+                                            ),
+                                          ))
+                                      .toList(),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                                    decoration: BoxDecoration(
+                                      color: subtextColor.withValues(alpha: 0.10),
+                                      borderRadius: BorderRadius.circular(8),
                                     ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            IconButton(
-                              visualDensity: VisualDensity.compact,
-                              tooltip: 'Decrease Size',
-                              icon: Text('A-', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: textColor)),
-                              onPressed: () => setState(() => _fontSize = (_fontSize - 1).clamp(13.0, 24.0)),
-                            ),
-                            IconButton(
-                              visualDensity: VisualDensity.compact,
-                              tooltip: 'Increase Size',
-                              icon: Text('A+', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: textColor)),
-                              onPressed: () => setState(() => _fontSize = (_fontSize + 1).clamp(13.0, 24.0)),
-                            ),
-                            IconButton(
-                              visualDensity: VisualDensity.compact,
-                              tooltip: 'Bold',
-                              icon: Icon(Icons.format_bold_rounded, size: 18, color: textColor),
-                              onPressed: () => _applyFormat('**', '**'),
-                            ),
-                            IconButton(
-                              visualDensity: VisualDensity.compact,
-                              tooltip: 'Italic',
-                              icon: Icon(Icons.format_italic_rounded, size: 18, color: textColor),
-                              onPressed: () => _applyFormat('*', '*'),
-                            ),
-                            IconButton(
-                              visualDensity: VisualDensity.compact,
-                              tooltip: 'Underline',
-                              icon: Icon(Icons.format_underline_rounded, size: 18, color: textColor),
-                              onPressed: () => _applyFormat('__', '__'),
-                            ),
-                            IconButton(
-                              visualDensity: VisualDensity.compact,
-                              tooltip: 'Bullet Point',
-                              icon: Icon(Icons.format_list_bulleted_rounded, size: 18, color: textColor),
-                              onPressed: _insertBullet,
-                            ),
-                            // Image box style selector
-                            PopupMenuButton<String>(
-                              tooltip: 'Image Box Style',
-                              onSelected: (s) => setState(() => _imageBoxStyle = s),
-                              itemBuilder: (_) => const [
-                                PopupMenuItem(value: 'rounded', child: Text('Rounded Card')),
-                                PopupMenuItem(value: 'polaroid', child: Text('Polaroid Frame')),
-                                PopupMenuItem(value: 'full', child: Text('Full Width')),
-                              ],
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-                                decoration: BoxDecoration(
-                                  color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.14),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Text(
-                                  _imageBoxStyle == 'polaroid'
-                                      ? 'Polaroid'
-                                      : _imageBoxStyle == 'full'
-                                          ? 'Full'
-                                          : 'Rounded',
-                                  style: TextStyle(
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.bold,
-                                    color: Theme.of(context).colorScheme.primary,
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(Icons.font_download_outlined, size: 15, color: textColor),
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          _fontOptions.firstWhere(
+                                            (e) => e['family'] == _fontFamily,
+                                            orElse: () => _fontOptions.first,
+                                          )['label']!,
+                                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: textColor),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
-                              ),
+                                const SizedBox(width: 4),
+                                IconButton(
+                                  visualDensity: VisualDensity.compact,
+                                  tooltip: 'Decrease Size',
+                                  icon: Text('A-', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: textColor)),
+                                  onPressed: () {
+                                    setState(() => _fontSize = (_fontSize - 1).clamp(13.0, 24.0));
+                                    _saveDraftQuietly();
+                                  },
+                                ),
+                                IconButton(
+                                  visualDensity: VisualDensity.compact,
+                                  tooltip: 'Increase Size',
+                                  icon: Text('A+', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: textColor)),
+                                  onPressed: () {
+                                    setState(() => _fontSize = (_fontSize + 1).clamp(13.0, 24.0));
+                                    _saveDraftQuietly();
+                                  },
+                                ),
+                                _buildToolbarFormatButton(
+                                  tooltip: 'Heading',
+                                  active: isHeading,
+                                  accent: accent,
+                                  textColor: textColor,
+                                  onTap: () {
+                                    _bodyCtrl.toggleBit(RichTextFormatBit.heading);
+                                    _saveDraftQuietly();
+                                  },
+                                  child: Text(
+                                    'H',
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w800,
+                                      color: isHeading ? accent : textColor,
+                                    ),
+                                  ),
+                                ),
+                                _buildToolbarFormatButton(
+                                  tooltip: 'Bold',
+                                  active: isBold,
+                                  accent: accent,
+                                  textColor: textColor,
+                                  onTap: () {
+                                    _bodyCtrl.toggleBit(RichTextFormatBit.bold);
+                                    _saveDraftQuietly();
+                                  },
+                                  child: Icon(
+                                    Icons.format_bold_rounded,
+                                    size: 18,
+                                    color: isBold ? accent : textColor,
+                                  ),
+                                ),
+                                _buildToolbarFormatButton(
+                                  tooltip: 'Italic',
+                                  active: isItalic,
+                                  accent: accent,
+                                  textColor: textColor,
+                                  onTap: () {
+                                    _bodyCtrl.toggleBit(RichTextFormatBit.italic);
+                                    _saveDraftQuietly();
+                                  },
+                                  child: Icon(
+                                    Icons.format_italic_rounded,
+                                    size: 18,
+                                    color: isItalic ? accent : textColor,
+                                  ),
+                                ),
+                                _buildToolbarFormatButton(
+                                  tooltip: 'Underline',
+                                  active: isUnderline,
+                                  accent: accent,
+                                  textColor: textColor,
+                                  onTap: () {
+                                    _bodyCtrl.toggleBit(RichTextFormatBit.underline);
+                                    _saveDraftQuietly();
+                                  },
+                                  child: Icon(
+                                    Icons.format_underline_rounded,
+                                    size: 18,
+                                    color: isUnderline ? accent : textColor,
+                                  ),
+                                ),
+                                _buildToolbarFormatButton(
+                                  tooltip: 'Text Alignment',
+                                  active: _textAlign != TextAlign.left,
+                                  accent: accent,
+                                  textColor: textColor,
+                                  onTap: () {
+                                    setState(() {
+                                      _textAlign = _textAlign == TextAlign.left
+                                          ? TextAlign.center
+                                          : _textAlign == TextAlign.center
+                                              ? TextAlign.right
+                                              : TextAlign.left;
+                                    });
+                                    _saveDraftQuietly();
+                                  },
+                                  child: Icon(
+                                    _textAlign == TextAlign.center
+                                        ? Icons.format_align_center_rounded
+                                        : _textAlign == TextAlign.right
+                                            ? Icons.format_align_right_rounded
+                                            : Icons.format_align_left_rounded,
+                                    size: 18,
+                                    color: _textAlign != TextAlign.left ? accent : textColor,
+                                  ),
+                                ),
+                                IconButton(
+                                  visualDensity: VisualDensity.compact,
+                                  tooltip: 'Bullet List',
+                                  icon: Icon(Icons.format_list_bulleted_rounded, size: 18, color: textColor),
+                                  onPressed: _bodyCtrl.insertBulletLine,
+                                ),
+                                IconButton(
+                                  visualDensity: VisualDensity.compact,
+                                  tooltip: 'Numbered List',
+                                  icon: Icon(Icons.format_list_numbered_rounded, size: 18, color: textColor),
+                                  onPressed: _bodyCtrl.insertNumberedLine,
+                                ),
+                                const SizedBox(width: 2),
+                                // Image box style selector
+                                PopupMenuButton<String>(
+                                  tooltip: 'Image Box Style',
+                                  onSelected: (s) => setState(() => _imageBoxStyle = s),
+                                  itemBuilder: (_) => const [
+                                    PopupMenuItem(value: 'rounded', child: Text('Rounded Card')),
+                                    PopupMenuItem(value: 'polaroid', child: Text('Polaroid Frame')),
+                                    PopupMenuItem(value: 'full', child: Text('Full Width')),
+                                  ],
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                                    decoration: BoxDecoration(
+                                      color: accent.withValues(alpha: 0.14),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Text(
+                                      _imageBoxStyle == 'polaroid'
+                                          ? 'Polaroid'
+                                          : _imageBoxStyle == 'full'
+                                              ? 'Full'
+                                              : 'Rounded',
+                                      style: TextStyle(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.bold,
+                                        color: accent,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                IconButton(
+                                  visualDensity: VisualDensity.compact,
+                                  tooltip: 'Attach Photo',
+                                  icon: _isUploadingImage
+                                      ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                                      : Icon(Icons.add_photo_alternate_outlined, size: 19, color: accent),
+                                  onPressed: _insertLetterImage,
+                                ),
+                              ],
                             ),
-                            IconButton(
-                              visualDensity: VisualDensity.compact,
-                              tooltip: 'Insert Photo',
-                              icon: _isUploadingImage
-                                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                                  : Icon(Icons.add_photo_alternate_outlined, size: 19, color: Theme.of(context).colorScheme.primary),
-                              onPressed: _insertLetterImage,
-                            ),
-                          ],
-                        ),
-                      ),
+                          ),
+                        );
+                      },
                     ),
                     const SizedBox(height: 14),
                     TextField(
@@ -1197,15 +1280,16 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                       ),
                       decoration: InputDecoration(
                         hintText: 'Chapter title...',
-                        hintStyle: TextStyle(color: subtextColor.withOpacity(0.55), fontFamily: _fontFamily),
+                        hintStyle: TextStyle(color: subtextColor.withValues(alpha: 0.55), fontFamily: _fontFamily),
                         border: InputBorder.none,
                       ),
                     ),
-                    Divider(color: subtextColor.withOpacity(0.18)),
+                    Divider(color: subtextColor.withValues(alpha: 0.18)),
                     TextField(
                       controller: _bodyCtrl,
                       maxLines: null,
-                      minLines: 14,
+                      minLines: 10,
+                      textAlign: _textAlign,
                       onChanged: (_) => setState(() {}),
                       style: TextStyle(
                         fontFamily: _fontFamily,
@@ -1215,10 +1299,32 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                       ),
                       decoration: InputDecoration(
                         hintText: 'Write from the heart...',
-                        hintStyle: TextStyle(color: subtextColor.withOpacity(0.5), fontFamily: _fontFamily),
+                        hintStyle: TextStyle(color: subtextColor.withValues(alpha: 0.5), fontFamily: _fontFamily),
                         border: InputBorder.none,
                       ),
                     ),
+                    if (_letterImages.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      ...List.generate(_letterImages.length, (idx) {
+                        final img = _letterImages[idx];
+                        return _buildRichImageCard(
+                          img,
+                          isPaperDark: isPaperDark,
+                          onCycleStyle: () {
+                            const order = ['rounded', 'polaroid', 'full'];
+                            final nextStyle = order[(order.indexOf(img.style) + 1) % order.length];
+                            setState(() {
+                              _letterImages[idx] = RichLetterImage(url: img.url, style: nextStyle);
+                            });
+                            _saveDraftQuietly();
+                          },
+                          onRemove: () {
+                            setState(() => _letterImages.removeAt(idx));
+                            _saveDraftQuietly();
+                          },
+                        );
+                      }),
+                    ],
                     const SizedBox(height: 14),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1261,83 +1367,63 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
             );
           }
 
-  List<TextSpan> _parseRichSpans(String text, TextStyle baseStyle) {
-    final spans = <TextSpan>[];
-    final tokenRegex = RegExp(r'(\*\*[^*]+\*\*|__[^_]+__|\*[^*]+\*)');
-    int lastEnd = 0;
-    for (final m in tokenRegex.allMatches(text)) {
-      if (m.start > lastEnd) {
-        spans.add(TextSpan(text: text.substring(lastEnd, m.start), style: baseStyle));
-      }
-      final tok = m.group(0)!;
-      if (tok.startsWith('**') && tok.endsWith('**')) {
-        spans.add(TextSpan(
-          text: tok.substring(2, tok.length - 2),
-          style: baseStyle.copyWith(fontWeight: FontWeight.bold),
-        ));
-      } else if (tok.startsWith('__') && tok.endsWith('__')) {
-        spans.add(TextSpan(
-          text: tok.substring(2, tok.length - 2),
-          style: baseStyle.copyWith(decoration: TextDecoration.underline),
-        ));
-      } else if (tok.startsWith('*') && tok.endsWith('*')) {
-        spans.add(TextSpan(
-          text: tok.substring(1, tok.length - 1),
-          style: baseStyle.copyWith(fontStyle: FontStyle.italic),
-        ));
-      }
-      lastEnd = m.end;
-    }
-    if (lastEnd < text.length) {
-      spans.add(TextSpan(text: text.substring(lastEnd), style: baseStyle));
-    }
-    return spans;
-  }
-
-  Widget _buildRichLetterBody({
-    required String cleanBody,
+  Widget _buildToolbarFormatButton({
+    required String tooltip,
+    required bool active,
+    required Color accent,
     required Color textColor,
-    required Color sealColor,
-    required bool isPaperDark,
+    required VoidCallback onTap,
+    required Widget child,
   }) {
-    final baseStyle = TextStyle(
-      fontFamily: _fontFamily,
-      fontSize: _fontSize,
-      height: 1.78,
-      letterSpacing: 0.2,
-      color: textColor.withValues(alpha: 0.92),
-    );
-    final imgRegex = RegExp(r'\[\[img:([^\]|]+)(?:\|([^\]]+))?\]\]');
-    final matches = imgRegex.allMatches(cleanBody).toList();
-    if (matches.isEmpty) {
-      return RichText(text: TextSpan(children: _parseRichSpans(cleanBody, baseStyle)));
-    }
-
-    final children = <Widget>[];
-    int cursor = 0;
-    for (final m in matches) {
-      final before = cleanBody.substring(cursor, m.start).trim();
-      if (before.isNotEmpty) {
-        children.add(RichText(text: TextSpan(children: _parseRichSpans(before, baseStyle))));
-        children.add(const SizedBox(height: 14));
-      }
-      final url = m.group(1)!.trim();
-      final boxStyle = (m.group(2) ?? 'rounded').trim();
-      children.add(
-        Container(
-          margin: const EdgeInsets.symmetric(vertical: 8),
-          padding: boxStyle == 'polaroid' ? const EdgeInsets.fromLTRB(10, 10, 10, 24) : EdgeInsets.zero,
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          width: 32,
+          height: 32,
+          margin: const EdgeInsets.symmetric(horizontal: 2),
+          alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: boxStyle == 'polaroid' ? (isPaperDark ? const Color(0xFF1F222D) : Colors.white) : Colors.transparent,
-            borderRadius: BorderRadius.circular(boxStyle == 'full' ? 8 : 16),
-            border: boxStyle == 'polaroid'
-                ? Border.all(color: Colors.black.withValues(alpha: 0.08))
+            color: active ? accent.withValues(alpha: 0.18) : Colors.transparent,
+            borderRadius: BorderRadius.circular(8),
+            border: active
+                ? Border.all(color: accent.withValues(alpha: 0.45), width: 1.0)
                 : null,
           ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(boxStyle == 'full' ? 8 : 14),
+          child: child,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRichImageCard(
+    RichLetterImage img, {
+    required bool isPaperDark,
+    VoidCallback? onCycleStyle,
+    VoidCallback? onRemove,
+  }) {
+    final isPolaroid = img.style == 'polaroid';
+    final isFull = img.style == 'full';
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 8),
+      padding: isPolaroid ? const EdgeInsets.fromLTRB(10, 10, 10, 24) : EdgeInsets.zero,
+      decoration: BoxDecoration(
+        color: isPolaroid
+            ? (isPaperDark ? const Color(0xFF1F222D) : Colors.white)
+            : Colors.transparent,
+        borderRadius: BorderRadius.circular(isFull ? 8 : 16),
+        border: isPolaroid
+            ? Border.all(color: Colors.black.withValues(alpha: 0.08))
+            : null,
+      ),
+      child: Stack(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(isFull ? 8 : 14),
             child: CachedNetworkImage(
-              imageUrl: url,
+              imageUrl: img.url,
               width: double.infinity,
               fit: BoxFit.cover,
               placeholder: (_, __) => const SizedBox(
@@ -1350,16 +1436,85 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
               ),
             ),
           ),
-        ),
-      );
-      children.add(const SizedBox(height: 10));
-      cursor = m.end;
-    }
-    final tail = cleanBody.substring(cursor).trim();
-    if (tail.isNotEmpty) {
-      children.add(RichText(text: TextSpan(children: _parseRichSpans(tail, baseStyle))));
-    }
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: children);
+          if (onCycleStyle != null || onRemove != null)
+            Positioned(
+              top: 8,
+              right: 8,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (onCycleStyle != null)
+                    GestureDetector(
+                      onTap: onCycleStyle,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.65),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          isPolaroid ? 'Polaroid' : isFull ? 'Full' : 'Rounded',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  if (onRemove != null) ...[
+                    const SizedBox(width: 6),
+                    GestureDetector(
+                      onTap: onRemove,
+                      child: Container(
+                        padding: const EdgeInsets.all(5),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.65),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.close_rounded, color: Colors.white, size: 14),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRichLetterBody({
+    required RichLetterDocument doc,
+    required Color textColor,
+    required bool isPaperDark,
+  }) {
+    final baseStyle = TextStyle(
+      fontFamily: doc.fontFamily,
+      fontSize: _readerZoomActive ? _fontSize : doc.fontSize,
+      height: 1.78,
+      letterSpacing: 0.2,
+      color: textColor.withValues(alpha: 0.92),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (doc.text.trim().isNotEmpty)
+          RichText(
+            textAlign: doc.textAlign,
+            text: TextSpan(
+              style: baseStyle,
+              children: RichLetterDocument.buildStyledSpans(doc, baseStyle),
+            ),
+          ),
+        if (doc.images.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          ...doc.images.map(
+            (img) => _buildRichImageCard(img, isPaperDark: isPaperDark),
+          ),
+        ],
+      ],
+    );
   }
 
   Widget _buildOpenLetterPage({
@@ -1372,10 +1527,7 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
   }) {
     final sealColor = _getSealColor(letter.sealType);
     final dateStr = letter.writtenDate.split('T').first;
-    final cleanBody = letter.body.trim();
-    final hasDropCap = cleanBody.length > 2 && RegExp(r'^[A-Za-z]').hasMatch(cleanBody);
-    final firstChar = hasDropCap ? cleanBody.substring(0, 1) : '';
-    final restBody = hasDropCap ? cleanBody.substring(1) : cleanBody;
+    final doc = letter.richDocument;
 
     return Container(
       color: paperBg,
@@ -1468,9 +1620,8 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                     ),
                     const SizedBox(height: 20),
                     _buildRichLetterBody(
-                      cleanBody: cleanBody,
+                      doc: doc,
                       textColor: textColor,
-                      sealColor: sealColor,
                       isPaperDark: isPaperDark,
                     ),
                     if (letter.voiceUrl != null && letter.voiceUrl!.isNotEmpty) ...[
@@ -1504,7 +1655,7 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                         Text(
                           '— Yours, ${letter.authorName}',
                           style: TextStyle(
-                            fontFamily: _fontFamily,
+                            fontFamily: doc.fontFamily,
                             fontSize: 14,
                             fontStyle: FontStyle.italic,
                             fontWeight: FontWeight.w600,

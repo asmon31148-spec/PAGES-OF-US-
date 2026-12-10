@@ -319,10 +319,22 @@ class _MainNavigationScaffoldState extends State<MainNavigationScaffold> with Wi
     super.dispose();
   }
 
+  DateTime? _pausedAt;
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && mounted) {
       DeviceStatusService.recordAppLifecycleForeground(true);
+      // Deterministic reopen: if returning after >= 3 minutes away (so quick Settings/Picker
+      // flows remain undisturbed), guide the user cleanly back to Home (Today).
+      final pausedDuration = _pausedAt != null ? DateTime.now().difference(_pausedAt!) : Duration.zero;
+      _pausedAt = null;
+      if (pausedDuration.inMinutes >= 3 && _currentIndex != 0) {
+        setState(() {
+          _currentIndex = 0;
+          _loadedTabs.add(0);
+        });
+      }
       final auth = context.read<AuthProvider>();
       if (auth.user != null) {
         auth.refreshUserData(auth.user!.id);
@@ -333,6 +345,7 @@ class _MainNavigationScaffoldState extends State<MainNavigationScaffold> with Wi
       context.read<StageProvider>().refreshSharedStageData();
       UpdateService.checkAndPrompt(context);
     } else if (state == AppLifecycleState.paused || state == AppLifecycleState.detached) {
+      _pausedAt = DateTime.now();
       DeviceStatusService.recordAppLifecycleForeground(false);
       if (mounted) {
         context.read<WorldProvider>().flushPersistenceNow();

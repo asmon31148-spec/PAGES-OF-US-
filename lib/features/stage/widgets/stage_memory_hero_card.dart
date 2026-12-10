@@ -123,7 +123,7 @@ class _StageMemoryHeroCardState extends State<StageMemoryHeroCard> {
         tagIcon: Icons.lock_outline_rounded,
         tagColor: const Color(0xFFD4AF37),
         title: v.title,
-        subtitle: 'Preserved by ${v.creatorName} · ${v.totalMemoriesCount} memories sealed inside',
+        subtitle: 'Preserved by ${v.creatorName} · ${v.totalMemoriesCount} ${v.totalMemoriesCount == 1 ? 'memory' : 'memories'} sealed inside',
         badgeText: 'Open Vault 🗝️',
         imageUrl: v.coverImageUrl,
         onTap: () => widget.onSelectTab?.call(3),
@@ -134,8 +134,10 @@ class _StageMemoryHeroCardState extends State<StageMemoryHeroCard> {
     final videoMems = memories.memories.where((m) => m.mediaType == 'video' && m.mediaUrl.isNotEmpty).toList();
     if (videoMems.isNotEmpty) {
       final vid = videoMems.first;
-      String thumb = vid.mediaUrl.replaceAll(RegExp(r'\.(mp4|mov|avi|wmv|webm|mkv)$', caseSensitive: false), '.jpg');
-      if (thumb.contains('/video/upload/')) {
+      String thumb = (vid.coverUrl != null && vid.coverUrl!.isNotEmpty)
+          ? vid.coverUrl!
+          : vid.mediaUrl.replaceAll(RegExp(r'\.(mp4|mov|avi|wmv|webm|mkv)$', caseSensitive: false), '.jpg');
+      if (vid.coverUrl == null && thumb.contains('/video/upload/')) {
         thumb = thumb.replaceAll('/video/upload/', '/video/upload/so_1,f_auto,q_auto/');
       }
 
@@ -153,6 +155,7 @@ class _StageMemoryHeroCardState extends State<StageMemoryHeroCard> {
             MaterialPageRoute(
               builder: (_) => FullScreenVideoPlayer(
                 videoUrl: vid.mediaUrl,
+                videoParts: vid.mediaParts,
                 title: vid.title.isNotEmpty ? vid.title : 'Our Memory',
                 subtitle: vid.caption,
               ),

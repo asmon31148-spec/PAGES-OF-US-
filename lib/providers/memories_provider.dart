@@ -1531,27 +1531,39 @@ class MemoriesProvider extends ChangeNotifier {
     _uploadingTitle = title;
     notifyListeners();
 
+    final sessionEpoch = NotificationService.beginUploadProgressSession();
     int lastNotifPct = -5;
+    String lastNotifStatus = '';
     DateTime lastNotifAt = DateTime.fromMillisecondsSinceEpoch(0);
+    bool hasCustomStatus = false;
+    bool uploadFinished = false;
+    bool uploadFailed = false;
 
-    void updateStatus(double progress, String status) {
+    void updateStatus(double progress, String status, {bool forceNotif = false}) {
+      if (uploadFinished) return;
       _uploadProgress = progress.clamp(0.0, 1.0);
       _uploadStatusText = status;
       notifyListeners();
 
-      final pct = (_uploadProgress * 100).round();
+      final pct = (_uploadProgress * 100).round().clamp(1, 100);
       final now = DateTime.now();
-      if (pct - lastNotifPct >= 3 ||
-          now.difference(lastNotifAt).inMilliseconds >= 900) {
+      if (forceNotif ||
+          (pct - lastNotifPct).abs() >= 2 ||
+          status != lastNotifStatus ||
+          now.difference(lastNotifAt).inMilliseconds >= 500) {
         lastNotifPct = pct;
+        lastNotifStatus = status;
         lastNotifAt = now;
         NotificationService.showUploadProgress(
           progress: pct,
           title: title.isNotEmpty ? 'Uploading "$title"' : 'Uploading memory',
           body: status,
+          sessionEpoch: sessionEpoch,
         );
       }
     }
+
+    updateStatus(0.01, 'Preparing memory...', forceNotif: true);
 
     try {
       try {
@@ -1567,19 +1579,24 @@ class MemoriesProvider extends ChangeNotifier {
         final result = await MediaUploadService.uploadFile(
           mediaFile,
           folder: 'memories',
-          onProgress: (p) => updateStatus(
-            hasAudio ? p * 0.85 : p,
-            _uploadStatusText.isNotEmpty
+          onProgress: (p) {
+            final scaled = hasAudio ? p * 0.85 : p;
+            final label = hasCustomStatus
                 ? _uploadStatusText
-                : 'Uploading... ${(p * 100).toInt()}%',
-          ),
-          onStatus: (status) => updateStatus(_uploadProgress, status),
+                : 'Uploading... ${(scaled * 100).clamp(1, 99).round()}%';
+            updateStatus(scaled, label);
+          },
+          onStatus: (status) {
+            hasCustomStatus = true;
+            updateStatus(_uploadProgress, status);
+          },
         );
         mediaUrl = result.url;
       }
 
       if (coverFile != null) {
-        updateStatus(0.92, 'Uploading custom video cover...');
+        hasCustomStatus = true;
+        updateStatus(0.92, 'Uploading custom video cover...', forceNotif: true);
         final coverRes = await MediaUploadService.uploadFile(
           coverFile,
           folder: 'memories_covers',
@@ -1588,6 +1605,7 @@ class MemoriesProvider extends ChangeNotifier {
       }
 
       if (audioFile != null) {
+        hasCustomStatus = false;
         final base = mediaFile != null ? 0.85 : 0.0;
         final span = mediaFile != null ? 0.15 : 1.0;
         final audioResult = await MediaUploadService.uploadFile(
@@ -1595,7 +1613,7 @@ class MemoriesProvider extends ChangeNotifier {
           folder: 'audio',
           onProgress: (p) => updateStatus(
             base + (p * span),
-            'Uploading voice note... ${(p * 100).toInt()}%',
+            'Uploading voice note... ${(p * 100).clamp(1, 99).round()}%',
           ),
         );
         if (isStandaloneVoice) {
@@ -1606,7 +1624,8 @@ class MemoriesProvider extends ChangeNotifier {
         }
       }
 
-      updateStatus(0.99, 'Saving to your library...');
+      hasCustomStatus = true;
+      updateStatus(0.99, 'Saving to your library...', forceNotif: true);
       await addMemory(
         spaceId: spaceId,
         title: title,
@@ -1620,6 +1639,8 @@ class MemoriesProvider extends ChangeNotifier {
       // Do not fire a local "Memory preserved" notification on the uploader's own device;
       // only the paired partner receives real-time activity notifications.
     } catch (e) {
+      uploadFailed = true;
+      uploadFinished = true;
       final msg = e.toString().replaceFirst('Exception: ', '');
       _uploadError = msg;
       await NotificationService.showUploadComplete(
@@ -1627,11 +1648,15 @@ class MemoriesProvider extends ChangeNotifier {
         body: msg,
       );
     } finally {
+      uploadFinished = true;
       _isUploadingMemory = false;
       _uploadProgress = 0.0;
       _uploadStatusText = '';
       _uploadingTitle = null;
       notifyListeners();
+      if (!uploadFailed) {
+        await NotificationService.cancelUploadProgress();
+      }
       try {
         await WakelockPlus.disable();
       } catch (_) {}

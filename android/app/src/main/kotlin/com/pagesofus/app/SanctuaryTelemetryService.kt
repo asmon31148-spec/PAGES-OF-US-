@@ -12,6 +12,7 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.media.AudioManager
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
@@ -118,6 +119,8 @@ class SanctuaryTelemetryService : Service() {
             addAction(Intent.ACTION_DATE_CHANGED)
             addAction(Intent.ACTION_TIME_CHANGED)
             addAction(Intent.ACTION_TIMEZONE_CHANGED)
+            addAction(AudioManager.RINGER_MODE_CHANGED_ACTION)
+            addAction(NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED)
         }
         stateReceiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
@@ -126,12 +129,14 @@ class SanctuaryTelemetryService : Service() {
                 when (action) {
                     Intent.ACTION_USER_PRESENT -> {
                         SanctuaryTelemetryStore.recordUserPresentUnlock(ctx, incrementCount = true)
+                        SanctuaryMediaListenerService.refreshActiveMedia(ctx)
                         scheduleBackgroundSync(force = true)
                     }
                     Intent.ACTION_SCREEN_ON -> {
                         if (SanctuaryTelemetryStore.isCurrentlyUnlocked(ctx)) {
                             SanctuaryTelemetryStore.recordUserPresentUnlock(ctx, incrementCount = false)
                         }
+                        SanctuaryMediaListenerService.refreshActiveMedia(ctx)
                     }
                     Intent.ACTION_SCREEN_OFF -> {
                         SanctuaryTelemetryStore.recordScreenOffLock(ctx)
@@ -143,6 +148,11 @@ class SanctuaryTelemetryService : Service() {
                             lastUploadedBattery = lvl
                             scheduleBackgroundSync(force = false)
                         }
+                    }
+                    AudioManager.RINGER_MODE_CHANGED_ACTION,
+                    NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED -> {
+                        SanctuaryTelemetryStore.readAndRecordSoundAndCall(ctx)
+                        scheduleBackgroundSync(force = true)
                     }
                     Intent.ACTION_DATE_CHANGED,
                     Intent.ACTION_TIME_CHANGED,

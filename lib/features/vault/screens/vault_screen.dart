@@ -5,7 +5,6 @@ import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:intl/intl.dart';
 
-import '../../../core/theme/app_colors.dart';
 import '../../../data/models/vault_item.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/theme_provider.dart';
@@ -13,7 +12,6 @@ import '../../../providers/vault_provider.dart';
 import '../../stage/widgets/app_top_bar.dart';
 import '../../stage/widgets/profile_modal.dart';
 import '../../music/theme/glass_tokens.dart';
-import '../../music/widgets/glass/glass_ambient_background.dart';
 import '../widgets/vault_emblem.dart';
 import '../widgets/animated_vault_cover.dart';
 import 'new_vault_screen.dart';
@@ -672,19 +670,19 @@ class _VaultScreenState extends State<VaultScreen> {
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(22),
-          color: isDark
-              ? Colors.white.withValues(alpha: 0.08)
-              : Colors.white.withValues(alpha: 0.86),
+          color: Color.lerp(
+            isDark ? const Color(0xFF1E161C) : const Color(0xFFFFF8F2),
+            accentColor,
+            isDark ? 0.14 : 0.08,
+          ),
         ),
         foregroundDecoration: BoxDecoration(
           borderRadius: BorderRadius.circular(22),
           border: Border.all(
             color: isLocked
-                ? const Color(0xFFD4AF37).withValues(alpha: 0.50)
-                : (isDark
-                    ? Colors.white.withValues(alpha: 0.18)
-                    : Colors.black.withValues(alpha: 0.12)),
-            width: 1.0,
+                ? const Color(0xFFD4AF37).withValues(alpha: 0.58)
+                : accentColor.withValues(alpha: isDark ? 0.34 : 0.24),
+            width: 1.15,
           ),
         ),
         child: ClipRRect(
@@ -734,10 +732,16 @@ class _VaultScreenState extends State<VaultScreen> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                 decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.50),
+                  color: Color.lerp(
+                    const Color(0xFF1A1217),
+                    accentColor,
+                    0.18,
+                  )!
+                      .withValues(alpha: 0.78),
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.22),
+                    color: (isLocked ? const Color(0xFFD4AF37) : accentColor)
+                        .withValues(alpha: 0.36),
                     width: 1.0,
                   ),
                 ),
@@ -745,6 +749,31 @@ class _VaultScreenState extends State<VaultScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 4),
+                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: (isLocked ? const Color(0xFFD4AF37) : accentColor)
+                            .withValues(alpha: 0.22),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: (isLocked ? const Color(0xFFD4AF37) : accentColor)
+                              .withValues(alpha: 0.45),
+                          width: 0.75,
+                        ),
+                      ),
+                      child: Text(
+                        vault.memoriesCountLabel,
+                        style: TextStyle(
+                          color: isLocked
+                              ? const Color(0xFFFFE082)
+                              : Colors.white.withValues(alpha: 0.94),
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.2,
+                        ),
+                      ),
+                    ),
                     Text(
                       vault.title,
                       maxLines: 1,

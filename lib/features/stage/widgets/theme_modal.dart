@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/models/app_theme_data.dart';
 import '../../../core/theme/theme_registry.dart';
+import '../../../core/widgets/liquid_glass/shared_living_theme_background.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../profile/screens/theme_picker_screen.dart';
@@ -176,7 +178,7 @@ class ThemeModal extends StatelessWidget {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'Customize All 13 Shared Themes & Performance ✨',
+                        'Customize All ${ThemeRegistry.allThemes.length} Shared Themes & Performance ✨',
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
@@ -225,30 +227,39 @@ class ThemeModal extends StatelessWidget {
                       ),
                       child: Row(
                         children: [
-                          Container(
-                            width: 38,
-                            height: 38,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: isSelected
-                                  ? themePalette.accentColor
-                                  : themePalette.accentColor.withValues(alpha: 0.16),
-                              border: Border.all(
-                                color: themePalette.accentColor.withValues(alpha: 0.55),
-                                width: 1.0,
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: SizedBox(
+                              width: 44,
+                              height: 44,
+                              child: Stack(
+                                fit: StackFit.expand,
+                                children: [
+                                  LivingThemeTextureLayer(
+                                    themeId: theme.id,
+                                    palette: themePalette,
+                                    isDark: isDark,
+                                    performance: ThemePerformanceLevel.balanced,
+                                  ),
+                                  Center(
+                                    child: isSelected
+                                        ? Container(
+                                            padding: const EdgeInsets.all(4),
+                                            decoration: BoxDecoration(
+                                              shape: BoxShape.circle,
+                                              color: themePalette.accentColor,
+                                            ),
+                                            child: Icon(
+                                              Icons.check,
+                                              color: themePalette.onAccentText,
+                                              size: 15,
+                                            ),
+                                          )
+                                        : Text(theme.emoji, style: const TextStyle(fontSize: 16)),
+                                  ),
+                                ],
                               ),
                             ),
-                            alignment: Alignment.center,
-                            child: isSelected
-                                ? Icon(
-                                    Icons.check,
-                                    color: ThemeData.estimateBrightnessForColor(themePalette.accentColor) ==
-                                            Brightness.dark
-                                        ? Colors.white
-                                        : const Color(0xFF1A1C22),
-                                    size: 18,
-                                  )
-                                : Text(theme.emoji, style: const TextStyle(fontSize: 16)),
                           ),
                           const SizedBox(width: 14),
                           Expanded(

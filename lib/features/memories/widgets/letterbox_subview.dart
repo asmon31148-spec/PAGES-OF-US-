@@ -243,7 +243,7 @@ class _LetterboxSubviewState extends State<LetterboxSubview> {
     final dateLabel = parsedDate != null
         ? DateFormat('MMM d, yyyy').format(parsedDate)
         : letter.writtenDate.split('T').first;
-    final snippet = (!isSealed || letter.isMine) ? letter.body.trim().replaceAll('\n', ' ') : '';
+    final snippet = (!isSealed || letter.isMine) ? letter.plainBody.trim().replaceAll('\n', ' ') : '';
 
     return LiquidGlassCard(
       margin: const EdgeInsets.only(bottom: 12),
@@ -445,7 +445,7 @@ class _LetterboxSubviewState extends State<LetterboxSubview> {
               Expanded(
                 child: SingleChildScrollView(
                   child: Text(
-                    letter.body,
+                    letter.plainBody,
                     style: TextStyle(
                       fontSize: 15,
                       height: 1.6,

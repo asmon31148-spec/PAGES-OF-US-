@@ -9,21 +9,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/widgets/liquid_glass/liquid_glass_theme.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/world_provider.dart';
 import '../../stage/widgets/app_top_bar.dart';
 import '../../stage/widgets/profile_modal.dart';
 import '../../../data/models/user_location_model.dart';
-import '../../../data/models/pinned_place.dart';
 import '../../../data/models/bucket_place.dart';
 import '../widgets/journey_stats_card.dart';
-import '../widgets/date_planner_card.dart';
-import '../../music/widgets/glass/glass_ambient_background.dart';
-import '../../music/widgets/glass/glass_card.dart';
-import '../../../widgets/editorial_header.dart';
-import '../../music/theme/glass_tokens.dart';
 
 enum MapBasemapStyle {
   streets,
@@ -242,6 +235,9 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
       });
     }
 
+    final palette = context.watch<ThemeProvider>().currentPalette;
+    final accent = palette.accentColor;
+
     return PopScope(
       canPop: !_isFullScreenMap,
       onPopInvokedWithResult: (didPop, result) {
@@ -253,6 +249,7 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
       child: Scaffold(
         backgroundColor: Colors.transparent,
         body: SafeArea(
+          bottom: false,
           child: _isFullScreenMap
               ? _buildMapCard(
                   isDark: isDark,
@@ -268,48 +265,20 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
                 )
               : Column(
                   children: [
-                    // Top Bar
+                    // Minimal transparent top header bar
                     AppTopBar(
                       title: 'Pages of Us',
-                      subtitle: 'Realtime tether & presence',
+                      subtitle: 'Our World · ${hasPartner && distanceKm != null ? '${distanceKm.toStringAsFixed(1)} km apart' : 'Realtime tether'}',
                       onOpenProfile: () => ProfileModal.show(context),
                     ),
 
+                    // Map-First Immersive Viewport + Floating Pills + Draggable Bottom Sheet
                     Expanded(
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.only(bottom: 24),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const EditorialHeader(
-                              eyebrow: '02 / OUR WORLD',
-                              title: 'Our world',
-                              padding: EdgeInsets.fromLTRB(20, 4, 20, 10),
-                            ),
-                            // 1. World Clocks Header Card (Dual if paired, Solo if single)
-                            _buildDualClocksCard(
-                              isDark: isDark,
-                              userNickname: user?.nickname ?? 'You',
-                              partnerNickname: partner?.nickname ?? 'Partner',
-                              myLoc: myLoc,
-                              partnerLoc: partnerLoc,
-                              now: worldProvider.now,
-                              hasPartner: hasPartner,
-                            ),
-
-                            // 2. Live Tether Distance Banner (Only shown when paired with partner)
-                            if (hasPartner && distanceKm != null)
-                              _buildDistanceBanner(
-                                isDark: isDark,
-                                distanceKm: distanceKm,
-                                myLoc: myLoc,
-                                partnerLoc: partnerLoc,
-                                partnerNickname: partner?.nickname ?? 'Partner',
-                                now: worldProvider.now,
-                              ),
-
-                            // 3. Interactive FlutterMap Card (Full-screen toggleable, no big accuracy circles)
-                            _buildMapCard(
+                      child: Stack(
+                        children: [
+                          // 1. Full-viewport Interactive Map Canvas
+                          Positioned.fill(
+                            child: _buildMapCard(
                               isDark: isDark,
                               myLoc: myLoc,
                               partnerLoc: partnerLoc,
@@ -318,76 +287,249 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
                               partner: partner,
                               worldProvider: worldProvider,
                               defaultCenter: defaultCenter,
-                              isFullScreen: false,
+                              isFullScreen: true,
                               now: worldProvider.now,
                             ),
+                          ),
 
-                            // 4. Journey Stats Card — partner daily activity & animated paper plane flight route
-                            JourneyStatsCard(
+                          // 2. Floating Glass/Textured Dual-Clock & Distance Overlay
+                          Positioned(
+                            top: 52,
+                            left: 12,
+                            right: 70,
+                            child: _buildFloatingWorldPill(
+                              palette: palette,
                               isDark: isDark,
-                              partnerNickname: partner?.nickname ?? 'Partner',
-                              partnerAvatarUrl: partner?.avatarUrl,
                               userNickname: user?.nickname ?? 'You',
-                              userAvatarUrl: user?.avatarUrl,
+                              partnerNickname: partner?.nickname ?? 'Partner',
+                              myLoc: myLoc,
+                              partnerLoc: partnerLoc,
+                              distanceKm: distanceKm,
+                              hasPartner: hasPartner,
+                              now: worldProvider.now,
                             ),
+                          ),
 
-                            // 5. Quick Action Grid
-                            Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: _buildActionButton(
-                              icon: Icons.gps_fixed,
-                              label: worldProvider.isLoading ? 'Locating...' : 'Refresh GPS',
-                              color: Theme.of(context).colorScheme.primary,
-                              isDark: isDark,
-                              onTap: () {
-                                if (user != null) {
-                                  final effectiveSpaceId = spaceId.isNotEmpty ? spaceId : 'solo_${user.id}';
-                                  worldProvider.updateMyPosition(
-                                    spaceId: effectiveSpaceId,
-                                    currentUserId: user.id,
-                                    nickname: user.nickname,
-                                    avatarUrl: user.avatarUrl,
-                                  );
-                                }
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: _buildActionButton(
-                              icon: Icons.label_outline,
-                              label: myLoc?.customLabel ?? 'Set Status',
-                              color: Theme.of(context).colorScheme.primary,
-                              isDark: isDark,
-                              onTap: () => _showLocationTagModal(context, spaceId, user?.id),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: _buildActionButton(
-                              icon: Icons.add_location_alt_outlined,
-                              label: 'Add Place',
-                              color: Theme.of(context).colorScheme.onSurface,
-                              isDark: isDark,
-                              onTap: () => _showAddPlaceModal(context, spaceId, user?.id, defaultCenter),
-                            ),
+                          // 3. Draggable Bottom Sheet for Journey, Places & Quick Actions
+                          DraggableScrollableSheet(
+                            initialChildSize: 0.30,
+                            minChildSize: 0.21,
+                            maxChildSize: 0.86,
+                            snap: true,
+                            snapSizes: const [0.21, 0.45, 0.86],
+                            builder: (ctx, scrollController) {
+                              return Container(
+                                decoration: BoxDecoration(
+                                  color: palette.flatSurfaceColor(isDark),
+                                  borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+                                  border: Border(
+                                    top: BorderSide(color: palette.crispBorderColor(isDark), width: 1.0),
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(alpha: isDark ? 0.45 : 0.14),
+                                      blurRadius: 20,
+                                      offset: const Offset(0, -6),
+                                    ),
+                                  ],
+                                ),
+                                child: ListView(
+                                  controller: scrollController,
+                                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
+                                  children: [
+                                    Center(
+                                      child: Container(
+                                        width: 38,
+                                        height: 4,
+                                        margin: const EdgeInsets.only(bottom: 12),
+                                        decoration: BoxDecoration(
+                                          color: palette.mutedTrackColor(isDark),
+                                          borderRadius: BorderRadius.circular(2),
+                                        ),
+                                      ),
+                                    ),
+                                    Row(
+                                      children: [
+                                        Icon(Icons.explore_outlined, size: 17, color: accent),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Text(
+                                            hasPartner
+                                                ? '${partner?.nickname ?? "Partner"}’s Journey & World'
+                                                : 'Your Live Sanctuary World',
+                                            style: TextStyle(
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.w800,
+                                              color: palette.primaryText,
+                                            ),
+                                          ),
+                                        ),
+                                        if (hasPartner && distanceKm != null)
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
+                                            decoration: BoxDecoration(
+                                              color: accent.withValues(alpha: isDark ? 0.18 : 0.12),
+                                              borderRadius: BorderRadius.circular(99),
+                                            ),
+                                            child: Text(
+                                              '${distanceKm.toStringAsFixed(1)} km',
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w700,
+                                                color: accent,
+                                              ),
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 12),
+                                    // Consolidated Journey & Activity Card
+                                    JourneyStatsCard(
+                                      isDark: isDark,
+                                      partnerNickname: partner?.nickname ?? 'Partner',
+                                      partnerAvatarUrl: partner?.avatarUrl,
+                                      userNickname: user?.nickname ?? 'You',
+                                      userAvatarUrl: user?.avatarUrl,
+                                    ),
+                                    const SizedBox(height: 10),
+                                    // Consolidated Quick Actions Row
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: _buildActionButton(
+                                            icon: Icons.gps_fixed,
+                                            label: worldProvider.isLoading ? 'Locating...' : 'Refresh GPS',
+                                            color: accent,
+                                            isDark: isDark,
+                                            onTap: () {
+                                              if (user != null) {
+                                                final effectiveSpaceId = spaceId.isNotEmpty ? spaceId : 'solo_${user.id}';
+                                                worldProvider.updateMyPosition(
+                                                  spaceId: effectiveSpaceId,
+                                                  currentUserId: user.id,
+                                                  nickname: user.nickname,
+                                                  avatarUrl: user.avatarUrl,
+                                                );
+                                              }
+                                            },
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: _buildActionButton(
+                                            icon: Icons.label_outline,
+                                            label: myLoc?.customLabel ?? 'Set Status',
+                                            color: palette.iconColor,
+                                            isDark: isDark,
+                                            onTap: () => _showLocationTagModal(context, spaceId, user?.id),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: _buildActionButton(
+                                            icon: Icons.add_location_alt_outlined,
+                                            label: 'Add Place',
+                                            color: palette.primaryText,
+                                            isDark: isDark,
+                                            onTap: () => _showAddPlaceModal(context, spaceId, user?.id, defaultCenter),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    if (worldProvider.pinnedPlaces.isNotEmpty ||
+                                        worldProvider.bucketList.isNotEmpty ||
+                                        hasPartner) ...[
+                                      const SizedBox(height: 14),
+                                      _buildDualClocksCard(
+                                        isDark: isDark,
+                                        userNickname: user?.nickname ?? 'You',
+                                        partnerNickname: partner?.nickname ?? 'Partner',
+                                        myLoc: myLoc,
+                                        partnerLoc: partnerLoc,
+                                        now: worldProvider.now,
+                                        hasPartner: hasPartner,
+                                      ),
+                                      if (hasPartner && distanceKm != null)
+                                        _buildDistanceBanner(
+                                          isDark: isDark,
+                                          distanceKm: distanceKm,
+                                          myLoc: myLoc,
+                                          partnerLoc: partnerLoc,
+                                          partnerNickname: partner?.nickname ?? 'Partner',
+                                          now: worldProvider.now,
+                                        ),
+                                    ],
+                                  ],
+                                ),
+                              );
+                            },
                           ),
                         ],
                       ),
                     ),
                   ],
                 ),
-              ),
-            ),
-          ],
         ),
       ),
-    ),
-  );
-}
+    );
+  }
+
+  Widget _buildFloatingWorldPill({
+    required dynamic palette,
+    required bool isDark,
+    required String userNickname,
+    required String partnerNickname,
+    required UserLocationData? myLoc,
+    required UserLocationData? partnerLoc,
+    required double? distanceKm,
+    required bool hasPartner,
+    required DateTime now,
+  }) {
+    final myTimeStr = DateFormat('h:mm a').format(now);
+    final pOffset = partnerLoc?.timeZoneOffsetMinutes;
+    final pTime = pOffset != null ? now.toUtc().add(Duration(minutes: pOffset)) : now;
+    final pTimeStr = DateFormat('h:mm a').format(pTime);
+    final distStr = (hasPartner && distanceKm != null)
+        ? ' · ${distanceKm.toStringAsFixed(1)} km'
+        : '';
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: palette.flatSurfaceColor(isDark).withValues(alpha: 0.94),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: palette.crispBorderColor(isDark)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.10),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.schedule_rounded, size: 14, color: palette.accentColor),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              hasPartner
+                  ? '$userNickname $myTimeStr · $partnerNickname $pTimeStr$distStr'
+                  : '$userNickname · $myTimeStr',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: palette.primaryText,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _buildMapCard({
     required bool isDark,
@@ -510,22 +652,45 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
                     : null,
               ),
 
-              // Polyline tether between user & partner
+              // Curved Glowing Tether Arc between user & partner styled by active theme
               if (myLoc != null &&
                   partnerLoc != null &&
                   (myLoc.lat != 0.0 || myLoc.lng != 0.0) &&
                   (partnerLoc.lat != 0.0 || partnerLoc.lng != 0.0))
-                PolylineLayer(
-                  polylines: [
-                    Polyline(
-                      points: [
-                        LatLng(myLoc.lat, myLoc.lng),
-                        LatLng(partnerLoc.lat, partnerLoc.lng),
+                Builder(
+                  builder: (context) {
+                    final themeAcc = context.read<ThemeProvider>().currentPalette.accentColor;
+                    final p1 = LatLng(myLoc.lat, myLoc.lng);
+                    final p2 = LatLng(partnerLoc.lat, partnerLoc.lng);
+                    final midLat = (p1.latitude + p2.latitude) / 2;
+                    final midLng = (p1.longitude + p2.longitude) / 2;
+                    final dLat = (p2.latitude - p1.latitude).abs();
+                    final dLng = (p2.longitude - p1.longitude).abs();
+                    final lift = ((dLat + dLng) * 0.14).clamp(0.002, 4.5);
+                    final ctrl = LatLng(midLat + lift, midLng);
+                    final arcPoints = List<LatLng>.generate(19, (i) {
+                      final t = i / 18.0;
+                      final omt = 1.0 - t;
+                      return LatLng(
+                        omt * omt * p1.latitude + 2 * omt * t * ctrl.latitude + t * t * p2.latitude,
+                        omt * omt * p1.longitude + 2 * omt * t * ctrl.longitude + t * t * p2.longitude,
+                      );
+                    });
+                    return PolylineLayer(
+                      polylines: [
+                        Polyline(
+                          points: arcPoints,
+                          color: themeAcc.withValues(alpha: 0.28),
+                          strokeWidth: 8.5,
+                        ),
+                        Polyline(
+                          points: arcPoints,
+                          color: themeAcc.withValues(alpha: 0.92),
+                          strokeWidth: 3.2,
+                        ),
                       ],
-                      color: AppColors.terra.withOpacity(0.85),
-                      strokeWidth: 3.5,
-                    ),
-                  ],
+                    );
+                  },
                 ),
 
               // Pinned Places Geofence Circles only (NO huge accuracy circles)
@@ -719,13 +884,27 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
             ),
           ),
 
-          // Floating Map Controls (Right side: Fullscreen toggle, Partner locator, Me locator)
+          // Floating Map Controls (Right side above DraggableScrollableSheet peek: Fit Map, Fullscreen, Partner locator, Me locator)
           Positioned(
             right: 12,
-            bottom: isFullScreen ? 24 : 12,
+            top: 52,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                // Fit Both / Map Bounds Button
+                FloatingActionButton.small(
+                  heroTag: 'map_fit_bounds',
+                  backgroundColor: isDark ? const Color(0xFF171922) : Colors.white,
+                  foregroundColor: isDark ? Colors.white : const Color(0xFF1A1C22),
+                  onPressed: () {
+                    HapticFeedback.lightImpact();
+                    _fitMapBounds(myLoc, partnerLoc);
+                  },
+                  tooltip: 'Fit Both on Map',
+                  child: const Icon(Icons.zoom_out_map_rounded, size: 19),
+                ),
+                const SizedBox(height: 8),
+
                 // 1. Full Screen Toggle Button
                 FloatingActionButton.small(
                   heroTag: 'map_fullscreen_toggle',

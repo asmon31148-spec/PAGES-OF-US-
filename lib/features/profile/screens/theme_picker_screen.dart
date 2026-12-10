@@ -4,10 +4,9 @@ import 'package:provider/provider.dart';
 import '../../../core/theme/theme_registry.dart';
 import '../../../core/theme/models/app_theme_data.dart';
 import '../../../core/theme/models/theme_palette.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/liquid_glass/liquid_glass_background.dart';
 import '../../../core/widgets/liquid_glass/liquid_glass_card.dart';
-import '../../../core/widgets/liquid_glass/liquid_glass_theme.dart';
+import '../../../core/widgets/liquid_glass/shared_living_theme_background.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../providers/auth_provider.dart';
 
@@ -103,7 +102,7 @@ class ThemePickerScreen extends StatelessWidget {
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
                         child: Text(
-                          'COLLECTION (13 THEMES)',
+                          'COLLECTION (${ThemeRegistry.allThemes.length} THEMES)',
                           style: TextStyle(
                             fontSize: 10.5,
                             fontWeight: FontWeight.bold,
@@ -344,7 +343,7 @@ class ThemePickerScreen extends StatelessWidget {
     required VoidCallback onTap,
   }) {
     final themePalette = theme.palette(isDark);
-    final gradientColors = themePalette.gradientColors;
+    final altPalette = theme.palette(!isDark);
 
     return GestureDetector(
       onTap: onTap,
@@ -353,8 +352,8 @@ class ThemePickerScreen extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(22),
           border: Border.all(
-            color: isSelected ? palette.accentColor : (isDark ? Colors.white.withOpacity(0.14) : Colors.black.withOpacity(0.06)),
-            width: isSelected ? 2.0 : 1.0,
+            color: isSelected ? palette.accentColor : (isDark ? Colors.white.withValues(alpha: 0.16) : Colors.black.withValues(alpha: 0.08)),
+            width: isSelected ? 2.2 : 1.0,
           ),
         ),
         child: ClipRRect(
@@ -362,81 +361,133 @@ class ThemePickerScreen extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              // 1. Clean Canvas Preview with Swatch Accent Band
-              Container(
-                color: themePalette.canvasBackground,
+              // 1. Live Miniature Textured Artwork Preview
+              LivingThemeTextureLayer(
+                themeId: theme.id,
+                palette: themePalette,
+                isDark: isDark,
+                performance: ThemePerformanceLevel.full,
               ),
+
+              // 2. Miniature Mock Card + Accent Pill + Secondary Badge
               Positioned(
-                top: 0,
-                left: 0,
-                right: 0,
-                height: 44,
+                top: 12,
+                left: 10,
+                right: 10,
                 child: Container(
-                  color: themePalette.accentColor.withValues(alpha: isDark ? 0.26 : 0.18),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: themePalette.flatSurfaceColor(isDark),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: themePalette.crispBorderColor(isDark)),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: themePalette.accentColor,
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                        child: Text(
+                          'Button',
+                          style: TextStyle(
+                            fontSize: 9,
+                            fontWeight: FontWeight.w700,
+                            color: themePalette.onAccentText,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Container(
+                        width: 10,
+                        height: 10,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: themePalette.iconColor,
+                        ),
+                      ),
+                      const Spacer(),
+                      // Opposite-mode mini preview dot showing Light/Dark pairing
+                      Container(
+                        width: 16,
+                        height: 16,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: altPalette.canvasBackground,
+                          border: Border.all(color: altPalette.accentColor, width: 1.5),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
 
               // 3. Selection Indicator Badge
               if (isSelected)
                 Positioned(
-                  top: 8,
-                  right: 8,
+                  bottom: 62,
+                  right: 10,
                   child: Container(
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: palette.accentColor,
+                      color: themePalette.accentColor,
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.check_rounded,
-                      size: 14,
-                      color: Colors.white,
+                      size: 13,
+                      color: themePalette.onAccentText,
                     ),
                   ),
                 ),
 
               // 4. Content (Emoji, Name, Description)
               Positioned(
-                bottom: 10,
-                left: 10,
-                right: 10,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      children: [
-                        Text(
-                          theme.emoji,
-                          style: const TextStyle(fontSize: 16),
-                        ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            theme.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.bold,
-                              color: isDark ? Colors.white : AppColors.lightInk,
+                bottom: 0,
+                left: 0,
+                right: 0,
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
+                  color: themePalette.flatSurfaceColor(isDark).withValues(alpha: 0.92),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        children: [
+                          Text(
+                            theme.emoji,
+                            style: const TextStyle(fontSize: 15),
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              theme.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.bold,
+                                color: themePalette.primaryText,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      theme.description,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 9.5,
-                        height: 1.2,
-                        color: isDark ? Colors.white.withOpacity(0.75) : AppColors.lightSoft,
+                        ],
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 2),
+                      Text(
+                        theme.description,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 9.5,
+                          height: 1.2,
+                          color: themePalette.secondaryText,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],

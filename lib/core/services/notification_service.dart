@@ -1527,12 +1527,19 @@ class NotificationService {
   static const String uploadChannelId = 'com.pagesofus.app.uploads';
   static const String uploadChannelName = 'Media Uploads';
 
+  static int _uploadSessionEpoch = 0;
+
+  static int beginUploadProgressSession() => ++_uploadSessionEpoch;
+
   static Future<void> showUploadProgress({
     required int progress,
     required String title,
     required String body,
+    int? sessionEpoch,
   }) async {
+    if (sessionEpoch != null && sessionEpoch != _uploadSessionEpoch) return;
     try {
+      final clamped = progress.clamp(0, 100);
       final androidDetails = AndroidNotificationDetails(
         uploadChannelId,
         uploadChannelName,
@@ -1540,14 +1547,17 @@ class NotificationService {
         importance: Importance.low,
         priority: Priority.low,
         onlyAlertOnce: true,
+        silent: true,
         ongoing: true,
         autoCancel: false,
         showProgress: true,
         maxProgress: 100,
-        progress: progress.clamp(0, 100),
+        progress: clamped,
+        subText: '$clamped%',
         icon: _smallIcon,
         color: _brandColor,
       );
+      if (sessionEpoch != null && sessionEpoch != _uploadSessionEpoch) return;
       await _localNotifications.show(
         _uploadNotificationId,
         title,
@@ -1562,6 +1572,7 @@ class NotificationService {
     required String title,
     required String body,
   }) async {
+    _uploadSessionEpoch++;
     try {
       final androidDetails = AndroidNotificationDetails(
         uploadChannelId,
@@ -1587,6 +1598,7 @@ class NotificationService {
   }
 
   static Future<void> cancelUploadProgress() async {
+    _uploadSessionEpoch++;
     try {
       await _localNotifications.cancel(_uploadNotificationId);
     } catch (_) {}
