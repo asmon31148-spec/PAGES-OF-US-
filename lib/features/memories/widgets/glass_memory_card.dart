@@ -1,12 +1,15 @@
+import 'dart:math' as math;
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/models/theme_palette.dart';
 import '../../../core/services/voice_playback_service.dart';
-import '../../../core/widgets/liquid_glass/liquid_glass_theme.dart';
 import '../../../core/widgets/full_screen_video_player.dart';
 import '../../../data/models/memory_item.dart';
+import '../../../providers/theme_provider.dart';
 
 /// Reusable Apple iOS 26 Liquid Glass Memory Card.
 /// Fulfills Part B specifications:
@@ -175,7 +178,7 @@ class GlassMemoryCard extends StatelessWidget {
                 ],
               )
             else
-              // Audio / Whisper live playback canvas
+              // Rich Audio / Voice Whisper cover canvas (custom photo cover or illustrated vinyl/soundwave art)
               AnimatedBuilder(
                 animation: VoicePlaybackService.instance,
                 builder: (context, _) {
@@ -184,48 +187,150 @@ class GlassMemoryCard extends StatelessWidget {
                   final isThisPaused = service.activeId == memory.id && service.isPaused;
                   final isThisBuffering = service.activeId == memory.id && service.isBuffering;
 
-                  return Container(
-                    color: isDark ? const Color(0xFF1A171C) : const Color(0xFFF6F2EE),
-                    alignment: Alignment.center,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        AnimatedContainer(
-                          duration: const Duration(milliseconds: 200),
-                          width: 52,
-                          height: 52,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: AppColors.terra,
-                            border: Border.all(color: Colors.white.withValues(alpha: 0.2), width: 1.0),
+                  ThemePalette? palette;
+                  try {
+                    palette = context.watch<ThemeProvider>().currentPalette;
+                  } catch (_) {}
+
+                  final hasCover = memory.coverUrl != null && memory.coverUrl!.isNotEmpty;
+                  final g0 = palette?.gradientColors.isNotEmpty == true
+                      ? palette!.gradientColors.first
+                      : const Color(0xFFB46578);
+                  final g1 = palette != null && palette.gradientColors.length > 1
+                      ? palette.gradientColors[1]
+                      : const Color(0xFF4F5D75);
+                  final accent = palette?.accentColor ?? AppColors.terra;
+
+                  return Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      if (hasCover)
+                        CachedNetworkImage(
+                          imageUrl: memory.coverUrl!,
+                          memCacheWidth: 600,
+                          fit: BoxFit.cover,
+                          placeholder: (_, __) => Container(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [
+                                  Color.lerp(const Color(0xFF1A151E), g0, 0.35)!,
+                                  Color.lerp(const Color(0xFF11131B), g1, 0.25)!,
+                                ],
+                              ),
+                            ),
                           ),
-                          child: Center(
-                            child: isThisBuffering
-                                ? const SizedBox(
-                                    width: 20,
-                                    height: 20,
-                                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                                  )
-                                : Icon(
-                                    isThisPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                                    size: 30,
-                                    color: Colors.white,
+                          errorWidget: (_, __, ___) => _AudioCoverArtwork(
+                            seed: memory.id.hashCode,
+                            primaryColor: g0,
+                            secondaryColor: g1,
+                            accentColor: accent,
+                            isPlaying: isThisPlaying,
+                          ),
+                        )
+                      else
+                        _AudioCoverArtwork(
+                          seed: memory.id.hashCode,
+                          primaryColor: g0,
+                          secondaryColor: g1,
+                          accentColor: accent,
+                          isPlaying: isThisPlaying,
+                        ),
+
+                      // Subtle atmospheric vignette so Play control and bottom title strip stay crisp
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Colors.black.withValues(alpha: hasCover ? 0.18 : 0.08),
+                              Colors.black.withValues(alpha: hasCover ? 0.32 : 0.16),
+                              Colors.black.withValues(alpha: hasCover ? 0.56 : 0.42),
+                            ],
+                          ),
+                        ),
+                      ),
+
+                      // Centered frosted play/pause medallion + status caption
+                      Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            AnimatedContainer(
+                              duration: const Duration(milliseconds: 220),
+                              width: isThisPlaying ? 56 : 52,
+                              height: isThisPlaying ? 56 : 52,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: isThisPlaying
+                                    ? accent.withValues(alpha: 0.92)
+                                    : Colors.black.withValues(alpha: 0.46),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: isThisPlaying ? 0.85 : 0.52),
+                                  width: 1.4,
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: (isThisPlaying ? accent : Colors.black).withValues(alpha: 0.38),
+                                    blurRadius: isThisPlaying ? 20 : 12,
+                                    spreadRadius: isThisPlaying ? 2 : 0,
                                   ),
-                          ),
+                                ],
+                              ),
+                              child: Center(
+                                child: isThisBuffering
+                                    ? const SizedBox(
+                                        width: 20,
+                                        height: 20,
+                                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                      )
+                                    : Icon(
+                                        isThisPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                                        size: 30,
+                                        color: Colors.white,
+                                      ),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: 0.42),
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.22),
+                                  width: 0.8,
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    isThisPlaying ? Icons.graphic_eq_rounded : Icons.headphones_rounded,
+                                    size: 11,
+                                    color: Colors.white.withValues(alpha: 0.92),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    isThisPlaying
+                                        ? 'Playing'
+                                        : (isThisPaused ? 'Paused' : 'Voice Note'),
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: 0.3,
+                                      color: Colors.white.withValues(alpha: 0.94),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 8),
-                        Text(
-                          isThisPlaying
-                              ? 'Playing...'
-                              : (isThisPaused ? 'Paused' : 'Tap to Listen'),
-                          style: const TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.terra,
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   );
                 },
               ),
@@ -432,4 +537,131 @@ class GlassMemoryCard extends StatelessWidget {
       child: content,
     );
   }
+}
+
+/// Bespoke illustrated vinyl-and-soundwave cover artwork rendered for voice memories
+/// when no custom cover photo was attached.
+class _AudioCoverArtwork extends StatelessWidget {
+  final int seed;
+  final Color primaryColor;
+  final Color secondaryColor;
+  final Color accentColor;
+  final bool isPlaying;
+
+  const _AudioCoverArtwork({
+    required this.seed,
+    required this.primaryColor,
+    required this.secondaryColor,
+    required this.accentColor,
+    required this.isPlaying,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final shift = (seed.abs() % 3) * 0.14;
+    final top = Color.lerp(const Color(0xFF1F1622), primaryColor, 0.36 + shift)!;
+    final mid = Color.lerp(const Color(0xFF151722), secondaryColor, 0.28)!;
+    final deep = Color.lerp(const Color(0xFF0E1017), accentColor, 0.18)!;
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [top, mid, deep],
+          stops: const [0.0, 0.52, 1.0],
+        ),
+      ),
+      child: CustomPaint(
+        painter: _AudioVinylWaveformPainter(
+          seed: seed,
+          accentColor: accentColor,
+          secondaryColor: secondaryColor,
+          isPlaying: isPlaying,
+        ),
+        child: const SizedBox.expand(),
+      ),
+    );
+  }
+}
+
+class _AudioVinylWaveformPainter extends CustomPainter {
+  final int seed;
+  final Color accentColor;
+  final Color secondaryColor;
+  final bool isPlaying;
+
+  const _AudioVinylWaveformPainter({
+    required this.seed,
+    required this.accentColor,
+    required this.secondaryColor,
+    required this.isPlaying,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width * 0.5, size.height * 0.44);
+    final maxR = math.min(size.width, size.height) * 0.54;
+
+    // Ambient warm core halo behind play button
+    final haloPaint = Paint()
+      ..shader = RadialGradient(
+        colors: [
+          accentColor.withValues(alpha: isPlaying ? 0.36 : 0.24),
+          secondaryColor.withValues(alpha: 0.10),
+          Colors.transparent,
+        ],
+        stops: const [0.0, 0.55, 1.0],
+      ).createShader(Rect.fromCircle(center: center, radius: maxR * 1.15));
+    canvas.drawCircle(center, maxR * 1.15, haloPaint);
+
+    // Subtle concentric vinyl record grooves
+    final groovePaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.9;
+    for (var i = 1; i <= 5; i++) {
+      final r = maxR * (0.36 + i * 0.12);
+      groovePaint.color = Colors.white.withValues(alpha: i.isEven ? 0.09 : 0.05);
+      canvas.drawCircle(center, r, groovePaint);
+    }
+
+    // Harmonic soundwave equalizer bars spanning behind center medallion
+    final barPaint = Paint()
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = 2.6;
+    const barCount = 19;
+    final spanWidth = size.width * 0.72;
+    final startX = (size.width - spanWidth) / 2;
+    final step = spanWidth / (barCount - 1);
+    final rng = math.Random(seed);
+
+    for (var i = 0; i < barCount; i++) {
+      final t = (i / (barCount - 1)) * 2 - 1; // -1..1
+      final bell = math.exp(-t * t * 2.4);
+      final h = (8.0 + rng.nextDouble() * 24.0) * bell * (isPlaying ? 1.18 : 0.92);
+      final x = startX + i * step;
+      barPaint.color = (i.isEven ? accentColor : Colors.white)
+          .withValues(alpha: (0.14 + 0.18 * bell).clamp(0.08, 0.38));
+      canvas.drawLine(
+        Offset(x, center.dy - h * 0.5),
+        Offset(x, center.dy + h * 0.5),
+        barPaint,
+      );
+    }
+
+    // Fine starlight sparkles
+    final starPaint = Paint()..color = Colors.white.withValues(alpha: 0.24);
+    for (var s = 0; s < 10; s++) {
+      final sx = rng.nextDouble() * size.width;
+      final sy = rng.nextDouble() * (size.height * 0.72);
+      canvas.drawCircle(Offset(sx, sy), s % 3 == 0 ? 1.3 : 0.85, starPaint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _AudioVinylWaveformPainter oldDelegate) =>
+      oldDelegate.seed != seed ||
+      oldDelegate.accentColor != accentColor ||
+      oldDelegate.secondaryColor != secondaryColor ||
+      oldDelegate.isPlaying != isPlaying;
 }

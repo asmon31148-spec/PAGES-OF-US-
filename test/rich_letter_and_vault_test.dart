@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pages_of_us/core/utils/rich_letter_document.dart';
 import 'package:pages_of_us/data/models/letter_item.dart';
+import 'package:pages_of_us/data/models/memory_item.dart';
 import 'package:pages_of_us/data/models/vault_item.dart';
 
 void main() {
@@ -123,6 +124,43 @@ void main() {
         writtenDate: '2026-12-10T10:00:00Z',
       );
       expect(item.plainBody, ctrl.text);
+    });
+  });
+
+  group('MemoryItem voice cover parsing', () {
+    test('resolves custom coverUrl and playable voiceUrl for audio memories', () {
+      final audioWithCover = MemoryItem.fromJson(
+        {
+          'id': 'm_audio_1',
+          'title': 'Goodnight',
+          'caption': 'Listen before sleep',
+          'media_url': 'https://cdn.example/audio/voice_1.m4a',
+          'thumbnail_url': 'https://cdn.example/memories_covers/cover_1.jpg',
+          'author': 'u1',
+          'created_at': '2026-12-10T21:00:00Z',
+          'is_mine': true,
+        },
+        currentUserId: 'u1',
+      );
+      expect(audioWithCover.mediaType, 'audio');
+      expect(audioWithCover.coverUrl, 'https://cdn.example/memories_covers/cover_1.jpg');
+      expect(audioWithCover.voiceUrl, 'https://cdn.example/audio/voice_1.m4a');
+
+      final legacyAudio = MemoryItem.fromJson(
+        {
+          'id': 'm_audio_2',
+          'title': 'Whisper',
+          'media_url': '',
+          'thumbnail_url': 'https://cdn.example/audio/voice_2.m4a',
+          'author': 'u1',
+          'created_at': '2026-12-10T21:00:00Z',
+          'is_mine': true,
+        },
+        currentUserId: 'u1',
+      );
+      expect(legacyAudio.mediaType, 'audio');
+      expect(legacyAudio.coverUrl, isNull);
+      expect(legacyAudio.voiceUrl, 'https://cdn.example/audio/voice_2.m4a');
     });
   });
 }

@@ -27,18 +27,21 @@ class SharedLivingThemeBackground extends StatelessWidget {
             palette.canvasBackground.withValues(alpha: 0.45),
             const Color(0xFF0D0F15),
           )
-        : palette.canvasBackground;
+        : Color.alphaBlend(
+            palette.canvasBackground.withValues(alpha: 0.46),
+            const Color(0xFFF6F3EF),
+          );
 
     final topColor = Color.alphaBlend(
-      c0.withValues(alpha: isDark ? 0.24 : 0.14),
+      c0.withValues(alpha: isDark ? 0.24 : 0.055),
       baseCanvas,
     );
     final midColor = Color.alphaBlend(
-      c1.withValues(alpha: isDark ? 0.14 : 0.08),
+      c1.withValues(alpha: isDark ? 0.14 : 0.025),
       baseCanvas,
     );
     final bottomColor = Color.alphaBlend(
-      c2.withValues(alpha: isDark ? 0.20 : 0.12),
+      c2.withValues(alpha: isDark ? 0.20 : 0.045),
       baseCanvas,
     );
 
@@ -117,7 +120,7 @@ class LivingThemeTextureLayer extends StatelessWidget {
                 center: const Alignment(-0.75, -0.78),
                 radius: 1.05,
                 colors: [
-                  c0.withValues(alpha: isDark ? 0.22 : 0.12),
+                  c0.withValues(alpha: isDark ? 0.22 : 0.045),
                   Colors.transparent,
                 ],
               ),
@@ -129,7 +132,7 @@ class LivingThemeTextureLayer extends StatelessWidget {
                 center: const Alignment(0.80, 0.72),
                 radius: 1.0,
                 colors: [
-                  c2.withValues(alpha: isDark ? 0.18 : 0.10),
+                  c2.withValues(alpha: isDark ? 0.18 : 0.035),
                   Colors.transparent,
                 ],
               ),

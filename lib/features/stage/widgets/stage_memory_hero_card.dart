@@ -192,6 +192,7 @@ class _StageMemoryHeroCardState extends State<StageMemoryHeroCard> {
         title: voice.title.isNotEmpty ? voice.title : 'Audio Whisper',
         subtitle: 'Listen to the voice note preserved by ${voice.authorName}',
         badgeText: 'Listen Now 🎙️',
+        imageUrl: voice.coverUrl,
         onTap: widget.onGoToMemories,
       ));
     }

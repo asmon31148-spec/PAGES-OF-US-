@@ -151,8 +151,15 @@ class MemoryItem {
 
     String? resolvedVoiceUrl;
     if (isAudio) {
-      resolvedVoiceUrl = (thumb != null && thumb.isNotEmpty) ? thumb : mUrl;
-    } else if (!isThumbImage && thumb != null && (thumb.startsWith('http') || thumb.startsWith('data:audio') || thumb.contains('.m4a') || thumb.contains('.mp3'))) {
+      resolvedVoiceUrl = (thumb != null && thumb.isNotEmpty && !isThumbImage)
+          ? thumb
+          : mUrl;
+    } else if (!isThumbImage &&
+        thumb != null &&
+        (thumb.startsWith('http') ||
+            thumb.startsWith('data:audio') ||
+            thumb.contains('.m4a') ||
+            thumb.contains('.mp3'))) {
       resolvedVoiceUrl = thumb;
     }
 

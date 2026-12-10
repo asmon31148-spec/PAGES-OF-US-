@@ -32,7 +32,7 @@ class ThemePalette {
 
   /// Clean solid elevated surface color:
   /// - Dark mode: crisp neutral obsidian-slate so the screen never turns one heavy color.
-  /// - Light mode: pure crisp white so cards pop cleanly off the pastel theme backdrop.
+  /// - Light mode: soft glare-free warm porcelain/ivory lifted off the muted paper canvas.
   Color flatSurfaceColor(bool isDark) {
     if (isDark) {
       return Color.alphaBlend(
@@ -40,10 +40,14 @@ class ThemePalette {
         const Color(0xFF15171F),
       );
     }
-    final tint = gradientColors.isNotEmpty ? gradientColors.first : accentColor;
+    final porcelain = const Color(0xFFFFFCF9);
+    final base = Color.alphaBlend(
+      canvasBackground.withValues(alpha: 0.14),
+      porcelain,
+    );
     return Color.alphaBlend(
-      tint.withValues(alpha: 0.02),
-      Colors.white,
+      cardBackground.withValues(alpha: 0.35),
+      base,
     );
   }
 

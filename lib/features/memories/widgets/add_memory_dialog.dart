@@ -565,74 +565,6 @@ class _AddMemoryDialogState extends State<AddMemoryDialog> {
                 ),
               ),
             ),
-            const SizedBox(height: 10),
-            GestureDetector(
-              onTap: _pickCoverImage,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                decoration: BoxDecoration(
-                  color: isDark ? AppColors.darkCard : AppColors.lightCard,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: isDark ? AppColors.darkBorder : AppColors.lightBorder),
-                ),
-                child: Row(
-                  children: [
-                    if (_selectedCoverFile != null)
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: Image.file(
-                          _selectedCoverFile!,
-                          width: 44,
-                          height: 44,
-                          fit: BoxFit.cover,
-                        ),
-                      )
-                    else
-                      Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: AppColors.terra.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: const Icon(Icons.image_outlined, color: AppColors.terra, size: 22),
-                      ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _selectedCoverFile != null
-                                ? 'Custom Video Cover Selected ✨'
-                                : 'Add Custom Cover Image (Optional)',
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w600,
-                              color: isDark ? AppColors.darkInk : AppColors.lightInk,
-                            ),
-                          ),
-                          Text(
-                            'Replace the auto-grabbed video frame with any photo',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: isDark ? AppColors.darkSoft : AppColors.lightSoft,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (_selectedCoverFile != null)
-                      IconButton(
-                        icon: const Icon(Icons.close_rounded, size: 18),
-                        onPressed: () => setState(() => _selectedCoverFile = null),
-                      )
-                    else
-                      const Icon(Icons.add_photo_alternate_outlined, size: 18, color: AppColors.terra),
-                  ],
-                ),
-              ),
-            ),
           ],
 
           if (_selectedType == AddMemoryType.voice) ...[
@@ -689,6 +621,81 @@ class _AddMemoryDialogState extends State<AddMemoryDialog> {
                     ),
                   ],
                 ],
+              ),
+            ),
+          ],
+
+          if (_selectedType == AddMemoryType.video || _selectedType == AddMemoryType.voice) ...[
+            const SizedBox(height: 10),
+            GestureDetector(
+              onTap: _pickCoverImage,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                decoration: BoxDecoration(
+                  color: isDark ? AppColors.darkCard : AppColors.lightCard,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: isDark ? AppColors.darkBorder : AppColors.lightBorder),
+                ),
+                child: Row(
+                  children: [
+                    if (_selectedCoverFile != null)
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: Image.file(
+                          _selectedCoverFile!,
+                          width: 44,
+                          height: 44,
+                          fit: BoxFit.cover,
+                        ),
+                      )
+                    else
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: AppColors.terra.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Icon(Icons.image_outlined, color: AppColors.terra, size: 22),
+                      ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _selectedCoverFile != null
+                                ? (_selectedType == AddMemoryType.voice
+                                    ? 'Custom Voice Cover Selected ✨'
+                                    : 'Custom Video Cover Selected ✨')
+                                : 'Add Custom Cover Image (Optional)',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                              color: isDark ? AppColors.darkInk : AppColors.lightInk,
+                            ),
+                          ),
+                          Text(
+                            _selectedType == AddMemoryType.voice
+                                ? 'Choose cover art to display on your voice card'
+                                : 'Replace the auto-grabbed video frame with any photo',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: isDark ? AppColors.darkSoft : AppColors.lightSoft,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (_selectedCoverFile != null)
+                      IconButton(
+                        icon: const Icon(Icons.close_rounded, size: 18),
+                        onPressed: () => setState(() => _selectedCoverFile = null),
+                      )
+                    else
+                      const Icon(Icons.add_photo_alternate_outlined, size: 18, color: AppColors.terra),
+                  ],
+                ),
               ),
             ),
           ],

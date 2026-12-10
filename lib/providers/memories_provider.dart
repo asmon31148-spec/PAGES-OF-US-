@@ -1617,7 +1617,7 @@ class MemoriesProvider extends ChangeNotifier {
           ),
         );
         if (isStandaloneVoice) {
-          mediaUrl = '';
+          mediaUrl = (coverUrl != null && coverUrl.isNotEmpty) ? audioResult.url : '';
           voiceUrl = audioResult.url;
         } else {
           voiceUrl = audioResult.url;

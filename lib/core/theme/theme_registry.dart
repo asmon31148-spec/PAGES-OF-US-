@@ -14,19 +14,19 @@ class ThemeRegistry {
     emoji: '✨',
     lightPalette: ThemePalette(
       gradientColors: [
-        Color(0xFFE07A5F), // Terracotta
-        Color(0xFF7E5A9B), // Twilight Plum
-        Color(0xFF3D7A6E), // Botanical Sage
+        Color(0xFFCFA395), // Soft Terracotta Clay
+        Color(0xFFA395B5), // Dusty Plum
+        Color(0xFF8AA89E), // Botanical Sage
       ],
-      glassTint: Color(0xFFFFFFFF),
-      glassOpacity: 0.88,
-      primaryText: Color(0xFF1A1C22),
-      secondaryText: Color(0xFF555D6E),
-      accentColor: Color(0xFFC2563C),
-      iconColor: Color(0xFF7E3AF2),
-      dividerColor: Color(0x1F000000),
-      canvasBackground: Color(0xFFF3E4D7),
-      cardBackground: Color(0xFFFFFFFF),
+      glassTint: Color(0xFFFFFCF9),
+      glassOpacity: 0.94,
+      primaryText: Color(0xFF221D1A),
+      secondaryText: Color(0xFF635A54),
+      accentColor: Color(0xFF9E4E3D),
+      iconColor: Color(0xFF664F7D),
+      dividerColor: Color(0x18000000),
+      canvasBackground: Color(0xFFF5F1EC),
+      cardBackground: Color(0xFFFCF9F5),
       specularBorderColor: Color(0xFFFFFFFF),
       specularBorderOpacity: 0.60,
     ),
@@ -58,19 +58,19 @@ class ThemeRegistry {
     emoji: '☕',
     lightPalette: ThemePalette(
       gradientColors: [
-        Color(0xFFB8546C), // Editorial Rosewine
-        Color(0xFFD99B66), // Spiced Chai Amber
-        Color(0xFF5D7A6C), // Cardamom Sage
+        Color(0xFFC9979F), // Editorial Dusty Rosewine
+        Color(0xFFD9B696), // Spiced Chai Amber
+        Color(0xFF8AA699), // Cardamom Sage
       ],
-      glassTint: Color(0xFFFFFFFF),
-      glassOpacity: 0.94,
-      primaryText: Color(0xFF1E171A),
-      secondaryText: Color(0xFF6B5D63),
-      accentColor: Color(0xFF8A3046),
-      iconColor: Color(0xFFB4692E),
-      dividerColor: Color(0x1C3B242B),
-      canvasBackground: Color(0xFFF4E1D9),
-      cardBackground: Color(0xFFFFFFFF),
+      glassTint: Color(0xFFFFFCF9),
+      glassOpacity: 0.95,
+      primaryText: Color(0xFF221A17),
+      secondaryText: Color(0xFF6B5D57),
+      accentColor: Color(0xFF8C4352),
+      iconColor: Color(0xFF9E633A),
+      dividerColor: Color(0x183B242B),
+      canvasBackground: Color(0xFFF5EFEA),
+      cardBackground: Color(0xFFFCF9F6),
       specularBorderColor: Color(0xFFFFFFFF),
       specularBorderOpacity: 0.70,
     ),
@@ -102,19 +102,19 @@ class ThemeRegistry {
     emoji: '🌧️',
     lightPalette: ThemePalette(
       gradientColors: [
-        Color(0xFF38BDF8), // Sky Rain
-        Color(0xFF818CF8), // Soft Indigo
-        Color(0xFF2DD4BF), // Dew Teal
+        Color(0xFF92B7D9), // Muted Sky Rain
+        Color(0xFFA2ADD6), // Soft Indigo
+        Color(0xFF85BEB8), // Dew Teal
       ],
-      glassTint: Color(0xFFFFFFFF),
-      glassOpacity: 0.90,
-      primaryText: Color(0xFF0F172A),
-      secondaryText: Color(0xFF475569),
-      accentColor: Color(0xFF0369A1),
-      iconColor: Color(0xFF4F46E5),
-      dividerColor: Color(0x1F0F172A),
-      canvasBackground: Color(0xFFDCE7F6),
-      cardBackground: Color(0xFFFFFFFF),
+      glassTint: Color(0xFFFCFDFF),
+      glassOpacity: 0.94,
+      primaryText: Color(0xFF18202C),
+      secondaryText: Color(0xFF525F73),
+      accentColor: Color(0xFF2D5D8A),
+      iconColor: Color(0xFF55539E),
+      dividerColor: Color(0x180F172A),
+      canvasBackground: Color(0xFFF1F4F7),
+      cardBackground: Color(0xFFFAFBFD),
       specularBorderColor: Color(0xFFFFFFFF),
       specularBorderOpacity: 0.65,
     ),
@@ -146,19 +146,19 @@ class ThemeRegistry {
     emoji: '💜',
     lightPalette: ThemePalette(
       gradientColors: [
-        Color(0xFFC084FC), // Lavender
-        Color(0xFFF472B6), // Soft Orchid
-        Color(0xFF5EEAD4), // Botanical Mint
+        Color(0xFFBAAAD4), // Dusty Iris
+        Color(0xFFD1AEC2), // Soft Orchid
+        Color(0xFF93BDB6), // Botanical Mint
       ],
-      glassTint: Color(0xFFFFFFFF),
-      glassOpacity: 0.90,
-      primaryText: Color(0xFF1E102E),
-      secondaryText: Color(0xFF5B4A6F),
-      accentColor: Color(0xFF9333EA),
-      iconColor: Color(0xFFBE185D),
-      dividerColor: Color(0x1F3B0764),
-      canvasBackground: Color(0xFFE9DDF6),
-      cardBackground: Color(0xFFFFFFFF),
+      glassTint: Color(0xFFFCFBFE),
+      glassOpacity: 0.94,
+      primaryText: Color(0xFF211B2B),
+      secondaryText: Color(0xFF615770),
+      accentColor: Color(0xFF6B4C96),
+      iconColor: Color(0xFF994D69),
+      dividerColor: Color(0x183B0764),
+      canvasBackground: Color(0xFFF3F1F6),
+      cardBackground: Color(0xFFFAF9FC),
       specularBorderColor: Color(0xFFFFFFFF),
       specularBorderOpacity: 0.65,
     ),
@@ -190,19 +190,19 @@ class ThemeRegistry {
     emoji: '🌱',
     lightPalette: ThemePalette(
       gradientColors: [
-        Color(0xFF38BDF8), // Clear Sky
-        Color(0xFF34D399), // Fresh Mint
-        Color(0xFF67E8F9), // Lagoon
+        Color(0xFF92C0D4), // Clear Mist Sky
+        Color(0xFF92C7B4), // Eucalyptus Mint
+        Color(0xFFA2D1D9), // Pale Lagoon
       ],
-      glassTint: Color(0xFFFFFFFF),
-      glassOpacity: 0.90,
-      primaryText: Color(0xFF0F241F),
-      secondaryText: Color(0xFF436058),
-      accentColor: Color(0xFF047857),
-      iconColor: Color(0xFF0284C7),
-      dividerColor: Color(0x1F064E3B),
-      canvasBackground: Color(0xFFD8EFE8),
-      cardBackground: Color(0xFFFFFFFF),
+      glassTint: Color(0xFFFBFEFD),
+      glassOpacity: 0.94,
+      primaryText: Color(0xFF162623),
+      secondaryText: Color(0xFF506963),
+      accentColor: Color(0xFF286E5A),
+      iconColor: Color(0xFF2F698C),
+      dividerColor: Color(0x18064E3B),
+      canvasBackground: Color(0xFFF1F6F4),
+      cardBackground: Color(0xFFFAFDFC),
       specularBorderColor: Color(0xFFFFFFFF),
       specularBorderOpacity: 0.65,
     ),
@@ -234,19 +234,19 @@ class ThemeRegistry {
     emoji: '🌸',
     lightPalette: ThemePalette(
       gradientColors: [
-        Color(0xFFFB7185), // Soft Rose
-        Color(0xFFF472B6), // Blush
-        Color(0xFFFBBF24), // Champagne Gold
+        Color(0xFFD6A4AE), // Muted Mineral Rose
+        Color(0xFFE2C1BC), // Pale Pearl Blush
+        Color(0xFFCBB182), // Champagne Wheat
       ],
-      glassTint: Color(0xFFFFFFFF),
-      glassOpacity: 0.90,
-      primaryText: Color(0xFF281119),
-      secondaryText: Color(0xFF6E4D5A),
-      accentColor: Color(0xFFE11D48),
-      iconColor: Color(0xFFB45309),
-      dividerColor: Color(0x22881337),
-      canvasBackground: Color(0xFFF7DCE3),
-      cardBackground: Color(0xFFFFFFFF),
+      glassTint: Color(0xFFFFFCFC),
+      glassOpacity: 0.94,
+      primaryText: Color(0xFF261B1E),
+      secondaryText: Color(0xFF6B5B60),
+      accentColor: Color(0xFF994A5A),
+      iconColor: Color(0xFF916736),
+      dividerColor: Color(0x18881337),
+      canvasBackground: Color(0xFFF6F1F1),
+      cardBackground: Color(0xFFFCFAFA),
       specularBorderColor: Color(0xFFFFFFFF),
       specularBorderOpacity: 0.65,
     ),
@@ -278,19 +278,19 @@ class ThemeRegistry {
     emoji: '🌊',
     lightPalette: ThemePalette(
       gradientColors: [
-        Color(0xFF06B6D4), // Cyan
-        Color(0xFF0EA5E9), // Marine
-        Color(0xFF14B8A6), // Aqua
+        Color(0xFF8EBCC7), // Soft Sea Glass
+        Color(0xFF94B5D1), // Misty Marine
+        Color(0xFF88BEB8), // Tranquil Aqua
       ],
-      glassTint: Color(0xFFFFFFFF),
-      glassOpacity: 0.90,
-      primaryText: Color(0xFF08252C),
-      secondaryText: Color(0xFF385E67),
-      accentColor: Color(0xFF0E7490),
-      iconColor: Color(0xFFE11D48),
-      dividerColor: Color(0x1F164E63),
-      canvasBackground: Color(0xFFD9EDF2),
-      cardBackground: Color(0xFFFFFFFF),
+      glassTint: Color(0xFFFBFEFE),
+      glassOpacity: 0.94,
+      primaryText: Color(0xFF16262B),
+      secondaryText: Color(0xFF4E666E),
+      accentColor: Color(0xFF25697A),
+      iconColor: Color(0xFF994A5A),
+      dividerColor: Color(0x18164E63),
+      canvasBackground: Color(0xFFF1F5F6),
+      cardBackground: Color(0xFFFAFDFD),
       specularBorderColor: Color(0xFFFFFFFF),
       specularBorderOpacity: 0.65,
     ),
@@ -322,19 +322,19 @@ class ThemeRegistry {
     emoji: '🌅',
     lightPalette: ThemePalette(
       gradientColors: [
-        Color(0xFFF59E0B), // Golden Amber
-        Color(0xFFFB923C), // Sun Apricot
-        Color(0xFFFCD34D), // Sunburst
+        Color(0xFFD9B684), // Honey Parchment
+        Color(0xFFD9A78B), // Warm Apricot
+        Color(0xFFCCC089), // Meadow Oat
       ],
-      glassTint: Color(0xFFFFFFFF),
-      glassOpacity: 0.90,
-      primaryText: Color(0xFF271705),
-      secondaryText: Color(0xFF6A543C),
-      accentColor: Color(0xFFB45309),
-      iconColor: Color(0xFFC2410C),
-      dividerColor: Color(0x2278350F),
-      canvasBackground: Color(0xFFF6E6D2),
-      cardBackground: Color(0xFFFFFFFF),
+      glassTint: Color(0xFFFFFDFA),
+      glassOpacity: 0.94,
+      primaryText: Color(0xFF2B2014),
+      secondaryText: Color(0xFF6E5E4B),
+      accentColor: Color(0xFF965B24),
+      iconColor: Color(0xFF994D34),
+      dividerColor: Color(0x1878350F),
+      canvasBackground: Color(0xFFF6F2EB),
+      cardBackground: Color(0xFFFCF9F3),
       specularBorderColor: Color(0xFFFFFFFF),
       specularBorderOpacity: 0.65,
     ),
@@ -366,19 +366,19 @@ class ThemeRegistry {
     emoji: '🌸',
     lightPalette: ThemePalette(
       gradientColors: [
-        Color(0xFFF472B6), // Sakura Blossom
-        Color(0xFFFDA4AF), // Petal Pink
-        Color(0xFF6EE7B7), // Spring Leaf Mint
+        Color(0xFFD8A7B8), // Dusty Sakura Silk
+        Color(0xFFE3C4CB), // Pale Petal Cream
+        Color(0xFF9AC2B5), // Soft Leaf Sage
       ],
-      glassTint: Color(0xFFFFFFFF),
-      glassOpacity: 0.90,
-      primaryText: Color(0xFF2B101D),
-      secondaryText: Color(0xFF704A5D),
-      accentColor: Color(0xFFDB2777),
-      iconColor: Color(0xFF0D9488),
-      dividerColor: Color(0x1F831843),
-      canvasBackground: Color(0xFFF6DAE7),
-      cardBackground: Color(0xFFFFFFFF),
+      glassTint: Color(0xFFFFFCFD),
+      glassOpacity: 0.94,
+      primaryText: Color(0xFF261C20),
+      secondaryText: Color(0xFF6B5B62),
+      accentColor: Color(0xFF9C4B68),
+      iconColor: Color(0xFF2F6E64),
+      dividerColor: Color(0x18831843),
+      canvasBackground: Color(0xFFF5F0F2),
+      cardBackground: Color(0xFFFCF9FA),
       specularBorderColor: Color(0xFFFFFFFF),
       specularBorderOpacity: 0.65,
     ),
@@ -410,19 +410,19 @@ class ThemeRegistry {
     emoji: '🌌',
     lightPalette: ThemePalette(
       gradientColors: [
-        Color(0xFF10B981), // Aurora Emerald
-        Color(0xFF06B6D4), // Cyan Glow
-        Color(0xFF8B5CF6), // Sky Violet
+        Color(0xFF88BFAD), // Soft Pine Aurora
+        Color(0xFF8BBAC7), // Glacial Mist
+        Color(0xFFA79CC7), // Twilight Violet
       ],
-      glassTint: Color(0xFFFFFFFF),
-      glassOpacity: 0.90,
-      primaryText: Color(0xFF09231D),
-      secondaryText: Color(0xFF3F6359),
-      accentColor: Color(0xFF047857),
-      iconColor: Color(0xFF0284C7),
-      dividerColor: Color(0x1F064E3B),
-      canvasBackground: Color(0xFFD9EFEA),
-      cardBackground: Color(0xFFFFFFFF),
+      glassTint: Color(0xFFFBFEFD),
+      glassOpacity: 0.94,
+      primaryText: Color(0xFF162622),
+      secondaryText: Color(0xFF4E665F),
+      accentColor: Color(0xFF276B56),
+      iconColor: Color(0xFF4F5E94),
+      dividerColor: Color(0x18064E3B),
+      canvasBackground: Color(0xFFF1F6F4),
+      cardBackground: Color(0xFFFAFDFC),
       specularBorderColor: Color(0xFFFFFFFF),
       specularBorderOpacity: 0.65,
     ),
@@ -454,19 +454,19 @@ class ThemeRegistry {
     emoji: '🍑',
     lightPalette: ThemePalette(
       gradientColors: [
-        Color(0xFFFB923C), // Juicy Peach
-        Color(0xFFF472B6), // Coral Pink
-        Color(0xFFFBBF24), // Sun Fizz
+        Color(0xFFD9B298), // Soft Baked Peach
+        Color(0xFFD9A7B9), // Muted Coral Rose
+        Color(0xFFD9C18E), // Morning Wheat
       ],
-      glassTint: Color(0xFFFFFFFF),
-      glassOpacity: 0.90,
-      primaryText: Color(0xFF28160B),
-      secondaryText: Color(0xFF6B5140),
-      accentColor: Color(0xFFC2410C),
-      iconColor: Color(0xFFBE185D),
-      dividerColor: Color(0x227C2D12),
-      canvasBackground: Color(0xFFF7E2D2),
-      cardBackground: Color(0xFFFFFFFF),
+      glassTint: Color(0xFFFFFCF9),
+      glassOpacity: 0.94,
+      primaryText: Color(0xFF2B1F18),
+      secondaryText: Color(0xFF6E5B4F),
+      accentColor: Color(0xFF9E5339),
+      iconColor: Color(0xFF944C66),
+      dividerColor: Color(0x187C2D12),
+      canvasBackground: Color(0xFFF6F1EC),
+      cardBackground: Color(0xFFFCF9F5),
       specularBorderColor: Color(0xFFFFFFFF),
       specularBorderOpacity: 0.65,
     ),
@@ -498,19 +498,19 @@ class ThemeRegistry {
     emoji: '🌙',
     lightPalette: ThemePalette(
       gradientColors: [
-        Color(0xFF60A5FA), // Powder Sky
-        Color(0xFF818CF8), // Periwinkle
-        Color(0xFF93C5FD), // Silver Mist
+        Color(0xFF96B5D9), // Muted Lake Sky
+        Color(0xFFA2A7D4), // Soft Periwinkle
+        Color(0xFFA9C0DB), // Silver Mist
       ],
-      glassTint: Color(0xFFFFFFFF),
-      glassOpacity: 0.90,
-      primaryText: Color(0xFF0F1A2C),
-      secondaryText: Color(0xFF4A5C75),
-      accentColor: Color(0xFF2563EB),
-      iconColor: Color(0xFFB45309),
-      dividerColor: Color(0x1F1E3A8A),
-      canvasBackground: Color(0xFFDCE6F7),
-      cardBackground: Color(0xFFFFFFFF),
+      glassTint: Color(0xFFFCFDFF),
+      glassOpacity: 0.94,
+      primaryText: Color(0xFF18212E),
+      secondaryText: Color(0xFF525E73),
+      accentColor: Color(0xFF355C96),
+      iconColor: Color(0xFF8F6535),
+      dividerColor: Color(0x181E3A8A),
+      canvasBackground: Color(0xFFF1F4F8),
+      cardBackground: Color(0xFFFAFBFD),
       specularBorderColor: Color(0xFFFFFFFF),
       specularBorderOpacity: 0.65,
     ),
@@ -542,19 +542,19 @@ class ThemeRegistry {
     emoji: '🌲',
     lightPalette: ThemePalette(
       gradientColors: [
-        Color(0xFF4ADE80), // Spring Pine
-        Color(0xFF2DD4BF), // Dew Emerald
-        Color(0xFFA3E635), // Soft Moss
+        Color(0xFF91C2A1), // Soft Pine Leaf
+        Color(0xFF89B8B0), // Morning Dew Sage
+        Color(0xFFAEBA87), // Warm Moss
       ],
-      glassTint: Color(0xFFFFFFFF),
-      glassOpacity: 0.90,
-      primaryText: Color(0xFF132415),
-      secondaryText: Color(0xFF475E4A),
-      accentColor: Color(0xFF15803D),
-      iconColor: Color(0xFFA16207),
-      dividerColor: Color(0x1F14532D),
-      canvasBackground: Color(0xFFDBEEDF),
-      cardBackground: Color(0xFFFFFFFF),
+      glassTint: Color(0xFFFCFDFB),
+      glassOpacity: 0.94,
+      primaryText: Color(0xFF1A261C),
+      secondaryText: Color(0xFF526455),
+      accentColor: Color(0xFF2D6B42),
+      iconColor: Color(0xFF876333),
+      dividerColor: Color(0x1814532D),
+      canvasBackground: Color(0xFFF1F5F1),
+      cardBackground: Color(0xFFFAFDF9),
       specularBorderColor: Color(0xFFFFFFFF),
       specularBorderOpacity: 0.65,
     ),
@@ -586,19 +586,19 @@ class ThemeRegistry {
     emoji: '🥀',
     lightPalette: ThemePalette(
       gradientColors: [
-        Color(0xFFF6E0E8), // Soft Dusty Rose Mist
-        Color(0xFFF9E5E9), // Warm Blush Linen
-        Color(0xFFF1E2F4), // Gentle Orchid Milk
+        Color(0xFFC79AA6), // Soft Dusty Rose Mist
+        Color(0xFFB8A5B4), // Warm Velvet Mauve
+        Color(0xFF8EA398), // Muted Dusk Sage
       ],
-      glassTint: Color(0xFFFFFBFB),
-      glassOpacity: 0.94,
-      primaryText: Color(0xFF332229),
-      secondaryText: Color(0xFF7A5D68),
-      accentColor: Color(0xFF9A4B5E),
-      iconColor: Color(0xFF9A6B2F),
-      dividerColor: Color(0x18B46578),
-      canvasBackground: Color(0xFFF4DFE6),
-      cardBackground: Color(0xFFFFFAFA),
+      glassTint: Color(0xFFFFFCFC),
+      glassOpacity: 0.95,
+      primaryText: Color(0xFF291F23),
+      secondaryText: Color(0xFF6E5D63),
+      accentColor: Color(0xFF8F4C5B),
+      iconColor: Color(0xFF8C6A38),
+      dividerColor: Color(0x16B46578),
+      canvasBackground: Color(0xFFF4EFF0),
+      cardBackground: Color(0xFFFCFAFA),
       specularBorderColor: Color(0xFFFFFFFF),
       specularBorderOpacity: 0.72,
     ),
