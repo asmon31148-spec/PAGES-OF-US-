@@ -430,6 +430,7 @@ class _StageMemoryHeroCardState extends State<StageMemoryHeroCard> {
 
   Widget _buildSpotlightCard(SpotlightItem item, bool isDark) {
     final hasImage = item.imageUrl != null && item.imageUrl!.isNotEmpty;
+    final palette = context.read<ThemeProvider>().currentPalette;
 
     return GestureDetector(
       onTap: item.onTap,
@@ -437,9 +438,9 @@ class _StageMemoryHeroCardState extends State<StageMemoryHeroCard> {
         margin: const EdgeInsets.symmetric(horizontal: 2),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(24),
-          color: isDark ? const Color(0xFF171319) : const Color(0xFFEBE6DC),
+          color: palette.flatSurfaceColor(isDark),
           border: Border.all(
-            color: item.tagColor.withValues(alpha: 0.32),
+            color: palette.crispBorderColor(isDark),
             width: 1.0,
           ),
           boxShadow: isDark

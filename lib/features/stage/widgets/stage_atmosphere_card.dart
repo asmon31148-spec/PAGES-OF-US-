@@ -151,6 +151,8 @@ class _StageAtmosphereCardState extends State<StageAtmosphereCard> {
       }
     }
 
+    final palette = context.watch<ThemeProvider>().currentPalette;
+
     return Container(
       margin: EdgeInsets.zero,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -165,10 +167,10 @@ class _StageAtmosphereCardState extends State<StageAtmosphereCard> {
             width: 46,
             height: 46,
             decoration: BoxDecoration(
-              color: isDark ? Colors.white.withOpacity(0.08) : Colors.white.withOpacity(0.64),
+              color: palette.flatSurfaceColor(isDark),
               borderRadius: BorderRadius.circular(14),
               border: Border.all(
-                color: isDark ? Colors.white.withOpacity(0.16) : Colors.white.withOpacity(0.75),
+                color: palette.crispBorderColor(isDark),
                 width: 1.0,
               ),
             ),
@@ -195,7 +197,7 @@ class _StageAtmosphereCardState extends State<StageAtmosphereCard> {
                         fontSize: 10,
                         fontWeight: FontWeight.bold,
                         letterSpacing: 0.6,
-                        color: isPaired ? AppColors.terra : AppColors.sage,
+                        color: palette.accentColor,
                       ),
                     ),
                     const SizedBox(width: 6),
@@ -204,7 +206,8 @@ class _StageAtmosphereCardState extends State<StageAtmosphereCard> {
                         '· $locationSubtitle',
                         style: TextStyle(
                           fontSize: 10,
-                          color: isDark ? AppColors.darkSoft : AppColors.lightSoft,
+                          fontWeight: FontWeight.w500,
+                          color: palette.secondaryText,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -222,7 +225,7 @@ class _StageAtmosphereCardState extends State<StageAtmosphereCard> {
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
-                    color: isDark ? AppColors.darkInk : AppColors.lightInk,
+                    color: palette.primaryText,
                   ),
                 ),
                 const SizedBox(height: 2),

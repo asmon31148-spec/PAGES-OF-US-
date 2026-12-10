@@ -938,116 +938,19 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
     final words = _bodyCtrl.text.trim().isEmpty
         ? 0
         : _bodyCtrl.text.trim().split(RegExp(r'\s+')).length;
-    final seals = ['terra', 'rose', 'green', 'slate'];
-    final categories = ['Sweet Note', 'Open When', 'Promise', 'Memory'];
 
     return Container(
       width: double.infinity,
       color: paperBg,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 14, 20, 32),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-                    // Row 1: Wax Seal + Time-Lock Pill
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: seals.map((s) {
-                            final c = _getSealColor(s);
-                            final sel = _selectedSeal == s;
-                            return GestureDetector(
-                              onTap: () => setState(() => _selectedSeal = s),
-                              child: Container(
-                                margin: const EdgeInsets.only(right: 8),
-                                width: 26,
-                                height: 26,
-                                decoration: BoxDecoration(
-                                  color: c,
-                                  shape: BoxShape.circle,
-                                  border: sel ? Border.all(color: textColor, width: 2) : null,
-                                ),
-                                child: sel ? const Icon(Icons.check, size: 14, color: Colors.white) : null,
-                              ),
-                            );
-                          }).toList(),
-                        ),
-                        GestureDetector(
-                          onTap: () async {
-                            final picked = await showDatePicker(
-                              context: context,
-                              initialDate: _sealedUntilDate ?? DateTime.now().add(const Duration(days: 1)),
-                              firstDate: DateTime.now().add(const Duration(days: 1)),
-                              lastDate: DateTime.now().add(const Duration(days: 3650)),
-                            );
-                            if (picked != null && mounted) {
-                              setState(() => _sealedUntilDate = picked);
-                            }
-                          },
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                            decoration: BoxDecoration(
-                              color: _sealedUntilDate != null
-                                  ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.16)
-                                  : subtextColor.withOpacity(0.10),
-                              borderRadius: BorderRadius.circular(12),
-                              border: _sealedUntilDate != null
-                                  ? Border.all(
-                                      color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.45),
-                                    )
-                                  : null,
-                            ),
-                            child: Text(
-                              _sealedUntilDate == null
-                                  ? '🔓 Open now'
-                                  : '🔒 ${_sealedUntilDate!.toIso8601String().split('T').first}',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: _sealedUntilDate != null
-                                    ? Theme.of(context).colorScheme.primary
-                                    : textColor,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    // Row 2: Category Chips
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: categories.map((cat) {
-                          final sel = _selectedCategory == cat;
-                          final accent = Theme.of(context).colorScheme.primary;
-                          return GestureDetector(
-                            onTap: () => setState(() => _selectedCategory = cat),
-                            child: Container(
-                              margin: const EdgeInsets.only(right: 8),
-                              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-                              decoration: BoxDecoration(
-                                color: sel ? accent.withValues(alpha: 0.18) : subtextColor.withOpacity(0.10),
-                                borderRadius: BorderRadius.circular(12),
-                                border: sel ? Border.all(color: accent.withValues(alpha: 0.45)) : null,
-                              ),
-                              child: Text(
-                                cat,
-                                style: TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: sel ? FontWeight.w700 : FontWeight.w500,
-                                  color: sel ? accent : subtextColor,
-                                ),
-                              ),
-                            ),
-                          );
-                        }).toList(),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    // Row 3: Live WYSIWYG Formatting & Insert Image Toolbar
+      child: Column(
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                    // Live WYSIWYG Formatting & Insert Image Toolbar
                     AnimatedBuilder(
                       animation: _bodyCtrl,
                       builder: (context, _) {
@@ -1325,47 +1228,58 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                         );
                       }),
                     ],
-                    const SizedBox(height: 14),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          '$words words',
-                          style: TextStyle(fontSize: 11, color: subtextColor),
-                        ),
-                        GestureDetector(
-                          onTap: () async {
-                            final picked = await showDatePicker(
-                              context: context,
-                              initialDate: _sealedUntilDate ?? DateTime.now().add(const Duration(days: 1)),
-                              firstDate: DateTime.now().add(const Duration(days: 1)),
-                              lastDate: DateTime.now().add(const Duration(days: 3650)),
-                            );
-                            if (picked != null && mounted) {
-                              setState(() => _sealedUntilDate = picked);
-                            }
-                          },
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                            decoration: BoxDecoration(
-                              color: subtextColor.withOpacity(0.12),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Text(
-                              _sealedUntilDate == null
-                                  ? '🔓 Open immediately'
-                                  : '🔒 Sealed until ${_sealedUntilDate!.toIso8601String().split('T').first}',
-                              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: textColor),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
                   ],
                 ),
               ),
-            );
-          }
+            ),
+          Container(
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 14),
+            decoration: BoxDecoration(
+              color: paperBg,
+              border: Border(
+                top: BorderSide(color: subtextColor.withValues(alpha: 0.16), width: 1),
+              ),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  '$words words',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: subtextColor),
+                ),
+                GestureDetector(
+                  onTap: () async {
+                    final picked = await showDatePicker(
+                      context: context,
+                      initialDate: _sealedUntilDate ?? DateTime.now().add(const Duration(days: 1)),
+                      firstDate: DateTime.now().add(const Duration(days: 1)),
+                      lastDate: DateTime.now().add(const Duration(days: 3650)),
+                    );
+                    if (picked != null && mounted) {
+                      setState(() => _sealedUntilDate = picked);
+                    }
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: subtextColor.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Text(
+                      _sealedUntilDate == null
+                          ? '🔓 Open immediately'
+                          : '🔒 Sealed until ${_sealedUntilDate!.toIso8601String().split('T').first}',
+                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: textColor),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _buildToolbarFormatButton({
     required String tooltip,

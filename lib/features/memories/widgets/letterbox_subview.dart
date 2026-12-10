@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/models/theme_palette.dart';
 import '../../../core/utils/author_identity.dart';
 import '../../../core/widgets/liquid_glass/liquid_glass_card.dart';
 import '../../../core/widgets/liquid_glass/liquid_glass_button.dart';
@@ -271,20 +272,19 @@ class _LetterboxSubviewState extends State<LetterboxSubview> {
       },
       child: Row(
         children: [
-          // Expressive Occasion Emblem
+          // Expressive Occasion Emblem (solid crisp color, no muddy wash)
           Container(
             width: 46,
             height: 46,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(14),
-              color: sealColor.withValues(alpha: isDark ? 0.22 : 0.12),
-              border: Border.all(color: sealColor.withValues(alpha: 0.42), width: 1.0),
+              color: sealColor,
             ),
             alignment: Alignment.center,
             child: Icon(
               isSealed ? Icons.lock_rounded : _emblemForCategory(letter.category),
               size: 21,
-              color: sealColor,
+              color: ThemePalette.contrastTextOn(sealColor),
             ),
           ),
           const SizedBox(width: 14),

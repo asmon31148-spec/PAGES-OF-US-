@@ -9,8 +9,8 @@ class ThemeRegistry {
   // 0. DEFAULT / NO THEME (Simple Pure White & Pure Black)
   static const AppThemeData simpleBlackAndWhite = AppThemeData(
     id: 'none',
-    name: 'Simple B&W',
-    description: 'Pure minimal white paper in Light mode and deep obsidian black in Dark mode',
+    name: 'None (Simple B&W)',
+    description: 'No color theme — pure crisp white paper in Light mode and deep black in Dark mode',
     emoji: '◐',
     lightPalette: ThemePalette(
       gradientColors: [
@@ -21,9 +21,9 @@ class ThemeRegistry {
       glassTint: Color(0xFFFFFFFF),
       glassOpacity: 0.98,
       primaryText: Color(0xFF111113),
-      secondaryText: Color(0xFF5F5F66),
+      secondaryText: Color(0xFF3F3F46),
       accentColor: Color(0xFF18181B),
-      iconColor: Color(0xFF4A4A52),
+      iconColor: Color(0xFF27272A),
       dividerColor: Color(0x14000000),
       canvasBackground: Color(0xFFFFFFFF),
       cardBackground: Color(0xFFF7F7F8),

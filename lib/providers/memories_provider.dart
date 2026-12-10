@@ -1084,12 +1084,16 @@ class MemoriesProvider extends ChangeNotifier {
     if (idx == -1) return false;
     final existing = _memories[idx];
 
+    final previousCover = existing.coverUrl;
     String? resolvedCover = existing.coverUrl;
     if (newCoverFile != null) {
       final uploadRes = await MediaUploadService.uploadFile(
         newCoverFile,
         folder: 'memories_covers',
       );
+      if (uploadRes.url.isEmpty) {
+        return false;
+      }
       resolvedCover = uploadRes.url;
     }
 
@@ -1114,15 +1118,43 @@ class MemoriesProvider extends ChangeNotifier {
 
     try {
       final supabase = SupabaseService.client;
-      if (supabase != null) {
-        await supabase.from('memories').update({
+      if (supabase == null) return false;
+      final patch = <String, dynamic>{
+        'title': title,
+        'caption': caption,
+        if (resolvedCover != null) 'thumbnail_url': resolvedCover,
+      };
+      final updatedRows = await supabase
+          .from('memories')
+          .update(patch)
+          .eq('id', memoryId)
+          .select('id, thumbnail_url')
+          .timeout(const Duration(seconds: 10));
+
+      if ((updatedRows as List).isEmpty) {
+        // Fallback: upsert full row if RLS/filter skipped update
+        await supabase.from('memories').upsert({
+          'id': memoryId,
+          'space_id': spaceId,
           'title': title,
           'caption': caption,
-          if (resolvedCover != null) 'thumbnail_url': resolvedCover,
-        }).eq('id', memoryId).timeout(const Duration(seconds: 10));
+          'media_url': existing.mediaUrl,
+          'thumbnail_url': resolvedCover ?? existing.voiceUrl,
+          'author': existing.author,
+          if (existing.rawDate != null) 'created_at': existing.rawDate,
+        }).timeout(const Duration(seconds: 10));
+      }
+
+      if (newCoverFile != null &&
+          previousCover != null &&
+          previousCover.isNotEmpty &&
+          previousCover != resolvedCover) {
+        unawaited(MediaUploadService.deleteRemoteFile(previousCover));
       }
       return true;
     } catch (_) {
+      _memories[idx] = existing;
+      notifyListeners();
       return false;
     }
   }

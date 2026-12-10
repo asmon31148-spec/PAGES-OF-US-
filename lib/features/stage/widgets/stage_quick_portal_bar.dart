@@ -227,13 +227,17 @@ class StageQuickPortalBar extends StatelessWidget {
             width: 36,
             height: 36,
             decoration: BoxDecoration(
-              color: isActive ? accent : accent.withValues(alpha: isDark ? 0.16 : 0.10),
+              color: isActive ? accent : palette.subtleFillColor(isDark),
               borderRadius: BorderRadius.circular(11),
+              border: Border.all(
+                color: isActive ? accent : palette.crispBorderColor(isDark),
+                width: 1,
+              ),
             ),
             child: Icon(
               icon,
               size: 18,
-              color: isActive ? palette.onAccentText : accent,
+              color: isActive ? palette.onAccentText : palette.primaryText,
             ),
           ),
           const SizedBox(width: 10),
@@ -258,6 +262,7 @@ class StageQuickPortalBar extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 11,
+                    fontWeight: FontWeight.w500,
                     color: palette.secondaryText,
                   ),
                 ),
