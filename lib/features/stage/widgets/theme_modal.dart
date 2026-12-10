@@ -178,7 +178,7 @@ class ThemeModal extends StatelessWidget {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'Customize All ${ThemeRegistry.allThemes.length} Shared Themes & Performance ✨',
+                        'Explore All ${ThemeRegistry.allThemes.length} Theme Sets ✨',
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.bold,

@@ -132,28 +132,30 @@ class _LivingThemeTexturePainter extends CustomPainter {
       return;
     }
 
-    // warmPaper: ultra-subtle stationery grain only
-    if (dense) {
-      final grainPaint = Paint()
-        ..color = (isDark ? Colors.white : palette.primaryText)
-            .withValues(alpha: isDark ? 0.018 : 0.022);
-      final grainRnd = math.Random(42);
-      for (int i = 0; i < 90; i++) {
-        final gx = grainRnd.nextDouble() * size.width;
-        final gy = grainRnd.nextDouble() * size.height;
-        canvas.drawCircle(Offset(gx, gy), 0.7, grainPaint);
-      }
+    // warmPaper: warm stationery paper grain + soft ambient glow
+    final warmWash = Paint()
+      ..color = (isDark ? const Color(0xFF3B2E25) : const Color(0xFFFFFBF2))
+          .withValues(alpha: isDark ? 0.14 : 0.25);
+    canvas.drawCircle(Offset(size.width * 0.2, size.height * 0.12), size.width * 0.45, warmWash);
+    final grainPaint = Paint()
+      ..color = (isDark ? Colors.white : const Color(0xFF4A3D31))
+          .withValues(alpha: isDark ? 0.025 : 0.032);
+    final grainRnd = math.Random(42);
+    for (int i = 0; i < 160; i++) {
+      final gx = grainRnd.nextDouble() * size.width;
+      final gy = grainRnd.nextDouble() * size.height;
+      canvas.drawCircle(Offset(gx, gy), 0.75, grainPaint);
     }
   }
 
   void _paintWovenLinen(Canvas canvas, Size size) {
-    final threadColor = (isDark ? Colors.white : const Color(0xFF6B5D4D))
-        .withValues(alpha: isDark ? 0.028 : 0.038);
+    final threadColor = (isDark ? Colors.white : const Color(0xFF5D4E3E))
+        .withValues(alpha: isDark ? 0.042 : 0.055);
     final weavePaint = Paint()
       ..color = threadColor
-      ..strokeWidth = 0.65;
+      ..strokeWidth = 0.75;
 
-    final step = dense ? 10.0 : 16.0;
+    final step = dense ? 8.0 : 12.0;
     for (double x = 0; x < size.width; x += step) {
       canvas.drawLine(Offset(x, 0), Offset(x, size.height), weavePaint);
     }
@@ -164,69 +166,79 @@ class _LivingThemeTexturePainter extends CustomPainter {
 
   void _paintBotanicalEmbroidery(Canvas canvas, Size size) {
     final twigColor = isDark
-        ? const Color(0xFF7B6150).withValues(alpha: 0.45)
-        : const Color(0xFF8C6E58).withValues(alpha: 0.36);
+        ? const Color(0xFF8C6E58).withValues(alpha: 0.62)
+        : const Color(0xFF8C6E58).withValues(alpha: 0.48);
     final leafColor = isDark
-        ? const Color(0xFF6C8A6D).withValues(alpha: 0.48)
-        : const Color(0xFF7E997B).withValues(alpha: 0.42);
+        ? const Color(0xFF729674).withValues(alpha: 0.62)
+        : const Color(0xFF7A9A77).withValues(alpha: 0.56);
     final rosePetal = isDark
-        ? const Color(0xFFB8838B).withValues(alpha: 0.50)
-        : const Color(0xFFD69FA4).withValues(alpha: 0.55);
+        ? const Color(0xFFC98B95).withValues(alpha: 0.66)
+        : const Color(0xFFDBA4AA).withValues(alpha: 0.72);
     final bluePetal = isDark
-        ? const Color(0xFF7F9BB5).withValues(alpha: 0.50)
-        : const Color(0xFF9FB8CF).withValues(alpha: 0.55);
+        ? const Color(0xFF84A6C4).withValues(alpha: 0.66)
+        : const Color(0xFFA0BDD6).withValues(alpha: 0.72);
+    final lavenderPetal = isDark
+        ? const Color(0xFFA894C4).withValues(alpha: 0.62)
+        : const Color(0xFFC4B3DB).withValues(alpha: 0.68);
     final goldThread = isDark
-        ? const Color(0xFFD4B475).withValues(alpha: 0.55)
-        : const Color(0xFFC7A45E).withValues(alpha: 0.52);
+        ? const Color(0xFFE0BE76).withValues(alpha: 0.72)
+        : const Color(0xFFC9A255).withValues(alpha: 0.68);
 
     final twigPaint = Paint()
       ..color = twigColor
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.0
+      ..strokeWidth = 2.2
       ..strokeCap = StrokeCap.round;
 
-    // Top-left & top-right delicate embroidered corner twigs
-    final leftTwig = Path()
-      ..moveTo(0, size.height * 0.14)
-      ..quadraticBezierTo(size.width * 0.11, size.height * 0.11, size.width * 0.19, size.height * 0.04);
-    canvas.drawPath(leftTwig, twigPaint);
+    // Lush corner & margin embroidered branches
+    final branches = [
+      Path()
+        ..moveTo(0, size.height * 0.16)
+        ..quadraticBezierTo(size.width * 0.14, size.height * 0.13, size.width * 0.25, size.height * 0.05),
+      Path()
+        ..moveTo(size.width, size.height * 0.18)
+        ..quadraticBezierTo(size.width * 0.85, size.height * 0.14, size.width * 0.74, size.height * 0.055),
+      Path()
+        ..moveTo(0, size.height * 0.82)
+        ..quadraticBezierTo(size.width * 0.13, size.height * 0.86, size.width * 0.22, size.height * 0.94),
+      Path()
+        ..moveTo(size.width, size.height * 0.81)
+        ..quadraticBezierTo(size.width * 0.86, size.height * 0.85, size.width * 0.76, size.height * 0.93),
+      Path()
+        ..moveTo(0, size.height * 0.44)
+        ..quadraticBezierTo(size.width * 0.04, size.height * 0.49, size.width * 0.02, size.height * 0.56),
+      Path()
+        ..moveTo(size.width, size.height * 0.46)
+        ..quadraticBezierTo(size.width * 0.96, size.height * 0.52, size.width * 0.98, size.height * 0.59),
+    ];
+    for (final b in branches) {
+      canvas.drawPath(b, twigPaint);
+    }
 
-    final rightTwig = Path()
-      ..moveTo(size.width, size.height * 0.16)
-      ..quadraticBezierTo(size.width * 0.88, size.height * 0.12, size.width * 0.79, size.height * 0.05);
-    canvas.drawPath(rightTwig, twigPaint);
-
-    // Bottom edge botanical sprays
-    final bottomLeftTwig = Path()
-      ..moveTo(0, size.height * 0.85)
-      ..quadraticBezierTo(size.width * 0.10, size.height * 0.88, size.width * 0.18, size.height * 0.94);
-    canvas.drawPath(bottomLeftTwig, twigPaint);
-
-    final bottomRightTwig = Path()
-      ..moveTo(size.width, size.height * 0.84)
-      ..quadraticBezierTo(size.width * 0.89, size.height * 0.87, size.width * 0.81, size.height * 0.93);
-    canvas.drawPath(bottomRightTwig, twigPaint);
-
-    // Embroidered leaves along the edge twigs
-    void drawLeaf(Offset center, double angle) {
+    void drawLeaf(Offset center, double angle, {double scale = 1.0}) {
       canvas.save();
       canvas.translate(center.dx, center.dy);
       canvas.rotate(angle);
       canvas.drawOval(
-        const Rect.fromLTWH(-7, -3, 14, 6),
+        Rect.fromLTWH(-8 * scale, -3.5 * scale, 16 * scale, 7 * scale),
         Paint()..color = leafColor,
       );
       canvas.restore();
     }
 
-    drawLeaf(Offset(size.width * 0.06, size.height * 0.11), -0.6);
-    drawLeaf(Offset(size.width * 0.13, size.height * 0.08), 0.35);
-    drawLeaf(Offset(size.width * 0.93, size.height * 0.13), 0.5);
-    drawLeaf(Offset(size.width * 0.85, size.height * 0.08), -0.4);
-    drawLeaf(Offset(size.width * 0.07, size.height * 0.89), 0.4);
-    drawLeaf(Offset(size.width * 0.92, size.height * 0.88), -0.45);
+    drawLeaf(Offset(size.width * 0.06, size.height * 0.13), -0.6);
+    drawLeaf(Offset(size.width * 0.14, size.height * 0.10), 0.35);
+    drawLeaf(Offset(size.width * 0.20, size.height * 0.07), -0.35, scale: 0.85);
+    drawLeaf(Offset(size.width * 0.93, size.height * 0.15), 0.55);
+    drawLeaf(Offset(size.width * 0.85, size.height * 0.10), -0.4);
+    drawLeaf(Offset(size.width * 0.79, size.height * 0.07), 0.3, scale: 0.85);
+    drawLeaf(Offset(size.width * 0.07, size.height * 0.85), 0.45);
+    drawLeaf(Offset(size.width * 0.15, size.height * 0.90), -0.35);
+    drawLeaf(Offset(size.width * 0.92, size.height * 0.84), -0.45);
+    drawLeaf(Offset(size.width * 0.84, size.height * 0.89), 0.35);
+    drawLeaf(Offset(size.width * 0.02, size.height * 0.48), 0.7, scale: 0.85);
+    drawLeaf(Offset(size.width * 0.98, size.height * 0.51), -0.7, scale: 0.85);
 
-    // Tiny 5-petal embroidered blossoms near corners
     void drawBlossom(Offset center, Color petalColor, double radius) {
       final p = Paint()..color = petalColor;
       for (int i = 0; i < 5; i++) {
@@ -235,21 +247,24 @@ class _LivingThemeTexturePainter extends CustomPainter {
           center.dx + math.cos(a) * radius * 0.65,
           center.dy + math.sin(a) * radius * 0.65,
         );
-        canvas.drawCircle(offset, radius * 0.46, p);
+        canvas.drawCircle(offset, radius * 0.48, p);
       }
       canvas.drawCircle(center, radius * 0.32, Paint()..color = goldThread);
     }
 
-    drawBlossom(Offset(size.width * 0.09, size.height * 0.075), rosePetal, 7.5);
-    drawBlossom(Offset(size.width * 0.90, size.height * 0.07), bluePetal, 7.0);
-    drawBlossom(Offset(size.width * 0.06, size.height * 0.91), bluePetal, 6.8);
-    drawBlossom(Offset(size.width * 0.91, size.height * 0.90), rosePetal, 7.2);
+    drawBlossom(Offset(size.width * 0.09, size.height * 0.085), rosePetal, 9.5);
+    drawBlossom(Offset(size.width * 0.91, size.height * 0.08), bluePetal, 9.0);
+    drawBlossom(Offset(size.width * 0.83, size.height * 0.13), lavenderPetal, 7.2);
+    drawBlossom(Offset(size.width * 0.16, size.height * 0.14), bluePetal, 7.0);
+    drawBlossom(Offset(size.width * 0.06, size.height * 0.90), lavenderPetal, 8.8);
+    drawBlossom(Offset(size.width * 0.92, size.height * 0.89), rosePetal, 9.2);
+    drawBlossom(Offset(size.width * 0.17, size.height * 0.87), rosePetal, 6.8);
+    drawBlossom(Offset(size.width * 0.82, size.height * 0.86), bluePetal, 6.8);
 
-    // Subtle stitched star asterisks
     void drawStarStitch(Offset c, double r) {
       final sp = Paint()
         ..color = goldThread
-        ..strokeWidth = 1.2
+        ..strokeWidth = 1.3
         ..strokeCap = StrokeCap.round;
       canvas.drawLine(Offset(c.dx - r, c.dy), Offset(c.dx + r, c.dy), sp);
       canvas.drawLine(Offset(c.dx, c.dy - r), Offset(c.dx, c.dy + r), sp);
@@ -257,12 +272,13 @@ class _LivingThemeTexturePainter extends CustomPainter {
       canvas.drawLine(Offset(c.dx + r * 0.65, c.dy - r * 0.65), Offset(c.dx - r * 0.65, c.dy + r * 0.65), sp);
     }
 
-    drawStarStitch(Offset(size.width * 0.25, size.height * 0.055), 4.0);
-    drawStarStitch(Offset(size.width * 0.72, size.height * 0.048), 3.6);
-    if (dense) {
-      drawStarStitch(Offset(size.width * 0.04, size.height * 0.45), 3.5);
-      drawStarStitch(Offset(size.width * 0.95, size.height * 0.52), 3.5);
-    }
+    drawStarStitch(Offset(size.width * 0.28, size.height * 0.065), 4.8);
+    drawStarStitch(Offset(size.width * 0.68, size.height * 0.055), 4.2);
+    drawStarStitch(Offset(size.width * 0.48, size.height * 0.085), 3.4);
+    drawStarStitch(Offset(size.width * 0.03, size.height * 0.43), 4.0);
+    drawStarStitch(Offset(size.width * 0.96, size.height * 0.56), 4.0);
+    drawStarStitch(Offset(size.width * 0.27, size.height * 0.92), 4.2);
+    drawStarStitch(Offset(size.width * 0.72, size.height * 0.91), 4.0);
   }
 
   @override

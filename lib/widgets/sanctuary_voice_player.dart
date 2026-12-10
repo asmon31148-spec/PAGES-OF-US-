@@ -129,19 +129,18 @@ class _SanctuaryVoicePlayerState extends State<SanctuaryVoicePlayer> {
           totalDuration = const Duration(seconds: 30);
         }
 
+        final theme = Theme.of(context);
         final cardBg = widget.customCardColor ??
-            (widget.isDark
-                ? const Color(0xFF1E2222)
-                : const Color(0xFFF1F3F1));
-        final borderColor = widget.customBorderColor ??
-            (widget.isDark
-                ? Colors.white.withOpacity(0.08)
-                : Colors.black.withOpacity(0.06));
+            (theme.cardTheme.color ??
+                (widget.isDark
+                    ? const Color(0xFF1E2222)
+                    : const Color(0xFFF1F3F1)));
+        final borderColor = widget.customBorderColor ?? theme.dividerColor;
 
-        final terraColor = widget.customAccentColor ?? AppColors.terra; // #E07A5F
+        final terraColor = widget.customAccentColor ?? theme.colorScheme.primary;
         final inactiveBarColor = widget.isDark
-            ? (widget.customAccentColor != null ? Colors.white.withOpacity(0.18) : const Color(0xFF3E3636))
-            : const Color(0xFFD6CBC8);
+            ? Colors.white.withValues(alpha: 0.18)
+            : Colors.black.withValues(alpha: 0.14);
 
         return GestureDetector(
           behavior: HitTestBehavior.opaque,

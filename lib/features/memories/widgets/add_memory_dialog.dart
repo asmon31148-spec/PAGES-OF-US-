@@ -301,7 +301,7 @@ class _AddMemoryDialogState extends State<AddMemoryDialog> {
             title: 'Photo Memory',
             subtitle: 'Upload photo with optional 30s voice whisper',
             icon: Icons.photo_library_outlined,
-            color: AppColors.sage,
+            color: palette.accentColor,
             isDark: isDark,
             onTap: () {
               setState(() => _selectedType = AddMemoryType.photo);
@@ -315,7 +315,7 @@ class _AddMemoryDialogState extends State<AddMemoryDialog> {
             title: 'Video Moment',
             subtitle: 'Upload memorable clip from Google Photos or files',
             icon: Icons.videocam_outlined,
-            color: AppColors.terra,
+            color: palette.iconColor,
             isDark: isDark,
             onTap: () {
               setState(() => _selectedType = AddMemoryType.video);
@@ -329,7 +329,7 @@ class _AddMemoryDialogState extends State<AddMemoryDialog> {
             title: 'Voice Message',
             subtitle: 'Record an audio whisper directly or attach voice note',
             icon: Icons.mic_none_outlined,
-            color: isDark ? AppColors.darkInk : AppColors.slate,
+            color: palette.primaryText,
             isDark: isDark,
             onTap: () {
               setState(() => _selectedType = AddMemoryType.voice);

@@ -7,6 +7,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:geolocator/geolocator.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/liquid_glass/liquid_glass_background.dart';
+import '../../../widgets/editorial_ui.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/stage_provider.dart';
@@ -676,28 +677,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     MaterialPageRoute(builder: (_) => const SupportBotScreen()),
                   );
                 },
-                child: Container(
+                child: EditorialCard(
                   padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: isDark
-                        ? AppColors.darkSurface
-                        : AppColors.lightSurface,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: AppColors.sage.withOpacity(0.4),
-                    ),
-                  ),
+                  radius: 20,
                   child: Row(
                     children: [
                       Container(
                         width: 44,
                         height: 44,
-                        decoration: const BoxDecoration(
+                        decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: AppColors.sage,
+                          color: Theme.of(context).colorScheme.primary,
                         ),
-                        child: const Center(
-                          child: Text('🌿', style: TextStyle(fontSize: 22)),
+                        child: Icon(
+                          Icons.support_agent_rounded,
+                          size: 22,
+                          color: Theme.of(context).colorScheme.onPrimary,
                         ),
                       ),
                       const SizedBox(width: 14),
@@ -893,7 +888,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ),
                             Switch(
                               value: worldProvider.isSharing,
-                              activeColor: AppColors.sage,
+                              activeThumbColor: Theme.of(context).colorScheme.primary,
+                              activeTrackColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.45),
                               onChanged: (_) {
                                 if (user != null && spaceId.isNotEmpty) {
                                   worldProvider.toggleSharing(

@@ -251,16 +251,32 @@ class EditorialCard extends StatelessWidget {
         color: bg,
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(
-          color: stitched ? border.withValues(alpha: 0.35) : border,
-          width: 1,
+          color: stitched ? border.withValues(alpha: 0.42) : border,
+          width: 1.0,
         ),
         boxShadow: isDark
-            ? null
+            ? [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.38),
+                  blurRadius: 18,
+                  offset: const Offset(0, 8),
+                ),
+                BoxShadow(
+                  color: Colors.white.withValues(alpha: 0.03),
+                  blurRadius: 1,
+                  offset: const Offset(0, -1),
+                ),
+              ]
             : [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: stitched ? 0.05 : 0.035),
-                  blurRadius: 16,
-                  offset: const Offset(0, 6),
+                  color: Colors.black.withValues(alpha: stitched ? 0.075 : 0.055),
+                  blurRadius: 20,
+                  offset: const Offset(0, 8),
+                ),
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.025),
+                  blurRadius: 4,
+                  offset: const Offset(0, 2),
                 ),
               ],
       ),

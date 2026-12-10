@@ -9,6 +9,7 @@ import '../../../core/widgets/liquid_glass/liquid_glass_card.dart';
 import '../../../core/widgets/liquid_glass/shared_living_theme_background.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../providers/auth_provider.dart';
+import '../../../widgets/editorial_ui.dart';
 
 /// Screen allowing couples to select and customize their shared living theme.
 /// Any change syncs instantly to the partner's phone in real-time.
@@ -146,24 +147,6 @@ class ThemePickerScreen extends StatelessWidget {
                           );
                         },
                       ),
-
-                      const SizedBox(height: 24),
-
-                      // 5. Performance Selector
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-                        child: Text(
-                          'PERFORMANCE & FLUIDITY',
-                          style: TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 1.1,
-                            color: palette.accentColor,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      _buildPerformanceSelector(context, themeProvider, palette, isDark, spaceId, userId, userName),
                     ],
                   ),
                 ),
@@ -369,57 +352,120 @@ class ThemePickerScreen extends StatelessWidget {
                 performance: ThemePerformanceLevel.full,
               ),
 
-              // 2. Miniature Mock Card + Accent Pill + Secondary Badge
+              // 2. Authentic Miniature UI Card Preview (badge + stitched/elevated card + real CTA pills)
               Positioned(
                 top: 12,
                 left: 10,
                 right: 10,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: themePalette.flatSurfaceColor(isDark),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: themePalette.crispBorderColor(isDark)),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: themePalette.accentColor,
-                          borderRadius: BorderRadius.circular(99),
-                        ),
-                        child: Text(
-                          'Button',
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Today',
                           style: TextStyle(
-                            fontSize: 9,
+                            fontFamily: themePalette.useSerifHeadings ? 'Georgia' : null,
+                            fontSize: 10.5,
                             fontWeight: FontWeight.w700,
-                            color: themePalette.onAccentText,
+                            color: themePalette.primaryText,
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 6),
-                      Container(
-                        width: 10,
-                        height: 10,
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: ShapeDecoration(
+                            color: themePalette.resolvedBadgeBg(isDark),
+                            shape: const StadiumBorder(),
+                          ),
+                          child: Text(
+                            'Day 41 ✦',
+                            style: TextStyle(
+                              fontSize: 7.5,
+                              fontWeight: FontWeight.w700,
+                              color: themePalette.resolvedBadgeText,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    CustomPaint(
+                      foregroundPainter: themePalette.useStitchedBorder
+                          ? StitchedBorderPainter(
+                              color: themePalette.crispBorderColor(isDark).withValues(alpha: 0.78),
+                              radius: 12,
+                              inset: 3.0,
+                              dashLength: 3.5,
+                              dashGap: 2.5,
+                              strokeWidth: 0.9,
+                            )
+                          : null,
+                      child: Container(
+                        padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: themePalette.iconColor,
+                          color: themePalette.flatSurfaceColor(isDark),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: themePalette.crispBorderColor(isDark).withValues(
+                              alpha: themePalette.useStitchedBorder ? 0.35 : 1.0,
+                            ),
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.06),
+                              blurRadius: 8,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(vertical: 4),
+                                decoration: ShapeDecoration(
+                                  color: themePalette.resolvedPrimaryButtonBg,
+                                  shape: const StadiumBorder(),
+                                ),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  'Hello',
+                                  style: TextStyle(
+                                    fontSize: 8,
+                                    fontWeight: FontWeight.w700,
+                                    color: ThemePalette.contrastTextOn(themePalette.resolvedPrimaryButtonBg),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 5),
+                            Expanded(
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(vertical: 4),
+                                decoration: ShapeDecoration(
+                                  color: themePalette.resolvedSecondaryButtonBg(isDark),
+                                  shape: const StadiumBorder(),
+                                ),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  'Mood',
+                                  style: TextStyle(
+                                    fontSize: 8,
+                                    fontWeight: FontWeight.w700,
+                                    color: ThemePalette.contrastTextOn(
+                                      themePalette.resolvedSecondaryButtonBg(isDark),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      const Spacer(),
-                      // Opposite-mode mini preview dot showing Light/Dark pairing
-                      Container(
-                        width: 16,
-                        height: 16,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: altPalette.canvasBackground,
-                          border: Border.all(color: altPalette.accentColor, width: 1.5),
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
 
@@ -497,117 +543,4 @@ class ThemePickerScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildPerformanceSelector(
-    BuildContext context,
-    ThemeProvider themeProvider,
-    ThemePalette palette,
-    bool isDark,
-    String spaceId,
-    String userId,
-    String userName,
-  ) {
-    final levels = [
-      ThemePerformanceLevel.full,
-      ThemePerformanceLevel.balanced,
-      ThemePerformanceLevel.batterySaver,
-    ];
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        // 1. Live Interactive Fluidity Preview Box
-        LivingAtmospherePreview(
-          palette: palette,
-          performance: themeProvider.performanceLevel,
-          isDark: isDark,
-        ),
-        const SizedBox(height: 12),
-
-        // 2. Selectable Mode Cards
-        ...levels.map((level) {
-          final isSelected = themeProvider.performanceLevel == level;
-          return Container(
-            margin: const EdgeInsets.only(bottom: 8),
-            child: LiquidGlassCard(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              radius: 18,
-              tint: isSelected ? palette.accentColor.withOpacity(0.12) : null,
-              onTap: () {
-                HapticFeedback.selectionClick();
-                themeProvider.setPerformanceLevel(
-                  level,
-                  spaceId: spaceId,
-                  userId: userId,
-                  userName: userName,
-                );
-              },
-              child: Row(
-                children: [
-                  Icon(
-                    isSelected ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
-                    color: isSelected ? palette.accentColor : palette.secondaryText,
-                    size: 20,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Text(
-                              level.displayName,
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.bold,
-                                color: palette.primaryText,
-                              ),
-                            ),
-                            if (isSelected) ...[
-                              const SizedBox(width: 8),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(8),
-                                  color: palette.accentColor.withOpacity(0.20),
-                                  border: Border.all(
-                                    color: palette.accentColor.withOpacity(0.40),
-                                    width: 0.8,
-                                  ),
-                                ),
-                                child: Text(
-                                  'Active',
-                                  style: TextStyle(
-                                    fontSize: 9.5,
-                                    fontWeight: FontWeight.bold,
-                                    color: palette.accentColor,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          level == ThemePerformanceLevel.full
-                              ? 'Living moving blobs & subtle organic drift at 30 fps'
-                              : level == ThemePerformanceLevel.balanced
-                                  ? 'Gentle slow ambient pulse with lower GPU cycles'
-                                  : 'Static frozen gradient with zero animation overhead',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: isSelected ? palette.primaryText.withOpacity(0.85) : palette.secondaryText,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        }),
-      ],
-    );
-  }
 }

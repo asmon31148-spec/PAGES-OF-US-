@@ -616,84 +616,60 @@ class _StageMemoryHeroCardState extends State<StageMemoryHeroCard> {
   }
 
   Widget _buildArtisticBackdrop(SpotlightItem item, bool isDark) {
-    List<Color> gradientColors;
-    Widget graphic;
+    final palette = context.read<ThemeProvider>().currentPalette;
+    final tintBase = palette.flatSurfaceColor(isDark);
+    final accentTint = switch (item.tag) {
+      'VOICE WHISPER' || 'VAULT COUNTDOWN' || 'OUR VAULTS' || 'VAULT TIMER' =>
+        palette.iconColor,
+      _ => palette.accentColor,
+    };
+    final bgTop = Color.alphaBlend(
+      accentTint.withValues(alpha: isDark ? 0.14 : 0.08),
+      tintBase,
+    );
 
+    Widget graphic;
     switch (item.tag) {
       case 'VOICE WHISPER':
-        gradientColors = const [
-          Color(0xFF0C2417),
-          Color(0xFF163E27),
-          Color(0xFF0A1B11),
-        ];
-        graphic = _buildVoiceWhisperGraphic(item.tagColor);
+        graphic = _buildVoiceWhisperGraphic(accentTint);
         break;
-
       case 'LIVE TETHER':
       case 'PARTNER THOUGHT':
-        gradientColors = const [
-          Color(0xFF0A1B2E),
-          Color(0xFF12345A),
-          Color(0xFF071424),
-        ];
-        graphic = _buildLiveTetherGraphic(item.tagColor);
+        graphic = _buildLiveTetherGraphic(accentTint);
         break;
-
       case 'DREAM IN PROGRESS':
-        gradientColors = const [
-          Color(0xFF220D2F),
-          Color(0xFF3B1652),
-          Color(0xFF160820),
-        ];
-        graphic = _buildDreamGraphic(item.tagColor);
+        graphic = _buildDreamGraphic(accentTint);
         break;
-
       case 'PINNED CORKBOARD NOTE':
-        gradientColors = const [
-          Color(0xFF2A1C12),
-          Color(0xFF422819),
-          Color(0xFF1B110B),
-        ];
-        graphic = _buildPinnedNoteGraphic(item.tagColor);
+        graphic = _buildPinnedNoteGraphic(accentTint);
         break;
-
       case 'VAULT COUNTDOWN':
       case 'OUR VAULTS':
       case 'VAULT TIMER':
-        gradientColors = const [
-          Color(0xFF221C11),
-          Color(0xFF382D18),
-          Color(0xFF15110B),
-        ];
-        graphic = _buildVaultGraphic(item.tagColor);
+        graphic = _buildVaultGraphic(accentTint);
         break;
-
       default:
-        gradientColors = const [
-          Color(0xFF241019),
-          Color(0xFF3C182A),
-          Color(0xFF180A11),
-        ];
-        graphic = _buildSanctuaryGraphic(item.tagColor);
+        graphic = _buildSanctuaryGraphic(accentTint);
         break;
     }
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(17),
+      borderRadius: BorderRadius.circular(23),
       child: Stack(
         fit: StackFit.expand,
         children: [
-          // 1. Clean Thematic Card Fill
           Container(
-            color: gradientColors.first,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [bgTop, tintBase],
+              ),
+            ),
           ),
-
-          // 2. Category-specific artistic graphic
           graphic,
-
-          // 3. Crisp contrast scrim for typography
           Container(
-            color: Colors.black.withValues(alpha: 0.30),
+            color: (isDark ? Colors.black : Colors.black).withValues(alpha: isDark ? 0.25 : 0.45),
           ),
         ],
       ),

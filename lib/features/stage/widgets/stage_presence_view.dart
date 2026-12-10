@@ -322,19 +322,19 @@ class StagePresenceView extends StatelessWidget {
           Stack(
             alignment: Alignment.center,
             children: [
-          // Background Tether Line connecting User and Partner
+          // Curved Dotted Tether Line connecting User and Partner through Center Orb
           if (isPaired && partner != null)
             Positioned(
-              left: 45,
-              right: 45,
-              top: 36,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 300),
-                height: isPulsing ? 2.0 : 1.0,
-                decoration: BoxDecoration(
+              left: 44,
+              right: 44,
+              top: 14,
+              height: 46,
+              child: CustomPaint(
+                painter: _CurvedTetherPainter(
                   color: isPulsing
-                      ? AppColors.terra.withValues(alpha: 0.75)
-                      : (isDark ? Colors.white12 : Colors.black12),
+                      ? palette.accentColor
+                      : palette.secondaryText.withValues(alpha: isDark ? 0.45 : 0.40),
+                  strokeWidth: isPulsing ? 2.2 : 1.5,
                 ),
               ),
             ),
@@ -928,4 +928,50 @@ class _PulseRipplePainter extends CustomPainter {
   bool shouldRepaint(covariant _PulseRipplePainter oldDelegate) {
     return oldDelegate.progress != progress || oldDelegate.color != color;
   }
+}
+
+/// Draws a graceful curved dashed arc from Left Avatar -> Center Orb -> Right Avatar.
+class _CurvedTetherPainter extends CustomPainter {
+  final Color color;
+  final double strokeWidth;
+
+  const _CurvedTetherPainter({
+    required this.color,
+    this.strokeWidth = 1.5,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round;
+
+    final midX = size.width * 0.5;
+    final yEdge = size.height * 0.36;
+    final yPeak = size.height * 0.72;
+
+    final leftArc = Path()
+      ..moveTo(0, yEdge)
+      ..quadraticBezierTo(size.width * 0.25, yPeak, midX, yEdge);
+    final rightArc = Path()
+      ..moveTo(midX, yEdge)
+      ..quadraticBezierTo(size.width * 0.75, yPeak, size.width, yEdge);
+
+    for (final path in [leftArc, rightArc]) {
+      for (final metric in path.computeMetrics()) {
+        double dist = 0.0;
+        while (dist < metric.length) {
+          final next = (dist + 4.5).clamp(0.0, metric.length);
+          canvas.drawPath(metric.extractPath(dist, next), paint);
+          dist += 8.5;
+        }
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _CurvedTetherPainter oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.strokeWidth != strokeWidth;
 }

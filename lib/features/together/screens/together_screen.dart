@@ -386,30 +386,38 @@ class _TogetherHeroSlideCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    final palette = context.select<ThemeProvider, ThemePalette>((t) => t.currentPalette);
+    final stitched = palette.useStitchedBorder;
+
+    return TactileTap(
       onTap: spec.onTap,
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(24),
-          boxShadow: isDark
-              ? null
-              : [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.10),
-                    blurRadius: 16,
-                    offset: const Offset(0, 8),
-                  ),
-                ],
-        ),
-        foregroundDecoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(
-            color: spec.accentColor.withValues(alpha: 0.42),
-            width: 1.0,
+      child: CustomPaint(
+        foregroundPainter: stitched
+            ? StitchedBorderPainter(
+                color: palette.crispBorderColor(isDark).withValues(alpha: 0.8),
+                radius: 24,
+              )
+            : null,
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: isDark ? 0.38 : 0.10),
+                blurRadius: 18,
+                offset: const Offset(0, 8),
+              ),
+            ],
           ),
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(24),
+          foregroundDecoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(
+              color: palette.crispBorderColor(isDark),
+              width: 1.0,
+            ),
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(24),
           child: Stack(
             fit: StackFit.expand,
             children: [
@@ -545,6 +553,7 @@ class _TogetherHeroSlideCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
       ),
     );
   }

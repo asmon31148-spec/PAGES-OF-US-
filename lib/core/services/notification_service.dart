@@ -393,8 +393,12 @@ class NotificationService {
     }
   }
 
-  /// Returns the payload if the app was cold-started by tapping a notification.
+  static bool _initialPayloadConsumed = false;
+
+  /// Returns the payload if the app was cold-started by tapping a notification (one-shot).
   static Future<String?> getInitialLaunchPayload() async {
+    if (_initialPayloadConsumed) return null;
+    _initialPayloadConsumed = true;
     try {
       final details = await _localNotifications.getNotificationAppLaunchDetails();
       if (details != null && details.didNotificationLaunchApp) {

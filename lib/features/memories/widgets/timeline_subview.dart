@@ -110,7 +110,7 @@ class _TimelineSubviewState extends State<TimelineSubview> {
               ),
               const SizedBox(width: 8),
               LiquidGlassButton(
-                primaryColor: AppColors.sage,
+                primaryColor: Theme.of(context).colorScheme.primary,
                 icon: Icons.add_rounded,
                 label: 'Add Moment',
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
@@ -270,8 +270,8 @@ class _TimelineSubviewState extends State<TimelineSubview> {
     required String partnerNickname,
   }) {
     final branchColor = milestone.isMine
-        ? (isDark ? AppColors.sageLight : AppColors.sage)
-        : AppColors.terra;
+        ? Theme.of(context).colorScheme.primary
+        : Theme.of(context).colorScheme.secondary;
     final authorDisplayName = (!milestone.isMine &&
             milestone.addedBy.isNotEmpty &&
             milestone.addedBy != 'Partner')
@@ -312,7 +312,7 @@ class _TimelineSubviewState extends State<TimelineSubview> {
                     width: 24,
                     height: 24,
                     decoration: BoxDecoration(
-                      color: isDark ? AppColors.darkBg : AppColors.lightBg,
+                      color: Theme.of(context).scaffoldBackgroundColor,
                       shape: BoxShape.circle,
                       border: Border.all(
                         color: branchColor,
@@ -603,8 +603,8 @@ class _TimelineSubviewState extends State<TimelineSubview> {
         final memoriesProvider = ctx.watch<MemoriesProvider>();
         final audioProvider = ctx.watch<AudioProvider>();
         final branchColor = milestone.isMine
-        ? (isDark ? AppColors.sageLight : AppColors.sage)
-        : AppColors.terra;
+        ? Theme.of(context).colorScheme.primary
+        : Theme.of(context).colorScheme.secondary;
     final authorDisplayName = (!milestone.isMine &&
             milestone.addedBy.isNotEmpty &&
             milestone.addedBy != 'Partner')
@@ -1025,9 +1025,10 @@ class _AddMilestoneModalSheetState extends State<_AddMilestoneModalSheet> {
         constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.88),
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
         decoration: BoxDecoration(
-          color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
+          color: Theme.of(context).cardTheme.color ??
+              (isDark ? AppColors.darkSurface : AppColors.lightSurface),
           borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-          border: Border.all(color: isDark ? AppColors.darkBorder : AppColors.lightBorder),
+          border: Border.all(color: Theme.of(context).dividerColor),
         ),
         child: SingleChildScrollView(
           child: Column(

@@ -7,6 +7,7 @@ import '../../../core/utils/author_identity.dart';
 import '../../../core/widgets/liquid_glass/liquid_glass_card.dart';
 import '../../../core/widgets/liquid_glass/liquid_glass_button.dart';
 import '../../../core/widgets/liquid_glass/liquid_glass_theme.dart';
+import '../../../widgets/editorial_ui.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/memories_provider.dart';
@@ -64,13 +65,13 @@ class _LetterboxSubviewState extends State<LetterboxSubview> {
         // Redesigned Storybook Hero Card
         LiquidGlassCard(
           margin: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
           radius: 22,
           child: Row(
             children: [
               Container(
-                width: 46,
-                height: 46,
+                width: 40,
+                height: 40,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: palette.accentColor.withValues(alpha: isDark ? 0.20 : 0.12),
@@ -79,9 +80,9 @@ class _LetterboxSubviewState extends State<LetterboxSubview> {
                   ),
                 ),
                 alignment: Alignment.center,
-                child: Icon(Icons.menu_book_rounded, color: palette.accentColor, size: 22),
+                child: Icon(Icons.menu_book_rounded, color: palette.accentColor, size: 19),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -91,9 +92,9 @@ class _LetterboxSubviewState extends State<LetterboxSubview> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 10,
+                        fontSize: 9.5,
                         fontWeight: FontWeight.w800,
-                        letterSpacing: 0.9,
+                        letterSpacing: 0.8,
                         color: palette.accentColor,
                       ),
                     ),
@@ -102,8 +103,10 @@ class _LetterboxSubviewState extends State<LetterboxSubview> {
                       letters.isEmpty
                           ? 'Start your first chapter'
                           : '${letters.length} ${letters.length == 1 ? 'letter' : 'letters'}${sealedCount > 0 ? ' · $sealedCount sealed' : ''}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 13.5,
+                        fontSize: 13,
                         fontWeight: FontWeight.w600,
                         color: palette.primaryText,
                       ),
@@ -111,55 +114,82 @@ class _LetterboxSubviewState extends State<LetterboxSubview> {
                   ],
                 ),
               ),
-              if (letters.isNotEmpty) ...[
-                GestureDetector(
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => LetterBookScreen(
-                          letters: letters,
-                          spaceId: spaceId,
-                          startInWriteMode: false,
+              const SizedBox(width: 8),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (letters.isNotEmpty) ...[
+                    TactileTap(
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => LetterBookScreen(
+                              letters: letters,
+                              spaceId: spaceId,
+                              startInWriteMode: false,
+                            ),
+                          ),
+                        );
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                        decoration: BoxDecoration(
+                          color: palette.subtleFillColor(isDark),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: palette.crispBorderColor(isDark)),
+                        ),
+                        child: Text(
+                          'Read',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: palette.primaryText,
+                          ),
                         ),
                       ),
-                    );
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: palette.subtleFillColor(isDark),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: palette.crispBorderColor(isDark)),
                     ),
-                    child: Text(
-                      'Read',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: palette.primaryText,
+                    const SizedBox(width: 6),
+                  ],
+                  TactileTap(
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => LetterBookScreen(
+                            letters: letters,
+                            spaceId: spaceId,
+                            startInWriteMode: true,
+                          ),
+                        ),
+                      );
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+                      decoration: BoxDecoration(
+                        color: palette.resolvedPrimaryButtonBg,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.edit_rounded,
+                            size: 13,
+                            color: ThemePalette.contrastTextOn(palette.resolvedPrimaryButtonBg),
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            'Write',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: ThemePalette.contrastTextOn(palette.resolvedPrimaryButtonBg),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 8),
-              ],
-              LiquidGlassButton(
-                primaryColor: palette.accentColor,
-                icon: Icons.edit_rounded,
-                label: 'Write',
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                radius: 14,
-                onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => LetterBookScreen(
-                        letters: letters,
-                        spaceId: spaceId,
-                        startInWriteMode: true,
-                      ),
-                    ),
-                  );
-                },
+                ],
               ),
             ],
           ),

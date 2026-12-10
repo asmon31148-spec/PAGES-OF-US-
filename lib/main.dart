@@ -344,9 +344,19 @@ class _MainNavigationScaffoldState extends State<MainNavigationScaffold> with Wi
       context.read<VaultProvider>().refreshVaults();
       context.read<StageProvider>().refreshSharedStageData();
       UpdateService.checkAndPrompt(context);
-    } else if (state == AppLifecycleState.paused || state == AppLifecycleState.detached) {
+    } else if (state == AppLifecycleState.paused) {
       _pausedAt = DateTime.now();
       DeviceStatusService.recordAppLifecycleForeground(false);
+    } else if (state == AppLifecycleState.detached) {
+      _pausedAt = DateTime.now();
+      DeviceStatusService.recordAppLifecycleForeground(false);
+      // App was cleared from recents / detached: reset back to Home ('Today').
+      if (mounted) {
+        Navigator.of(context).popUntil((route) => route.isFirst);
+        if (_currentIndex != 0) {
+          setState(() => _currentIndex = 0);
+        }
+      }
       if (mounted) {
         context.read<WorldProvider>().flushPersistenceNow();
         final audioProvider = context.read<AudioProvider>();

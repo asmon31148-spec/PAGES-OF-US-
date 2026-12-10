@@ -76,11 +76,8 @@ class ThemeProvider extends ChangeNotifier {
     // 3. Evaluate isDark
     _resolveBrightness();
 
-    // 4. Performance Level
-    final cachedPerf = LocalCacheService.getCachedPerformanceLevel();
-    if (cachedPerf != null) {
-      _performanceLevel = ThemePerformanceLevel.fromString(cachedPerf);
-    }
+    // 4. Performance Level — permanently locked to Full Magic richness
+    _performanceLevel = ThemePerformanceLevel.full;
 
     // 5. Partner Metadata
     _lastUpdatedByName = LocalCacheService.getCachedThemeUpdatedByName();

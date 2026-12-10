@@ -4,10 +4,13 @@ import 'package:provider/provider.dart';
 import 'package:file_picker/file_picker.dart';
 import '../../../providers/audio_provider.dart';
 import '../../../providers/auth_provider.dart';
+import '../../../providers/theme_provider.dart';
+import '../../../core/widgets/liquid_glass/shared_living_theme_background.dart';
 import '../models/music_models.dart';
 import 'playlist_detail_screen.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../../core/services/music_download_service.dart';
+import '../../../core/theme/models/theme_palette.dart';
 import '../widgets/youtube_music_search_sheet.dart';
 import '../widgets/lyrics_sheet.dart';
 import 'listen_together_screen.dart';
@@ -69,26 +72,26 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
   @override
   Widget build(BuildContext context) {
     final audioProvider = context.watch<AudioProvider>();
-    final currentSong = audioProvider.currentSong;
+    final themeProvider = context.watch<ThemeProvider>();
+    final isDark = themeProvider.isDark;
+    final palette = themeProvider.currentPalette;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: const SystemUiOverlayStyle(
+      value: SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.light,
-        statusBarBrightness: Brightness.dark,
-        systemNavigationBarColor: Color(0xFF07100B),
-        systemNavigationBarIconBrightness: Brightness.light,
+        statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+        statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
+        systemNavigationBarColor: palette.canvasBackground,
+        systemNavigationBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
       ),
       child: Scaffold(
-        backgroundColor: const Color(0xFF07100B),
+        backgroundColor: Colors.transparent,
         extendBody: true,
         bottomNavigationBar: const SafeArea(
           top: false,
           child: GlassMiniPlayer(),
         ),
-        body: GlassAmbientBackground(
-          imageUrl: currentSong.thumbnailUrl,
-          fallbackColor: currentSong.coverColor,
+        body: SharedLivingThemeBackground(
           child: SafeArea(
             bottom: false,
             child: Column(
@@ -104,8 +107,10 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
                         width: 40,
                         height: 40,
                         isCircle: true,
-                        child: const Center(
-                          child: Icon(Icons.arrow_back_rounded, color: Colors.white, size: 20),
+                        tintColor: palette.flatSurfaceColor(isDark),
+                        borderColor: palette.crispBorderColor(isDark),
+                        child: Center(
+                          child: Icon(Icons.arrow_back_rounded, color: palette.primaryText, size: 20),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -118,10 +123,11 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
                                   : (_activeTabIndex == 1 ? 'Playlists' : 'Music Sanctuary')),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
+                            fontFamily: palette.useSerifHeadings ? 'Georgia' : null,
                             fontSize: 19,
                             fontWeight: FontWeight.bold,
-                            color: Colors.white,
+                            color: palette.primaryText,
                             letterSpacing: -0.4,
                           ),
                         ),
@@ -131,6 +137,8 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
                         width: 40,
                         height: 40,
                         isCircle: true,
+                        tintColor: palette.flatSurfaceColor(isDark),
+                        borderColor: palette.crispBorderColor(isDark),
                         onTap: () {
                           audioProvider.toggleBackgroundPlayback();
                           ScaffoldMessenger.of(context).showSnackBar(
@@ -151,8 +159,8 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
                                 ? Icons.headphones_rounded
                                 : Icons.headphones_outlined,
                             color: audioProvider.allowBackgroundPlayback
-                                ? GlassTokens.accent
-                                : Colors.white70,
+                                ? palette.accentColor
+                                : palette.secondaryText,
                             size: 20,
                           ),
                         ),
@@ -162,9 +170,11 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
                         width: 40,
                         height: 40,
                         isCircle: true,
+                        tintColor: palette.flatSurfaceColor(isDark),
+                        borderColor: palette.crispBorderColor(isDark),
                         onTap: () => YoutubeMusicSearchSheet.show(context),
-                        child: const Center(
-                          child: Icon(Icons.search_rounded, color: Colors.white, size: 20),
+                        child: Center(
+                          child: Icon(Icons.search_rounded, color: palette.primaryText, size: 20),
                         ),
                       ),
                       const SizedBox(width: 6),
@@ -172,11 +182,15 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
                         width: 40,
                         height: 40,
                         isCircle: true,
-                        tintColor: GlassTokens.accent.withOpacity(0.35),
-                        borderColor: GlassTokens.accent.withOpacity(0.7),
+                        tintColor: palette.resolvedPrimaryButtonBg,
+                        borderColor: palette.resolvedPrimaryButtonBg,
                         onTap: () => _showAddSongDialog(context),
-                        child: const Center(
-                          child: Icon(Icons.add_rounded, color: Colors.white, size: 22),
+                        child: Center(
+                          child: Icon(
+                            Icons.add_rounded,
+                            color: ThemePalette.contrastTextOn(palette.resolvedPrimaryButtonBg),
+                            size: 22,
+                          ),
                         ),
                       ),
                     ],
@@ -189,9 +203,9 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
                   child: Container(
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.06),
+                      color: palette.flatSurfaceColor(isDark),
                       borderRadius: BorderRadius.circular(28),
-                      border: Border.all(color: Colors.white12),
+                      border: Border.all(color: palette.crispBorderColor(isDark)),
                     ),
                     child: Row(
                       children: [
@@ -226,6 +240,8 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
 
   Widget _buildTabPill(String title, int index) {
     final isSelected = _activeTabIndex == index;
+    final palette = context.read<ThemeProvider>().currentPalette;
+    final activeBg = palette.resolvedPrimaryButtonBg;
     return Expanded(
       child: GestureDetector(
         onTap: () {
@@ -236,7 +252,7 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
           duration: const Duration(milliseconds: 200),
           padding: const EdgeInsets.symmetric(vertical: 8),
           decoration: BoxDecoration(
-            color: isSelected ? GlassTokens.accent : Colors.transparent,
+            color: isSelected ? activeBg : Colors.transparent,
             borderRadius: BorderRadius.circular(24),
           ),
           child: Center(
@@ -245,7 +261,9 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                color: isSelected ? Colors.white : GlassTokens.textSecondary,
+                color: isSelected
+                    ? ThemePalette.contrastTextOn(activeBg)
+                    : palette.secondaryText,
               ),
             ),
           ),
@@ -295,12 +313,16 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
                   height: 48,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(16),
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFFE07A5F), Color(0xFFF97316)],
-                    ),
+                    color: context.read<ThemeProvider>().currentPalette.resolvedPrimaryButtonBg,
                   ),
-                  child: const Center(
-                    child: Icon(Icons.people_alt_rounded, color: Colors.white, size: 24),
+                  child: Center(
+                    child: Icon(
+                      Icons.people_alt_rounded,
+                      color: ThemePalette.contrastTextOn(
+                        context.read<ThemeProvider>().currentPalette.resolvedPrimaryButtonBg,
+                      ),
+                      size: 24,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 14),
@@ -310,24 +332,30 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
                     children: [
                       Row(
                         children: [
-                          const Text(
+                          Text(
                             'Listen Together',
                             style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.bold,
-                              color: Colors.white,
+                              color: context.read<ThemeProvider>().currentPalette.primaryText,
                             ),
                           ),
                           const SizedBox(width: 6),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF86EFAC).withOpacity(0.2),
+                              color: context.read<ThemeProvider>().currentPalette.resolvedBadgeBg(
+                                    context.read<ThemeProvider>().isDark,
+                                  ),
                               borderRadius: BorderRadius.circular(8),
                             ),
-                            child: const Text(
+                            child: Text(
                               'LIVE',
-                              style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Color(0xFF86EFAC)),
+                              style: TextStyle(
+                                fontSize: 9,
+                                fontWeight: FontWeight.bold,
+                                color: context.read<ThemeProvider>().currentPalette.resolvedBadgeText,
+                              ),
                             ),
                           ),
                         ],
@@ -335,7 +363,10 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
                       const SizedBox(height: 2),
                       Text(
                         'Shared synced room with $partnerName',
-                        style: const TextStyle(fontSize: 11.5, color: GlassTokens.textSecondary),
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: context.read<ThemeProvider>().currentPalette.secondaryText,
+                        ),
                       ),
                     ],
                   ),

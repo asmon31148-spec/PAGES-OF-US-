@@ -10,6 +10,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/liquid_glass/liquid_glass_theme.dart';
+import '../../../widgets/editorial_ui.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/world_provider.dart';
@@ -492,22 +493,17 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
               // Clean verified high-detail tile layer with Google Maps engine
               TileLayer(
                 key: ValueKey('tile_layer_${_mapStyle.name}_$isDark'),
-                urlTemplate: _getTileUrl(_mapStyle),
-                subdomains: _getSubdomains(_mapStyle),
+                urlTemplate: (isDark && _mapStyle == MapBasemapStyle.streets)
+                    ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png'
+                    : _getTileUrl(_mapStyle),
+                subdomains: (isDark && _mapStyle == MapBasemapStyle.streets)
+                    ? const ['a', 'b', 'c', 'd']
+                    : _getSubdomains(_mapStyle),
                 userAgentPackageName: 'com.pagesofus.app',
                 maxZoom: 21.0,
-                maxNativeZoom: _getMaxNativeZoom(_mapStyle),
-                tileBuilder: (isDark && _mapStyle == MapBasemapStyle.streets)
-                    ? (context, tileWidget, tile) => ColorFiltered(
-                          colorFilter: const ColorFilter.matrix(<double>[
-                            -0.82, 0, 0, 0, 232,
-                            0, -0.82, 0, 0, 232,
-                            0, 0, -0.78, 0, 238,
-                            0, 0, 0, 1, 0,
-                          ]),
-                          child: tileWidget,
-                        )
-                    : null,
+                maxNativeZoom: (isDark && _mapStyle == MapBasemapStyle.streets)
+                    ? 19
+                    : _getMaxNativeZoom(_mapStyle),
               ),
 
               // Polyline tether between user & partner
@@ -747,8 +743,8 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
                 if (partner != null && partnerLoc != null) ...[
                   FloatingActionButton.small(
                     heroTag: 'zoom_partner',
-                    backgroundColor: AppColors.terra,
-                    foregroundColor: Colors.white,
+                    backgroundColor: Theme.of(context).colorScheme.primary,
+                    foregroundColor: Theme.of(context).colorScheme.onPrimary,
                     onPressed: () {
                       if (partnerLoc != null && (partnerLoc.lat != 0.0 || partnerLoc.lng != 0.0)) {
                         _animatedMapMove(LatLng(partnerLoc.lat, partnerLoc.lng), 16.0);
@@ -771,8 +767,8 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
                 // 3. Locate Me Button
                 FloatingActionButton.small(
                   heroTag: 'zoom_me',
-                  backgroundColor: AppColors.sage,
-                  foregroundColor: Colors.white,
+                  backgroundColor: Theme.of(context).colorScheme.secondary,
+                  foregroundColor: Theme.of(context).colorScheme.onSecondary,
                   onPressed: () {
                     if (myLoc != null && (myLoc.lat != 0.0 || myLoc.lng != 0.0)) {
                       _animatedMapMove(LatLng(myLoc.lat, myLoc.lng), 16.0);
@@ -1597,33 +1593,27 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
     required bool isDark,
     required VoidCallback onTap,
   }) {
-    return GestureDetector(
+    final palette = context.read<ThemeProvider>().currentPalette;
+    return EditorialCard(
       onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-        decoration: BoxDecoration(
-          color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
-          ),
-        ),
-        child: Column(
-          children: [
-            Icon(icon, size: 18, color: color),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-                color: isDark ? AppColors.darkInk : AppColors.lightInk,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+      radius: 16,
+      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 18, color: color),
+          const SizedBox(height: 4),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w600,
+              color: palette.primaryText,
             ),
-          ],
-        ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
       ),
     );
   }

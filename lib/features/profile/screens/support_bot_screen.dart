@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/widgets/liquid_glass/liquid_glass_background.dart';
+import '../../../core/theme/models/theme_palette.dart';
+import '../../../core/widgets/liquid_glass/shared_living_theme_background.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../core/services/support_service.dart';
@@ -124,17 +125,19 @@ class _SupportBotScreenState extends State<SupportBotScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = context.watch<ThemeProvider>().isDark;
-    final bg = isDark ? AppColors.darkBg : AppColors.lightBg;
-    final ink = isDark ? AppColors.darkInk : AppColors.lightInk;
-    final soft = isDark ? AppColors.darkSoft : AppColors.lightSoft;
-    final cardBg = isDark ? AppColors.darkCard : AppColors.lightCard;
+    final themeProvider = context.watch<ThemeProvider>();
+    final isDark = themeProvider.isDark;
+    final palette = themeProvider.currentPalette;
+    final bg = palette.canvasBackground;
+    final ink = palette.primaryText;
+    final soft = palette.secondaryText;
+    final cardBg = palette.flatSurfaceColor(isDark);
 
     final systemOverlay = SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
       statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
       statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
-      systemNavigationBarColor: isDark ? AppColors.darkBg : AppColors.lightBg,
+      systemNavigationBarColor: bg,
       systemNavigationBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
     );
 
@@ -142,7 +145,7 @@ class _SupportBotScreenState extends State<SupportBotScreen> {
       value: systemOverlay,
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        body: LiquidGlassBackground(
+        body: SharedLivingThemeBackground(
           child: SafeArea(
             bottom: false,
             child: Column(
@@ -256,7 +259,7 @@ class _SupportBotScreenState extends State<SupportBotScreen> {
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),
                       side: BorderSide(
-                        color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+                        color: palette.crispBorderColor(isDark),
                       ),
                     ),
                     onPressed: () => _sendMessage(text),
@@ -270,10 +273,10 @@ class _SupportBotScreenState extends State<SupportBotScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
-                color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
+                color: palette.flatSurfaceColor(isDark),
                 border: Border(
                   top: BorderSide(
-                    color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+                    color: palette.crispBorderColor(isDark),
                   ),
                 ),
               ),
