@@ -9,6 +9,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import '../../../core/theme/models/theme_palette.dart';
 import '../../../core/services/device_status_service.dart';
 import '../../../core/utils/telemetry_math.dart';
+import '../../../core/widgets/liquid_glass/shared_living_theme_background.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/stage_provider.dart';
 import '../../../providers/world_provider.dart';
@@ -418,9 +419,10 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
     final crimson = pal.accent;
     final cardBg = pal.card;
 
-    return Scaffold(
-      backgroundColor: pal.bg,
-      appBar: AppBar(
+    return SharedLivingThemeBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         titleSpacing: 0,
@@ -485,7 +487,16 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
                   pal: pal,
                 ),
 
-                const SizedBox(height: 16),
+                if (partner != null &&
+                    (!_batteryOptExempt ||
+                        !_healthConnectPermitted ||
+                        !_usageStatsPermitted ||
+                        !_mediaListenerPermitted)) ...[
+                  const SizedBox(height: 10),
+                  _buildPermissionsBanner(pal),
+                ],
+
+                const SizedBox(height: 14),
 
                 if (partner == null)
                   Container(
@@ -642,6 +653,7 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
           ),
         ),
       ),
+      ),
     );
   }
 
@@ -682,32 +694,23 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
     final isLive2m = telemetryDt != null && DateTime.now().difference(telemetryDt).inMinutes < 2;
     final isScreenActiveNow = !isStale10m && telemetry != null && (telemetry.isDeviceUnlocked || telemetry.isScreenOn);
 
-    // Human-first presence summary
-    final summaryParts = <String>[];
-    if (telemetry != null) {
-      if (isStale10m) {
-        summaryParts.add('Last seen ${_formatRelativeTime(telemetryDt)}');
-      } else {
-        summaryParts.add(isScreenActiveNow ? 'Active on phone' : 'Screen resting');
-      }
-      if (telemetry.batteryLevel >= 0) {
-        summaryParts.add('${telemetry.batteryLevel}%${telemetry.isCharging ? ' ⚡' : ''}');
-      }
-      if (telemetry.stepsToday != null && telemetry.stepsToday! > 0) {
-        summaryParts.add('${telemetry.stepsToday} steps');
-      }
-    }
-    if (placeLabel != 'Location pending') {
-      summaryParts.add(placeLabel);
-    }
-    final humanSummary = summaryParts.isNotEmpty
-        ? summaryParts.join(' • ')
-        : 'Waiting for partner signal...';
+    final statusColor = isScreenActiveNow && !isStale10m
+        ? pal.softGreen
+        : (isStale10m ? pal.softAmber : pal.mutedInk);
+    final statusLabel = telemetry == null
+        ? 'STANDBY'
+        : (isScreenActiveNow && !isStale10m
+            ? (isLive2m ? 'LIVE • ACTIVE' : 'ACTIVE NOW')
+            : (isStale10m ? 'PHONE IDLE' : 'SCREEN OFF'));
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: pal.card,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [pal.heroStart, pal.card],
+        ),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: pal.softBorder, width: 1.0),
       ),
@@ -717,128 +720,96 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
             children: [
               GestureDetector(
                 onLongPress: _openDebugScreen,
-                child: CircleAvatar(
-                  radius: 26,
-                  backgroundColor: pal.accent.withValues(alpha: 0.14),
-                  backgroundImage: partner?.avatarUrl != null
-                      ? CachedNetworkImageProvider(partner!.avatarUrl!)
-                      : null,
-                  child: partner?.avatarUrl == null
-                      ? Text(
-                          partnerName.isNotEmpty ? partnerName[0].toUpperCase() : 'P',
-                          style: TextStyle(color: pal.primaryInk, fontWeight: FontWeight.bold, fontSize: 18),
-                        )
-                      : null,
+                child: Container(
+                  padding: const EdgeInsets.all(2),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: statusColor.withValues(alpha: 0.55),
+                      width: 1.6,
+                    ),
+                  ),
+                  child: CircleAvatar(
+                    radius: 23,
+                    backgroundColor: pal.accent.withValues(alpha: 0.14),
+                    backgroundImage: partner?.avatarUrl != null
+                        ? CachedNetworkImageProvider(partner!.avatarUrl!)
+                        : null,
+                    child: partner?.avatarUrl == null
+                        ? Text(
+                            partnerName.isNotEmpty ? partnerName[0].toUpperCase() : 'P',
+                            style: TextStyle(color: pal.primaryInk, fontWeight: FontWeight.bold, fontSize: 17),
+                          )
+                        : null,
+                  ),
                 ),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Wrap(
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 8,
-                      runSpacing: 4,
+                    Row(
                       children: [
-                        Text(
-                          partnerName,
-                          style: TextStyle(
-                            fontSize: 16.5,
-                            fontWeight: FontWeight.bold,
-                            color: pal.primaryInk,
+                        Flexible(
+                          child: Text(
+                            partnerName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                              color: pal.primaryInk,
+                            ),
                           ),
                         ),
-                        if (stage.isTelemetryRequestPending)
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: pal.softAmber.withOpacity(0.18),
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: pal.softAmber.withOpacity(0.4), width: 0.8),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: statusColor.withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (stage.isTelemetryRequestPending) ...[
                                 SizedBox(
                                   width: 8,
                                   height: 8,
-                                  child: CircularProgressIndicator(strokeWidth: 1.5, color: pal.softAmber),
-                                ),
-                                const SizedBox(width: 5),
-                                Text(
-                                  'REFRESHING SIGNAL...',
-                                  style: TextStyle(
-                                    fontSize: 8.5,
-                                    fontWeight: FontWeight.w800,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 1.5,
                                     color: pal.softAmber,
                                   ),
                                 ),
+                                const SizedBox(width: 5),
                               ],
-                            ),
-                          )
-                        else if (isLive2m)
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: pal.softGreen.withOpacity(0.18),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              'LIVE • JUST NOW',
-                              style: TextStyle(
-                                fontSize: 9,
-                                fontWeight: FontWeight.w800,
-                                color: pal.softGreen,
+                              Text(
+                                stage.isTelemetryRequestPending ? 'SYNCING' : statusLabel,
+                                style: TextStyle(
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.4,
+                                  color: stage.isTelemetryRequestPending ? pal.softAmber : statusColor,
+                                ),
                               ),
-                            ),
-                          ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: isStale10m
-                                ? pal.softAmber.withOpacity(0.16)
-                                : (isScreenActiveNow
-                                    ? pal.softGreen.withOpacity(0.16)
-                                    : pal.accent.withOpacity(0.15)),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            telemetry == null
-                                ? 'STANDBY'
-                                : (isScreenActiveNow && !isStale10m
-                                    ? 'ACTIVE NOW'
-                                    : (isStale10m ? 'PHONE IDLE' : 'SCREEN OFF')),
-                            style: TextStyle(
-                              fontSize: 9,
-                              fontWeight: FontWeight.w800,
-                              color: isScreenActiveNow && !isStale10m
-                                  ? pal.softGreen
-                                  : (isStale10m ? pal.softAmber : pal.mutedInk),
-                            ),
+                            ],
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 5),
+                    const SizedBox(height: 4),
                     Text(
-                      humanSummary,
-                      style: TextStyle(
-                        fontSize: 12.2,
-                        color: pal.primaryInk.withValues(alpha: 0.9),
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      '📍 $placeLabel${pLoc?.accuracy != null ? ' (±${pLoc.accuracy!.toStringAsFixed(0)}m)' : ''} • Synced $lastUpdated',
-                      style: TextStyle(fontSize: 11.2, color: pal.mutedInk),
+                      '📍 $placeLabel${pLoc?.accuracy != null ? ' (±${pLoc.accuracy!.toStringAsFixed(0)}m)' : ''} • $lastUpdated',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 11.5, color: pal.mutedInk, fontWeight: FontWeight.w500),
                     ),
                     if (world.liveDistanceKm != null) ...[
                       const SizedBox(height: 2),
                       Text(
-                        'Distance from you: ${world.formattedLiveDistance}',
-                        style: TextStyle(fontSize: 11.5, color: pal.softBlush, fontWeight: FontWeight.w600),
+                        '${world.formattedLiveDistance} apart',
+                        style: TextStyle(fontSize: 11.2, color: pal.softBlush, fontWeight: FontWeight.w700),
                       ),
                     ],
                   ],
@@ -846,9 +817,9 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
             decoration: BoxDecoration(
               color: pal.subtleFill,
               borderRadius: BorderRadius.circular(14),
@@ -858,13 +829,14 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
               children: [
                 Expanded(
                   child: Text(
-                    'Share my live device telemetry with partner',
-                    style: TextStyle(fontSize: 11.5, color: pal.primaryInk),
+                    'Share my live device telemetry',
+                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500, color: pal.primaryInk),
                   ),
                 ),
                 Switch.adaptive(
                   value: stage.isTelemetrySharingEnabled,
                   activeColor: pal.accent,
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   onChanged: (val) {
                     HapticFeedback.selectionClick();
                     stage.setTelemetrySharingEnabled(val);
@@ -873,108 +845,71 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
               ],
             ),
           ),
-          if (!_batteryOptExempt || !_healthConnectPermitted || !_usageStatsPermitted || !_mediaListenerPermitted) ...[
-            const SizedBox(height: 10),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: pal.subtleFill,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: pal.softBorder, width: 1.0),
-              ),
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 6,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Text(
-                    'Keep live stats accurate:',
-                    style: TextStyle(fontSize: 11.5, color: pal.mutedInk, fontWeight: FontWeight.w600),
-                  ),
-                  if (!_usageStatsPermitted)
-                    InkWell(
-                      onTap: () async {
-                        await DeviceStatusService.openUsageStatsSettings();
-                        await Future.delayed(const Duration(milliseconds: 500));
-                        await _loadPermissionsAndSnapTrail();
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: pal.softBlue.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: pal.softBlue.withValues(alpha: 0.5), width: 1.0),
-                        ),
-                        child: Text(
-                          'Enable Screen/Unlocks',
-                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: pal.primaryInk),
-                        ),
-                      ),
-                    ),
-                  if (!_mediaListenerPermitted)
-                    InkWell(
-                      onTap: () async {
-                        await DeviceStatusService.openMediaListenerSettings();
-                        await Future.delayed(const Duration(milliseconds: 500));
-                        await _loadPermissionsAndSnapTrail();
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: pal.softViolet.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: pal.softViolet.withValues(alpha: 0.5), width: 1.0),
-                        ),
-                        child: Text(
-                          'Enable Now Listening',
-                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: pal.primaryInk),
-                        ),
-                      ),
-                    ),
-                  if (!_batteryOptExempt)
-                    InkWell(
-                      onTap: () async {
-                        await DeviceStatusService.requestIgnoreBatteryOptimizations();
-                        await _loadPermissionsAndSnapTrail();
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: pal.softAmber.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: pal.softAmber.withValues(alpha: 0.5), width: 1.0),
-                        ),
-                        child: Text(
-                          'Disable Battery Opt',
-                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: pal.primaryInk),
-                        ),
-                      ),
-                    ),
-                  if (!_healthConnectPermitted)
-                    InkWell(
-                      onTap: () async {
-                        await DeviceStatusService.requestHealthConnectPermissions();
-                        await _loadPermissionsAndSnapTrail();
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: pal.softGreen.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: pal.softGreen.withValues(alpha: 0.5), width: 1.0),
-                        ),
-                        child: Text(
-                          'Connect Health Steps',
-                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: pal.primaryInk),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
         ],
+      ),
+    );
+  }
+
+  Widget _buildPermissionsBanner(DossierPalette pal) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+      decoration: BoxDecoration(
+        color: pal.card,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: pal.softBorder, width: 1.0),
+      ),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 6,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Text(
+            'Accuracy setup:',
+            style: TextStyle(fontSize: 11, color: pal.mutedInk, fontWeight: FontWeight.w700),
+          ),
+          if (!_usageStatsPermitted)
+            _permissionChip('Screen & Unlocks', pal.softBlue, pal, () async {
+              await DeviceStatusService.openUsageStatsSettings();
+              await Future.delayed(const Duration(milliseconds: 500));
+              await _loadPermissionsAndSnapTrail();
+            }),
+          if (!_mediaListenerPermitted)
+            _permissionChip('Now Listening', pal.softViolet, pal, () async {
+              await DeviceStatusService.openMediaListenerSettings();
+              await Future.delayed(const Duration(milliseconds: 500));
+              await _loadPermissionsAndSnapTrail();
+            }),
+          if (!_batteryOptExempt)
+            _permissionChip('Battery Opt', pal.softAmber, pal, () async {
+              await DeviceStatusService.requestIgnoreBatteryOptimizations();
+              await _loadPermissionsAndSnapTrail();
+            }),
+          if (!_healthConnectPermitted)
+            _permissionChip('Health Steps', pal.softGreen, pal, () async {
+              await DeviceStatusService.requestHealthConnectPermissions();
+              await _loadPermissionsAndSnapTrail();
+            }),
+        ],
+      ),
+    );
+  }
+
+  Widget _permissionChip(String label, Color tint, DossierPalette pal, VoidCallback onTap) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+        decoration: BoxDecoration(
+          color: tint.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: tint.withValues(alpha: 0.45), width: 1.0),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: pal.primaryInk),
+        ),
       ),
     );
   }
@@ -994,9 +929,9 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
     final screenLabel = telemetry == null
         ? 'Awaiting signal'
         : isStaleSync
-            ? 'Device offline • Last synced ${_formatRelativeTime(lastUpdatedDt)}'
+            ? 'Phone Idle'
             : (telemetry.isDeviceUnlocked
-                ? 'Screen On • Unlocked'
+                ? 'Unlocked'
                 : (telemetry.isScreenOn ? 'Screen On' : 'Screen Off'));
 
     final todayKey = TelemetryMath.localDateKeyFor(
@@ -1033,12 +968,12 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
     final unlockSub = telemetry == null
         ? 'Needs partner app active'
         : isStaleSync
-            ? 'Phone offline/idle • $screenTotalLabel today • $effectiveUnlocks unlocks'
+            ? 'Synced ${_formatRelativeTime(lastUpdatedDt)} · $screenTotalLabel today · $effectiveUnlocks unlocks'
             : (isScreenActive
-                ? '${activeSessionMins > 0 ? 'On for ${activeSessionMins}m now • ' : 'Active now • '}$screenTotalLabel today • $effectiveUnlocks unlocks'
+                ? '${activeSessionMins > 0 ? '${activeSessionMins}m session · ' : 'Active · '}$screenTotalLabel today · $effectiveUnlocks unlocks'
                 : (telemetry.lastLockedAt != null
-                    ? 'Screen turned off ${_formatExactAndRelative(telemetry.lastLockedAt)}\n$effectiveUnlocks unlocks today • Screen $screenTotalLabel today'
-                    : 'Screen resting • $effectiveUnlocks unlocks today • Screen $screenTotalLabel today'));
+                    ? 'Off ${_formatRelativeTime(telemetry.lastLockedAt)} · $screenTotalLabel today · $effectiveUnlocks unlocks'
+                    : '$screenTotalLabel today · $effectiveUnlocks unlocks'));
 
     final netAge = TelemetryMath.formatAgeLabel(telemetry?.networkUpdatedAt);
     final netStale = TelemetryMath.isTimestampStale(telemetry?.networkUpdatedAt);
@@ -1173,119 +1108,125 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
 
     return Column(
       children: [
-        // Row 1 (Bento 2-col): Screen Activity + Pages of Us App Activity
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: _metricTile(
-                icon: isScreenActive ? Icons.lock_open_rounded : Icons.lock_outline_rounded,
-                title: 'SCREEN & UNLOCKS',
-                value: screenLabel,
-                subtitle: unlockSub,
-                accent: isScreenActive ? pal.softGreen : pal.mutedInk,
-                pal: pal,
+        // Row 1 (Equal-height Bento 2-col): Screen Activity + Pages of Us App Activity
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: _metricTile(
+                  icon: isScreenActive ? Icons.lock_open_rounded : Icons.lock_outline_rounded,
+                  title: 'SCREEN & UNLOCKS',
+                  value: screenLabel,
+                  subtitle: unlockSub,
+                  accent: isScreenActive ? pal.softGreen : pal.mutedInk,
+                  pal: pal,
+                ),
               ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Builder(
-                builder: (context) {
-                  final appSec = isTelemetryToday ? (telemetry?.appTimeSecondsToday ?? 0) : 0;
-                  final appMins = appSec ~/ 60;
-                  final appTodayStr = appMins >= 60 ? '${appMins ~/ 60}h ${appMins % 60}m' : '${appMins}m';
-                  final isInAppNow = isTelemetryToday &&
-                      (telemetry?.appInForeground == true) &&
-                      telemetry?.lastActivityAt != null &&
-                      DateTime.now().difference(telemetry!.lastActivityAt!.toLocal()).inMinutes < 3;
-                  final appVal = telemetry == null
-                      ? 'Awaiting signal'
-                      : (isInAppNow ? 'In App now' : 'Away');
-                  final appSub = telemetry == null
-                      ? 'Awaiting status'
-                      : (telemetry.lastActivityAt != null
-                          ? 'Active ${_formatRelativeTime(telemetry.lastActivityAt)} · $appTodayStr today'
-                          : '$appTodayStr in app today');
-                  return _metricTile(
-                    icon: isInAppNow ? Icons.visibility_rounded : Icons.phone_android_rounded,
-                    title: 'APP ACTIVITY',
-                    value: appVal,
-                    subtitle: appSub,
-                    accent: isInAppNow ? pal.softGreen : pal.mutedInk,
-                    pal: pal,
-                  );
-                },
+              const SizedBox(width: 10),
+              Expanded(
+                child: Builder(
+                  builder: (context) {
+                    final appSec = isTelemetryToday ? (telemetry?.appTimeSecondsToday ?? 0) : 0;
+                    final appMins = appSec ~/ 60;
+                    final appTodayStr = appMins >= 60 ? '${appMins ~/ 60}h ${appMins % 60}m' : '${appMins}m';
+                    final isInAppNow = isTelemetryToday &&
+                        (telemetry?.appInForeground == true) &&
+                        telemetry?.lastActivityAt != null &&
+                        DateTime.now().difference(telemetry!.lastActivityAt!.toLocal()).inMinutes < 3;
+                    final appVal = telemetry == null
+                        ? 'Awaiting signal'
+                        : (isInAppNow ? 'In App Now' : 'Away');
+                    final appSub = telemetry == null
+                        ? 'Awaiting status'
+                        : (telemetry.lastActivityAt != null
+                            ? 'Active ${_formatRelativeTime(telemetry.lastActivityAt)} · $appTodayStr today'
+                            : '$appTodayStr in app today');
+                    return _metricTile(
+                      icon: isInAppNow ? Icons.visibility_rounded : Icons.phone_android_rounded,
+                      title: 'APP ACTIVITY',
+                      value: appVal,
+                      subtitle: appSub,
+                      accent: isInAppNow ? pal.softGreen : pal.mutedInk,
+                      pal: pal,
+                    );
+                  },
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
         const SizedBox(height: 10),
 
-        // Row 2 (Bento 2-col): Network + Battery (with charging icon)
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: _metricTile(
-                icon: telemetry?.networkType == 'wifi'
-                    ? Icons.wifi_rounded
-                    : (telemetry?.networkType == 'offline'
-                        ? Icons.wifi_off_rounded
-                        : Icons.signal_cellular_alt_rounded),
-                title: 'NETWORK',
-                value: netLabel,
-                subtitle: netSub,
-                accent: netStale ? pal.softAmber : pal.softBlue,
-                pal: pal,
+        // Row 2 (Equal-height Bento 2-col): Network + Battery
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: _metricTile(
+                  icon: telemetry?.networkType == 'wifi'
+                      ? Icons.wifi_rounded
+                      : (telemetry?.networkType == 'offline'
+                          ? Icons.wifi_off_rounded
+                          : Icons.signal_cellular_alt_rounded),
+                  title: 'NETWORK',
+                  value: netLabel,
+                  subtitle: netSub,
+                  accent: netStale ? pal.softAmber : pal.softBlue,
+                  pal: pal,
+                ),
               ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _metricTile(
-                icon: telemetry?.isCharging == true
-                    ? Icons.battery_charging_full_rounded
-                    : Icons.battery_std_rounded,
-                title: 'BATTERY',
-                value: batLabel,
-                subtitle: batSub,
-                accent: batStale
-                    ? pal.softAmber
-                    : (telemetry?.isCharging == true ? pal.softGreen : pal.softBlue),
-                pal: pal,
+              const SizedBox(width: 10),
+              Expanded(
+                child: _metricTile(
+                  icon: telemetry?.isCharging == true
+                      ? Icons.battery_charging_full_rounded
+                      : Icons.battery_std_rounded,
+                  title: 'BATTERY',
+                  value: batLabel,
+                  subtitle: batSub,
+                  accent: batStale
+                      ? pal.softAmber
+                      : (telemetry?.isCharging == true ? pal.softGreen : pal.softBlue),
+                  pal: pal,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
         const SizedBox(height: 10),
 
-        // Row 3 (Bento 2-col): Alert / Ringer Mode + Movement & GPS
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: _metricTile(
-                icon: ringerIcon,
-                title: 'ALERT MODE',
-                value: soundLabel,
-                subtitle: soundSub,
-                accent: (telemetry?.isDndOn == true || telemetry?.ringerMode == 'silent')
-                    ? pal.softAmber
-                    : pal.softViolet,
-                pal: pal,
+        // Row 3 (Equal-height Bento 2-col): Alert / Ringer Mode + Movement & GPS
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: _metricTile(
+                  icon: ringerIcon,
+                  title: 'ALERT MODE',
+                  value: soundLabel,
+                  subtitle: soundSub,
+                  accent: (telemetry?.isDndOn == true || telemetry?.ringerMode == 'silent')
+                      ? pal.softAmber
+                      : pal.softViolet,
+                  pal: pal,
+                ),
               ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _metricTile(
-                icon: Icons.directions_run_rounded,
-                title: 'MOVEMENT & GPS',
-                value: moveLabel,
-                subtitle: gpsAccSub,
-                accent: pal.accent,
-                pal: pal,
+              const SizedBox(width: 10),
+              Expanded(
+                child: _metricTile(
+                  icon: Icons.directions_run_rounded,
+                  title: 'MOVEMENT & GPS',
+                  value: moveLabel,
+                  subtitle: gpsAccSub,
+                  accent: pal.accent,
+                  pal: pal,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
         if (telemetry?.ambientUpdatedAt != null && !ambientLabel.toLowerCase().contains('resting')) ...[
           const SizedBox(height: 10),
@@ -1423,18 +1364,28 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
             final appStr = appM >= 60 ? '${appM ~/ 60}h ${appM % 60}m' : '${appM}m';
             final scrM = day.screenTimeSeconds ~/ 60;
             final scrStr = scrM >= 60 ? '${scrM ~/ 60}h ${scrM % 60}m' : '${scrM}m';
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 6),
+            return Container(
+              margin: const EdgeInsets.only(bottom: 7),
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+              decoration: BoxDecoration(
+                color: pal.subtleFill,
+                borderRadius: BorderRadius.circular(12),
+              ),
               child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
                     dateLabel,
                     style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: pal.primaryInk),
                   ),
-                  Text(
-                    'Screen: $scrStr · ${day.unlockCount} unlocks · App: $appStr',
-                    style: TextStyle(fontSize: 11.5, color: pal.mutedInk),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Screen $scrStr · ${day.unlockCount} unlocks · App $appStr',
+                      textAlign: TextAlign.end,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 11, color: pal.mutedInk),
+                    ),
                   ),
                 ],
               ),
@@ -1592,36 +1543,49 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
       ),
       child: Column(
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: _statBox('TODAY DISTANCE', '${todayKm.toStringAsFixed(2)} km', pal.accent, pal),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _statBox('STEPS TODAY', stepsText, pal.softGreen, pal),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _statBox('WALKING TIME', '$walkMins min', pal.softAmber, pal),
-              ),
-            ],
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: _statBox('TODAY DISTANCE', '${todayKm.toStringAsFixed(2)} km', pal.accent, pal),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _statBox('STEPS TODAY', stepsText, pal.softGreen, pal),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: _statBox('7-DAY TRAIL', '${weekKm.toStringAsFixed(1)} km', pal.softBlue, pal),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _statBox('30-DAY TRAIL', '${monthKm.toStringAsFixed(1)} km', pal.softViolet, pal),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _statBox('APP TIME', '${appMins}m • $stayPointCount stops', pal.softBlush, pal),
-              ),
-            ],
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: _statBox('WALKING TIME', '$walkMins min', pal.softAmber, pal),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _statBox('APP TIME TODAY', '${appMins}m', pal.softBlush, pal),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: _statBox('7-DAY TRAIL', '${weekKm.toStringAsFixed(1)} km', pal.softBlue, pal),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _statBox('30-DAY TRAIL', '${monthKm.toStringAsFixed(1)} km', pal.softViolet, pal),
+                ),
+              ],
+            ),
           ),
           if (metrics.discrepancy != null && metrics.discrepancy!.hasDiscrepancy) ...[
             const SizedBox(height: 8),
@@ -1643,6 +1607,13 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
           Divider(color: pal.softBorder, height: 1),
           const SizedBox(height: 10),
           _detailRow(Icons.flag_outlined, 'Started Today At', origin, pal),
+          const SizedBox(height: 6),
+          _detailRow(
+            Icons.place_outlined,
+            'Zone Stops Today',
+            '$stayPointCount ${stayPointCount == 1 ? 'stop' : 'stops'} recorded',
+            pal,
+          ),
           if (world.partnerStayPointsToday.isNotEmpty) ...[
             const SizedBox(height: 6),
             () {
@@ -1743,8 +1714,69 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
     required DossierPalette pal,
     bool fullWidth = false,
   }) {
+    if (!fullWidth) {
+      return Container(
+        padding: const EdgeInsets.all(13),
+        decoration: BoxDecoration(
+          color: pal.card,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: pal.softBorder),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 26,
+                  height: 26,
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: 0.14),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(icon, size: 14, color: accent),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 9.2,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.7,
+                      color: pal.mutedInk,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 9),
+            Text(
+              value,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w800,
+                color: pal.primaryInk,
+                height: 1.2,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              subtitle,
+              softWrap: true,
+              style: TextStyle(fontSize: 11, height: 1.32, color: pal.mutedInk),
+            ),
+          ],
+        ),
+      );
+    }
+
     return Container(
-      width: fullWidth ? double.infinity : null,
+      width: double.infinity,
       padding: const EdgeInsets.all(13),
       decoration: BoxDecoration(
         color: pal.card,
@@ -1755,14 +1787,14 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            padding: const EdgeInsets.all(8),
+            padding: const EdgeInsets.all(9),
             decoration: BoxDecoration(
-              color: accent.withOpacity(0.14),
+              color: accent.withValues(alpha: 0.14),
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, size: 17, color: accent),
+            child: Icon(icon, size: 18, color: accent),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 11),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1770,7 +1802,7 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
                 Text(
                   title,
                   style: TextStyle(
-                    fontSize: 9,
+                    fontSize: 9.2,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 0.7,
                     color: pal.mutedInk,
@@ -1781,8 +1813,8 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
                   value,
                   softWrap: true,
                   style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.bold,
+                    fontSize: 13.8,
+                    fontWeight: FontWeight.w800,
                     color: pal.primaryInk,
                   ),
                 ),
@@ -1790,7 +1822,7 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
                 Text(
                   subtitle,
                   softWrap: true,
-                  style: TextStyle(fontSize: 10.5, height: 1.3, color: pal.mutedInk),
+                  style: TextStyle(fontSize: 11, height: 1.32, color: pal.mutedInk),
                 ),
               ],
             ),
