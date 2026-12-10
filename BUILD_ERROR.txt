@@ -83,33 +83,33 @@ warning • The value of the local variable 'existingSpace' isn't used. Try remo
    info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/auth/widgets/pairing_modal.dart:108:62 • deprecated_member_use
    info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/auth/widgets/pairing_modal.dart:276:45 • deprecated_member_use
    info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/auth/widgets/pairing_modal.dart:278:64 • deprecated_member_use
-   info • 'activeColor' is deprecated and shouldn't be used. Use activeThumbColor or activeTrackColor instead. This feature was deprecated after v3.31.0-2.0.pre. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:860:19 • deprecated_member_use
-warning • The operand can't be 'null', so the condition is always 'true'. Remove the condition • lib/features/dossier/screens/obsession_dossier_screen.dart:978:55 • unnecessary_null_comparison
-warning • The receiver can't be null, so the null-aware operator '?.' is unnecessary. Try replacing the operator '?.' with '.' • lib/features/dossier/screens/obsession_dossier_screen.dart:981:54 • invalid_null_aware_operator
-warning • The receiver can't be null, so the null-aware operator '?.' is unnecessary. Try replacing the operator '?.' with '.' • lib/features/dossier/screens/obsession_dossier_screen.dart:982:52 • invalid_null_aware_operator
-warning • The receiver can't be null, so the null-aware operator '?.' is unnecessary. Try replacing the operator '?.' with '.' • lib/features/dossier/screens/obsession_dossier_screen.dart:1126:21 • invalid_null_aware_operator
-warning • The receiver can't be null, so the null-aware operator '?.' is unnecessary. Try replacing the operator '?.' with '.' • lib/features/dossier/screens/obsession_dossier_screen.dart:1162:65 • invalid_null_aware_operator
-warning • The receiver can't be null, so the null-aware operator '?.' is unnecessary. Try replacing the operator '?.' with '.' • lib/features/dossier/screens/obsession_dossier_screen.dart:1166:35 • invalid_null_aware_operator
-warning • The receiver can't be null, so the null-aware operator '?.' is unnecessary. Try replacing the operator '?.' with '.' • lib/features/dossier/screens/obsession_dossier_screen.dart:1167:34 • invalid_null_aware_operator
-warning • The '!' will have no effect because the receiver can't be null. Try removing the '!' operator • lib/features/dossier/screens/obsession_dossier_screen.dart:1168:60 • unnecessary_non_null_assertion
-warning • The operand can't be 'null', so the condition is always 'true'. Remove the condition • lib/features/dossier/screens/obsession_dossier_screen.dart:1341:55 • unnecessary_null_comparison
-warning • The '!' will have no effect because the receiver can't be null. Try removing the '!' operator • lib/features/dossier/screens/obsession_dossier_screen.dart:1341:84 • unnecessary_non_null_assertion
-warning • The value of the local variable 'mood' isn't used. Try removing the variable or using it • lib/features/dossier/screens/obsession_dossier_screen.dart:1567:11 • unused_local_variable
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:1688:42 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:2022:51 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:2062:58 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:2064:64 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:2086:41 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:2160:56 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:2162:62 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:2200:79 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:2246:41 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:2248:60 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:2274:42 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:2334:41 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:2363:41 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:2486:38 • deprecated_member_use
-   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:2489:71 • deprecated_member_use
+   info • 'activeColor' is deprecated and shouldn't be used. Use activeThumbColor or activeTrackColor instead. This feature was deprecated after v3.31.0-2.0.pre. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:864:19 • deprecated_member_use
+warning • The operand can't be 'null', so the condition is always 'true'. Remove the condition • lib/features/dossier/screens/obsession_dossier_screen.dart:982:55 • unnecessary_null_comparison
+warning • The receiver can't be null, so the null-aware operator '?.' is unnecessary. Try replacing the operator '?.' with '.' • lib/features/dossier/screens/obsession_dossier_screen.dart:985:54 • invalid_null_aware_operator
+warning • The receiver can't be null, so the null-aware operator '?.' is unnecessary. Try replacing the operator '?.' with '.' • lib/features/dossier/screens/obsession_dossier_screen.dart:986:52 • invalid_null_aware_operator
+warning • The receiver can't be null, so the null-aware operator '?.' is unnecessary. Try replacing the operator '?.' with '.' • lib/features/dossier/screens/obsession_dossier_screen.dart:1152:21 • invalid_null_aware_operator
+warning • The receiver can't be null, so the null-aware operator '?.' is unnecessary. Try replacing the operator '?.' with '.' • lib/features/dossier/screens/obsession_dossier_screen.dart:1188:65 • invalid_null_aware_operator
+warning • The receiver can't be null, so the null-aware operator '?.' is unnecessary. Try replacing the operator '?.' with '.' • lib/features/dossier/screens/obsession_dossier_screen.dart:1192:35 • invalid_null_aware_operator
+warning • The receiver can't be null, so the null-aware operator '?.' is unnecessary. Try replacing the operator '?.' with '.' • lib/features/dossier/screens/obsession_dossier_screen.dart:1193:34 • invalid_null_aware_operator
+warning • The '!' will have no effect because the receiver can't be null. Try removing the '!' operator • lib/features/dossier/screens/obsession_dossier_screen.dart:1194:60 • unnecessary_non_null_assertion
+warning • The operand can't be 'null', so the condition is always 'true'. Remove the condition • lib/features/dossier/screens/obsession_dossier_screen.dart:1367:55 • unnecessary_null_comparison
+warning • The '!' will have no effect because the receiver can't be null. Try removing the '!' operator • lib/features/dossier/screens/obsession_dossier_screen.dart:1367:84 • unnecessary_non_null_assertion
+warning • The value of the local variable 'mood' isn't used. Try removing the variable or using it • lib/features/dossier/screens/obsession_dossier_screen.dart:1593:11 • unused_local_variable
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:1714:42 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:2048:51 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:2088:58 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:2090:64 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:2112:41 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:2186:56 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:2188:62 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:2226:79 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:2272:41 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:2274:60 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:2300:42 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:2360:41 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:2389:41 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:2512:38 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/dossier/screens/obsession_dossier_screen.dart:2515:71 • deprecated_member_use
    info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/memories/screens/letter_book_screen.dart:522:37 • deprecated_member_use
    info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/memories/screens/letter_book_screen.dart:552:74 • deprecated_member_use
    info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss. Try replacing the use of the deprecated member with the replacement • lib/features/memories/screens/letter_book_screen.dart:560:66 • deprecated_member_use
@@ -940,14 +940,14 @@ warning • Unused import: 'package:pages_of_us/core/theme/models/theme_palette.
    info • 'green' is deprecated and shouldn't be used. Use (*.g * 255.0).round().clamp(0, 255). Try replacing the use of the deprecated member with the replacement • test/theme_contrast_test.dart:19:29 • deprecated_member_use
    info • 'blue' is deprecated and shouldn't be used. Use (*.b * 255.0).round().clamp(0, 255). Try replacing the use of the deprecated member with the replacement • test/theme_contrast_test.dart:20:29 • deprecated_member_use
 
-876 issues found. (ran in 13.1s)
+876 issues found. (ran in 12.6s)
 === FLUTTER TEST ===
 
 ::group::✅ Passing tests
 ✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/rich_letter_and_vault_test.dart: VaultItem memory counts & grammar returns 0 memories when completely empty instead of inflating to 1
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/watch_together_test.dart: WatchPlayback - Sync Model & Sequence Ordering serializes and parses actionSeq and playback fields cleanly
 ✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/rich_letter_and_vault_test.dart: VaultItem memory counts & grammar uses singular grammar for exactly 1 memory
 ✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/rich_letter_and_vault_test.dart: VaultItem memory counts & grammar counts photos, video, voice note, and letter accurately
+✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/watch_together_test.dart: WatchPlayback - Sync Model & Sequence Ordering serializes and parses actionSeq and playback fields cleanly
 ✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/watch_together_test.dart: WatchVideoService - HD Stream Quality Ordering extractSelectableQualities prioritizes HD variants ahead of SD/360p
 ✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/rich_letter_and_vault_test.dart: RichLetterDocument & WysiwygLetterController parses legacy Markdown and inline image tags without leaving raw tokens
 ✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/rich_letter_and_vault_test.dart: RichLetterDocument & WysiwygLetterController round-trips v2 JSON with WYSIWYG typing, selection toggling, and lists
@@ -966,7 +966,7 @@ warning • Unused import: 'package:pages_of_us/core/theme/models/theme_palette.
 ✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/ownership_and_delete_test.dart: Legacy UID Recovery, Isolation & Velvet Dossier Palette TelemetryMath ignores corrupted step-counter overflows (> 80000) and impossible walking minutes
 ✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/ownership_and_delete_test.dart: Legacy UID Recovery, Isolation & Velvet Dossier Palette universal couple isolation: two couples sharing the exact same nickname never leak or claim each other
 ✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/ownership_and_delete_test.dart: Legacy UID Recovery, Isolation & Velvet Dossier Palette midnight rollover clears stale yesterday steps, distance, and walking minutes cleanly
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/ownership_and_delete_test.dart: Legacy UID Recovery, Isolation & Velvet Dossier Palette SharedLivingThemeBackground produces distinct non-identical gradients per theme in light & dark mode
+✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/ownership_and_delete_test.dart: Legacy UID Recovery, Isolation & Velvet Dossier Palette SharedLivingThemeBackground produces distinct atmosphere per theme set in light & dark mode
 ✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/telemetry_math_test.dart: TelemetryMath - Local Midnight & Daily Summary localDateKeyFor respects local timezone offset and pads month/day
 ✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/telemetry_math_test.dart: TelemetryMath - Local Midnight & Daily Summary DailyActivitySummary roundtrips cleanly to and from JSON
 ✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/telemetry_math_test.dart: TelemetryMath - Step Baseline & Reboot Recovery initial baseline does not attribute historical boot steps to today
@@ -978,40 +978,16 @@ warning • Unused import: 'package:pages_of_us/core/theme/models/theme_palette.
 ✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/telemetry_math_test.dart: TelemetryMath - Shared Partner Resolution & Discrepancy never fabricates steps from distance when step sources are unavailable
 ✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/telemetry_math_test.dart: TelemetryMath - Shared Partner Resolution & Discrepancy checkStepsVsDistanceDiscrepancy flags impossible step-vs-GPS combinations
 ✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/telemetry_math_test.dart: TelemetryMath - Shared Partner Resolution & Discrepancy isTimestampStale & formatAgeLabel report staleness accurately
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Registry contains all 15 themes
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Sanctuary Obsidian" (default_sanctuary) passes WCAG AA (>= 4.5:1) in Light Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Sanctuary Obsidian" (default_sanctuary) passes WCAG AA (>= 4.5:1) in Dark Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Sunset Chai" (sunset_chai) passes WCAG AA (>= 4.5:1) in Light Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Sunset Chai" (sunset_chai) passes WCAG AA (>= 4.5:1) in Dark Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Cashmere Oat" (cashmere_oat) passes WCAG AA (>= 4.5:1) in Light Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Cashmere Oat" (cashmere_oat) passes WCAG AA (>= 4.5:1) in Dark Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Velvet Noir" (velvet_noir) passes WCAG AA (>= 4.5:1) in Light Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Velvet Noir" (velvet_noir) passes WCAG AA (>= 4.5:1) in Dark Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Midnight Rain" (midnight_rain) passes WCAG AA (>= 4.5:1) in Light Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Midnight Rain" (midnight_rain) passes WCAG AA (>= 4.5:1) in Dark Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Lavender Dream" (lavender_dream) passes WCAG AA (>= 4.5:1) in Light Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Lavender Dream" (lavender_dream) passes WCAG AA (>= 4.5:1) in Dark Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Sky & Mint" (sky_and_mint) passes WCAG AA (>= 4.5:1) in Light Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Sky & Mint" (sky_and_mint) passes WCAG AA (>= 4.5:1) in Dark Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Rose Quartz" (rose_quartz) passes WCAG AA (>= 4.5:1) in Light Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Rose Quartz" (rose_quartz) passes WCAG AA (>= 4.5:1) in Dark Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Ocean Glow" (ocean_glow) passes WCAG AA (>= 4.5:1) in Light Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Ocean Glow" (ocean_glow) passes WCAG AA (>= 4.5:1) in Dark Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Golden Hour" (golden_hour) passes WCAG AA (>= 4.5:1) in Light Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Golden Hour" (golden_hour) passes WCAG AA (>= 4.5:1) in Dark Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Cherry Blossom" (cherry_blossom) passes WCAG AA (>= 4.5:1) in Light Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Cherry Blossom" (cherry_blossom) passes WCAG AA (>= 4.5:1) in Dark Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Northern Lights" (northern_lights) passes WCAG AA (>= 4.5:1) in Light Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Northern Lights" (northern_lights) passes WCAG AA (>= 4.5:1) in Dark Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Peach Fizz" (peach_fizz) passes WCAG AA (>= 4.5:1) in Light Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Peach Fizz" (peach_fizz) passes WCAG AA (>= 4.5:1) in Dark Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Moonlit Blue" (moonlit_blue) passes WCAG AA (>= 4.5:1) in Light Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Moonlit Blue" (moonlit_blue) passes WCAG AA (>= 4.5:1) in Dark Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Forest Mist" (forest_mist) passes WCAG AA (>= 4.5:1) in Light Mode
-✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Forest Mist" (forest_mist) passes WCAG AA (>= 4.5:1) in Dark Mode
+✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Registry contains Simple B&W and all curated theme sets
+✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Simple B&W" (none) passes WCAG AA (>= 4.5:1) in Light Mode
+✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Simple B&W" (none) passes WCAG AA (>= 4.5:1) in Dark Mode
+✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Warm Linen" (warm_linen) passes WCAG AA (>= 4.5:1) in Light Mode
+✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Warm Linen" (warm_linen) passes WCAG AA (>= 4.5:1) in Dark Mode
+✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Embroidered Garden" (embroidered_garden) passes WCAG AA (>= 4.5:1) in Light Mode
+✅ /home/runner/work/PAGES-OF-US-/PAGES-OF-US-/test/theme_contrast_test.dart: Shared Live Theme System - WCAG AA Contrast Tests Theme "Embroidered Garden" (embroidered_garden) passes WCAG AA (>= 4.5:1) in Dark Mode
 ::endgroup::
 
-🎉 65 tests passed.
+🎉 41 tests passed.
 === FLUTTER BUILD LOG ===
 Upgrading gradle.properties
 Upgrading gradle.properties
@@ -1064,8 +1040,8 @@ Error resolving plugin [id: 'dev.flutter.flutter-plugin-loader', version: '1.0.0
 > Run with --scan to get full insights.
 > Get more help at https://help.gradle.org.
 
-BUILD FAILED in 35s
-Running Gradle task 'assembleRelease'...                           35.6s
+BUILD FAILED in 34s
+Running Gradle task 'assembleRelease'...                           34.6s
 [!] Gradle threw an error while downloading artifacts from the network.
 Retrying Gradle Build: #1, wait time: 100ms
 Running Gradle task 'assembleRelease'...                        
@@ -1118,6 +1094,6 @@ Error resolving plugin [id: 'dev.flutter.flutter-plugin-loader', version: '1.0.0
 > Get more help at https://help.gradle.org.
 
 BUILD FAILED in 15s
-Running Gradle task 'assembleRelease'...                           15.9s
+Running Gradle task 'assembleRelease'...                           16.0s
 [!] Gradle threw an error while downloading artifacts from the network.
 Gradle task assembleRelease failed with exit code 1
