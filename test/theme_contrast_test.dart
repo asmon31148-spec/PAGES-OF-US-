@@ -36,7 +36,7 @@ double calculateContrastRatio(Color foreground, Color background) {
 void main() {
   group('Shared Live Theme System - WCAG AA Contrast Tests', () {
     test('Registry contains Simple B&W and all curated theme sets', () {
-      expect(ThemeRegistry.allThemes.length, 3);
+      expect(ThemeRegistry.allThemes.length, 6);
       expect(ThemeRegistry.allThemes.first.id, 'none');
     });
 

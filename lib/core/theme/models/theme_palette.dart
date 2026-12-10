@@ -10,6 +10,15 @@ enum ThemeSurfaceStyle {
 
   /// Tactile woven linen with stitched thread borders & corner botanical embroidery (Set 2)
   stitchedLinen,
+
+  /// Layered craft paper with mountain/leaf line-art & folder-tab depth (Set 3)
+  scrapbook,
+
+  /// Pastel blush / midnight plum with twinkling hearts/stars & dashed rose frames (Set 4)
+  kawaiiBlush,
+
+  /// Dreamy starlit sky & layered clouds (Set 5)
+  starlitSky,
 }
 
 /// Immutable color palette defining a theme's appearance in a specific brightness mode.
@@ -58,7 +67,9 @@ class ThemePalette {
     this.useSerifHeadings = false,
   });
 
-  bool get useStitchedBorder => surfaceStyle == ThemeSurfaceStyle.stitchedLinen;
+  bool get useStitchedBorder =>
+      surfaceStyle == ThemeSurfaceStyle.stitchedLinen ||
+      surfaceStyle == ThemeSurfaceStyle.kawaiiBlush;
 
   /// Effective primary CTA fill color.
   Color get resolvedPrimaryButtonBg => primaryButtonBg ?? accentColor;
@@ -82,7 +93,10 @@ class ThemePalette {
   ///   so Light and Dark mode match the exact theme set palette.
   Color flatSurfaceColor(bool isDark) {
     if (surfaceStyle == ThemeSurfaceStyle.clean ||
-        surfaceStyle == ThemeSurfaceStyle.stitchedLinen) {
+        surfaceStyle == ThemeSurfaceStyle.stitchedLinen ||
+        surfaceStyle == ThemeSurfaceStyle.scrapbook ||
+        surfaceStyle == ThemeSurfaceStyle.kawaiiBlush ||
+        surfaceStyle == ThemeSurfaceStyle.starlitSky) {
       return cardBackground;
     }
     return isDark

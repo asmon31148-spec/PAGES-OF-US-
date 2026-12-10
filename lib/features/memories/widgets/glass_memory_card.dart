@@ -10,6 +10,7 @@ import '../../../core/services/voice_playback_service.dart';
 import '../../../core/widgets/full_screen_video_player.dart';
 import '../../../data/models/memory_item.dart';
 import '../../../providers/theme_provider.dart';
+import '../../../widgets/editorial_ui.dart';
 
 /// Reusable Apple iOS 26 Liquid Glass Memory Card.
 /// Fulfills Part B specifications:
@@ -95,22 +96,23 @@ class GlassMemoryCard extends StatelessWidget {
     final isAudio = memory.mediaType == 'audio';
     final isPhoto = memory.mediaType == 'photo' || (!isVideo && !isAudio);
 
+    final palette = context.select<ThemeProvider, ThemePalette>((t) => t.currentPalette);
+    final stitched = palette.useStitchedBorder;
+
     Widget content = Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(
-          color: isDark ? Colors.white.withValues(alpha: 0.14) : Colors.black.withValues(alpha: 0.08),
+          color: palette.crispBorderColor(isDark).withValues(alpha: stitched ? 0.42 : 1.0),
           width: 1.0,
         ),
-        boxShadow: isDark
-            ? null
-            : [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.06),
-                  blurRadius: 16,
-                  offset: const Offset(0, 6),
-                ),
-              ],
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.34 : 0.08),
+            blurRadius: 18,
+            offset: const Offset(0, 7),
+          ),
+        ],
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular((radius - 1.0).clamp(0.0, 999.0)),
@@ -498,13 +500,22 @@ class GlassMemoryCard extends StatelessWidget {
       ),
     );
 
+    if (stitched) {
+      content = CustomPaint(
+        foregroundPainter: StitchedBorderPainter(
+          color: palette.crispBorderColor(isDark).withValues(alpha: 0.78),
+          radius: radius,
+        ),
+        child: content,
+      );
+    }
+
     if (aspectRatio != null) {
       content = AspectRatio(aspectRatio: aspectRatio!, child: content);
     }
 
-    return GestureDetector(
+    return TactileTap(
       onTap: () {
-        HapticFeedback.lightImpact();
         if (onTap != null) {
           onTap!();
         } else if (isAudio) {
@@ -533,7 +544,6 @@ class GlassMemoryCard extends StatelessWidget {
           );
         }
       },
-      behavior: HitTestBehavior.opaque,
       child: content,
     );
   }

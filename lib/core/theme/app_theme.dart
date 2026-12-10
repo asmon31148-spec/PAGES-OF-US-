@@ -60,6 +60,41 @@ class AppTheme {
           TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
         },
       ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: palette.flatSurfaceColor(isDark),
+        surfaceTintColor: Colors.transparent,
+        elevation: 10,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: borderColor, width: 1),
+        ),
+        textStyle: TextStyle(
+          color: palette.primaryText,
+          fontSize: 13.5,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: palette.flatSurfaceColor(isDark),
+        surfaceTintColor: Colors.transparent,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return onAccent;
+          }
+          return palette.secondaryText;
+        }),
+        trackColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return palette.accentColor;
+          }
+          return palette.mutedTrackColor(isDark);
+        }),
+      ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: palette.accentColor,
@@ -102,8 +137,12 @@ class AppTheme {
         ),
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: isDark ? palette.cardBackground : const Color(0xFF1F222A),
-        contentTextStyle: const TextStyle(color: Colors.white),
+        backgroundColor: palette.flatSurfaceColor(isDark),
+        contentTextStyle: TextStyle(color: palette.primaryText, fontWeight: FontWeight.w500),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: borderColor),
+        ),
         behavior: SnackBarBehavior.floating,
       ),
       tabBarTheme: TabBarThemeData(

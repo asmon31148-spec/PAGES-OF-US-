@@ -34,7 +34,21 @@ class SharedLivingThemeBackground extends StatelessWidget {
       );
     }
 
-    // stitchedLinen
+    if (palette.surfaceStyle == ThemeSurfaceStyle.starlitSky) {
+      final top = isDark
+          ? const Color(0xFF0E1B2E)
+          : const Color(0xFFE3EFFC);
+      final bottom = palette.canvasBackground;
+      return BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [top, bottom],
+        ),
+      );
+    }
+
+    // stitchedLinen, scrapbook, kawaiiBlush
     return BoxDecoration(color: palette.canvasBackground);
   }
 
@@ -129,6 +143,18 @@ class _LivingThemeTexturePainter extends CustomPainter {
     if (palette.surfaceStyle == ThemeSurfaceStyle.stitchedLinen) {
       _paintWovenLinen(canvas, size);
       _paintBotanicalEmbroidery(canvas, size);
+      return;
+    }
+    if (palette.surfaceStyle == ThemeSurfaceStyle.scrapbook) {
+      _paintScrapbookSketches(canvas, size);
+      return;
+    }
+    if (palette.surfaceStyle == ThemeSurfaceStyle.kawaiiBlush) {
+      _paintKawaiiSparkles(canvas, size);
+      return;
+    }
+    if (palette.surfaceStyle == ThemeSurfaceStyle.starlitSky) {
+      _paintStarlitClouds(canvas, size);
       return;
     }
 
@@ -279,6 +305,128 @@ class _LivingThemeTexturePainter extends CustomPainter {
     drawStarStitch(Offset(size.width * 0.96, size.height * 0.56), 4.0);
     drawStarStitch(Offset(size.width * 0.27, size.height * 0.92), 4.2);
     drawStarStitch(Offset(size.width * 0.72, size.height * 0.91), 4.0);
+  }
+
+  void _paintScrapbookSketches(Canvas canvas, Size size) {
+    // Subtle paper grain
+    final grainPaint = Paint()
+      ..color = (isDark ? Colors.white : const Color(0xFF4A3D31))
+          .withValues(alpha: isDark ? 0.025 : 0.032);
+    final rnd = math.Random(77);
+    for (int i = 0; i < 150; i++) {
+      canvas.drawCircle(
+        Offset(rnd.nextDouble() * size.width, rnd.nextDouble() * size.height),
+        0.75,
+        grainPaint,
+      );
+    }
+
+    // Delicate botanical leaf & mountain line-art in top corners
+    final linePaint = Paint()
+      ..color = (isDark ? const Color(0xFF8FB89B) : const Color(0xFF5D7A63))
+          .withValues(alpha: isDark ? 0.28 : 0.30)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    // Right-top mountain sketch
+    final mtn = Path()
+      ..moveTo(size.width * 0.72, size.height * 0.20)
+      ..lineTo(size.width * 0.81, size.height * 0.145)
+      ..lineTo(size.width * 0.88, size.height * 0.175)
+      ..lineTo(size.width * 0.94, size.height * 0.135)
+      ..lineTo(size.width, size.height * 0.17);
+    canvas.drawPath(mtn, linePaint);
+
+    // Left-top leaf sprig
+    final sprig = Path()
+      ..moveTo(0, size.height * 0.14)
+      ..quadraticBezierTo(size.width * 0.05, size.height * 0.11, size.width * 0.09, size.height * 0.09);
+    canvas.drawPath(sprig, linePaint);
+  }
+
+  void _paintKawaiiSparkles(Canvas canvas, Size size) {
+    final gold = (isDark ? const Color(0xFFF6D28B) : const Color(0xFFE0B45C))
+        .withValues(alpha: isDark ? 0.65 : 0.58);
+    final blush = (isDark ? const Color(0xFFF48AA8) : const Color(0xFFEA7B9C))
+        .withValues(alpha: isDark ? 0.42 : 0.38);
+
+    void drawFourPointStar(Offset c, double r, Color color) {
+      final p = Paint()
+        ..color = color
+        ..strokeWidth = 1.3
+        ..strokeCap = StrokeCap.round;
+      canvas.drawLine(Offset(c.dx - r, c.dy), Offset(c.dx + r, c.dy), p);
+      canvas.drawLine(Offset(c.dx, c.dy - r), Offset(c.dx, c.dy + r), p);
+      canvas.drawCircle(c, r * 0.24, Paint()..color = color);
+    }
+
+    void drawTinyHeart(Offset c, double s, Color color) {
+      final p = Paint()..color = color;
+      canvas.drawCircle(Offset(c.dx - s * 0.32, c.dy - s * 0.15), s * 0.36, p);
+      canvas.drawCircle(Offset(c.dx + s * 0.32, c.dy - s * 0.15), s * 0.36, p);
+      final tri = Path()
+        ..moveTo(c.dx - s * 0.66, c.dy - s * 0.05)
+        ..lineTo(c.dx, c.dy + s * 0.72)
+        ..lineTo(c.dx + s * 0.66, c.dy - s * 0.05)
+        ..close();
+      canvas.drawPath(tri, p);
+    }
+
+    drawFourPointStar(Offset(size.width * 0.12, size.height * 0.09), 5.5, gold);
+    drawFourPointStar(Offset(size.width * 0.56, size.height * 0.11), 6.5, gold);
+    drawFourPointStar(Offset(size.width * 0.92, size.height * 0.16), 4.8, gold);
+    drawFourPointStar(Offset(size.width * 0.04, size.height * 0.48), 5.2, gold);
+    drawFourPointStar(Offset(size.width * 0.95, size.height * 0.56), 5.2, gold);
+    drawFourPointStar(Offset(size.width * 0.16, size.height * 0.89), 4.8, gold);
+
+    drawTinyHeart(Offset(size.width * 0.67, size.height * 0.10), 6.0, blush);
+    drawTinyHeart(Offset(size.width * 0.91, size.height * 0.86), 6.0, blush);
+  }
+
+  void _paintStarlitClouds(Canvas canvas, Size size) {
+    final cloudColor = (isDark ? const Color(0xFF284369) : Colors.white)
+        .withValues(alpha: isDark ? 0.48 : 0.72);
+    final cloudPaint = Paint()..color = cloudColor;
+
+    // Soft layered horizon clouds near top
+    canvas.drawCircle(Offset(size.width * 0.10, size.height * 0.12), size.width * 0.16, cloudPaint);
+    canvas.drawCircle(Offset(size.width * 0.25, size.height * 0.13), size.width * 0.12, cloudPaint);
+    canvas.drawCircle(Offset(size.width * 0.78, size.height * 0.11), size.width * 0.17, cloudPaint);
+    canvas.drawCircle(Offset(size.width * 0.93, size.height * 0.13), size.width * 0.14, cloudPaint);
+
+    // Subtle bottom clouds
+    canvas.drawCircle(Offset(size.width * 0.15, size.height * 0.92), size.width * 0.20, cloudPaint);
+    canvas.drawCircle(Offset(size.width * 0.85, size.height * 0.91), size.width * 0.22, cloudPaint);
+
+    // Golden twinkling stars
+    final starColor = (isDark ? const Color(0xFFF6D57E) : const Color(0xFFEBC35E))
+        .withValues(alpha: isDark ? 0.78 : 0.68);
+    void drawStar(Offset c, double r) {
+      final p = Paint()
+        ..color = starColor
+        ..strokeWidth = 1.4
+        ..strokeCap = StrokeCap.round;
+      canvas.drawLine(Offset(c.dx - r, c.dy), Offset(c.dx + r, c.dy), p);
+      canvas.drawLine(Offset(c.dx, c.dy - r), Offset(c.dx, c.dy + r), p);
+      canvas.drawCircle(c, r * 0.25, Paint()..color = starColor);
+    }
+
+    drawStar(Offset(size.width * 0.18, size.height * 0.085), 6.0);
+    drawStar(Offset(size.width * 0.60, size.height * 0.115), 4.8);
+    drawStar(Offset(size.width * 0.90, size.height * 0.075), 4.2);
+    if (isDark) {
+      final dot = Paint()..color = Colors.white.withValues(alpha: 0.35);
+      final rnd = math.Random(19);
+      for (int i = 0; i < 22; i++) {
+        canvas.drawCircle(
+          Offset(rnd.nextDouble() * size.width, rnd.nextDouble() * size.height * 0.6),
+          0.9 + rnd.nextDouble() * 0.8,
+          dot,
+        );
+      }
+    }
   }
 
   @override
