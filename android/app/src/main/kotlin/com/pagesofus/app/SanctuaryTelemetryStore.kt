@@ -813,6 +813,7 @@ object SanctuaryTelemetryStore {
         ensureDayAndArchiveIfNeeded(context, nowMs)
         val (batteryLevel, isCharging) = readAndRecordBattery(context, null, nowMs)
         val networkType = readAndRecordNetwork(context, nowMs)
+        readAndRecordSoundAndCall(context, nowMs)
 
         synchronized(lock) {
             val p = prefs(context)

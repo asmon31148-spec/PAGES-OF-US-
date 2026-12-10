@@ -690,18 +690,30 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
         : 'Location pending';
 
     final telemetryDt = telemetry != null ? DateTime.tryParse(telemetry.updatedAt) : null;
-    final isStale10m = telemetryDt != null && DateTime.now().difference(telemetryDt).inMinutes >= 10;
-    final isLive2m = telemetryDt != null && DateTime.now().difference(telemetryDt).inMinutes < 2;
-    final isScreenActiveNow = !isStale10m && telemetry != null && (telemetry.isDeviceUnlocked || telemetry.isScreenOn);
+    final isOfflineNet = telemetry != null &&
+        (telemetry.networkType == 'offline' || telemetry.networkType == 'none');
+    final isStale5m = telemetryDt == null ||
+        DateTime.now().difference(telemetryDt).inMinutes >= 5 ||
+        isOfflineNet;
+    final isLive2m = !isOfflineNet &&
+        telemetryDt != null &&
+        DateTime.now().difference(telemetryDt).inMinutes < 2;
+    final isScreenActiveNow = !isStale5m &&
+        telemetry != null &&
+        (telemetry.isDeviceUnlocked || telemetry.isScreenOn);
 
-    final statusColor = isScreenActiveNow && !isStale10m
+    final statusColor = isScreenActiveNow
         ? pal.softGreen
-        : (isStale10m ? pal.softAmber : pal.mutedInk);
+        : (isStale5m ? pal.softAmber : pal.mutedInk);
     final statusLabel = telemetry == null
         ? 'STANDBY'
-        : (isScreenActiveNow && !isStale10m
-            ? (isLive2m ? 'LIVE • ACTIVE' : 'ACTIVE NOW')
-            : (isStale10m ? 'PHONE IDLE' : 'SCREEN OFF'));
+        : isOfflineNet
+            ? 'OFFLINE'
+            : isStale5m
+                ? 'PHONE IDLE'
+                : (isScreenActiveNow
+                    ? (isLive2m ? 'LIVE • ACTIVE' : 'ACTIVE NOW')
+                    : 'SCREEN OFF');
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -799,16 +811,26 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
                       ],
                     ),
                     const SizedBox(height: 4),
-                    Text(
-                      '📍 $placeLabel${pLoc?.accuracy != null ? ' (±${pLoc.accuracy!.toStringAsFixed(0)}m)' : ''} • $lastUpdated',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 11.5, color: pal.mutedInk, fontWeight: FontWeight.w500),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            '📍 $placeLabel${pLoc?.accuracy != null ? ' (±${pLoc.accuracy!.toStringAsFixed(0)}m)' : ''}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 11.5, color: pal.mutedInk, fontWeight: FontWeight.w500),
+                          ),
+                        ),
+                        Text(
+                          ' · $lastUpdated',
+                          style: TextStyle(fontSize: 11.2, color: pal.mutedInk, fontWeight: FontWeight.w600),
+                        ),
+                      ],
                     ),
                     if (world.liveDistanceKm != null) ...[
                       const SizedBox(height: 2),
                       Text(
-                        '${world.formattedLiveDistance} apart',
+                        world.formattedLiveDistance,
                         style: TextStyle(fontSize: 11.2, color: pal.softBlush, fontWeight: FontWeight.w700),
                       ),
                     ],
@@ -921,18 +943,25 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
     required DossierPalette pal,
   }) {
     final lastUpdatedDt = telemetry != null ? DateTime.tryParse(telemetry.updatedAt) : null;
+    final isOfflineNetwork = telemetry != null &&
+        (telemetry.networkType == 'offline' || telemetry.networkType == 'none');
     final isStaleSync = lastUpdatedDt == null ||
-        DateTime.now().difference(lastUpdatedDt.toLocal()).inMinutes >= 10;
+        DateTime.now().difference(lastUpdatedDt.toLocal()).inMinutes >= 5 ||
+        isOfflineNetwork;
     final isScreenActive = telemetry != null &&
         !isStaleSync &&
         (telemetry.isDeviceUnlocked || telemetry.isScreenOn);
     final screenLabel = telemetry == null
         ? 'Awaiting signal'
-        : isStaleSync
-            ? 'Phone Idle'
-            : (telemetry.isDeviceUnlocked
-                ? 'Unlocked'
-                : (telemetry.isScreenOn ? 'Screen On' : 'Screen Off'));
+        : isOfflineNetwork
+            ? 'Offline'
+            : isStaleSync
+                ? (telemetry.isDeviceUnlocked || telemetry.isScreenOn
+                    ? 'Last: Screen On'
+                    : 'Phone Idle')
+                : (telemetry.isDeviceUnlocked
+                    ? 'Unlocked'
+                    : (telemetry.isScreenOn ? 'Screen On' : 'Screen Off'));
 
     final todayKey = TelemetryMath.localDateKeyFor(
       DateTime.now(),
@@ -955,46 +984,47 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
         ? (isScreenActive ? lockCount + 1 : lockCount)
         : unlockCount;
 
-    final sessionEndRef = isStaleSync && lastUpdatedDt != null
-        ? lastUpdatedDt.toLocal()
-        : DateTime.now();
-    final activeSessionMins = (isScreenActive && telemetry?.lastUnlockedAt != null)
-        ? sessionEndRef.difference(telemetry!.lastUnlockedAt!.toLocal()).inMinutes.clamp(0, 720)
+    final rawSessionMins = (isScreenActive && telemetry.lastUnlockedAt != null)
+        ? DateTime.now().difference(telemetry.lastUnlockedAt!.toLocal()).inMinutes.clamp(0, 720)
         : 0;
+    final activeSessionMins = screenMins > 0
+        ? rawSessionMins.clamp(0, screenMins)
+        : rawSessionMins;
     final screenTotalLabel = screenMins >= 60
         ? '${screenMins ~/ 60}h ${screenMins % 60}m'
         : '${screenMins}m';
 
     final unlockSub = telemetry == null
         ? 'Needs partner app active'
-        : isStaleSync
-            ? 'Synced ${_formatRelativeTime(lastUpdatedDt)} · $screenTotalLabel today · $effectiveUnlocks unlocks'
-            : (isScreenActive
-                ? '${activeSessionMins > 0 ? '${activeSessionMins}m session · ' : 'Active · '}$screenTotalLabel today · $effectiveUnlocks unlocks'
-                : (telemetry.lastLockedAt != null
-                    ? 'Off ${_formatRelativeTime(telemetry.lastLockedAt)} · $screenTotalLabel today · $effectiveUnlocks unlocks'
-                    : '$screenTotalLabel today · $effectiveUnlocks unlocks'));
+        : isOfflineNetwork
+            ? 'No internet · Last seen ${_formatRelativeTime(lastUpdatedDt)} · $screenTotalLabel today · $effectiveUnlocks unlocks'
+            : isStaleSync
+                ? 'Last synced ${_formatRelativeTime(lastUpdatedDt)} · $screenTotalLabel today · $effectiveUnlocks unlocks'
+                : (isScreenActive
+                    ? '${activeSessionMins > 0 ? '${activeSessionMins}m session · ' : 'Active · '}$screenTotalLabel today · $effectiveUnlocks unlocks'
+                    : (telemetry.lastLockedAt != null
+                        ? 'Off ${_formatRelativeTime(telemetry.lastLockedAt)} · $screenTotalLabel today · $effectiveUnlocks unlocks'
+                        : '$screenTotalLabel today · $effectiveUnlocks unlocks'));
 
     final netAge = TelemetryMath.formatAgeLabel(telemetry?.networkUpdatedAt);
     final netStale = TelemetryMath.isTimestampStale(telemetry?.networkUpdatedAt);
     final netLabel = telemetry == null
         ? 'Awaiting signal'
-        : (netStale || telemetry.networkType == 'offline' || telemetry.networkType == 'none'
-            ? 'Data / Wi-Fi Off'
-            : switch (telemetry.networkType) {
-                'wifi' => telemetry.wifiSsid != null
-                    ? 'Wi-Fi • ${telemetry.wifiSsid}'
-                    : 'Wi-Fi Connected',
-                'mobile' => 'Mobile Data',
-                'online' => 'Online',
-                _ => 'Data / Wi-Fi Off',
-              });
+        : switch (telemetry.networkType) {
+            'wifi' => telemetry.wifiSsid != null
+                ? 'Wi-Fi • ${telemetry.wifiSsid}'
+                : 'Wi-Fi Connected',
+            'mobile' => 'Mobile Data',
+            'online' => 'Online',
+            'offline' || 'none' => 'Data / Wi-Fi Off',
+            _ => 'Awaiting signal',
+          };
     final sigStr = (telemetry?.networkType == 'wifi' && telemetry?.networkSignalBars != null)
         ? ' • ${telemetry!.networkSignalBars}/4 bars'
         : '';
     final netSub = telemetry == null
         ? 'Awaiting status'
-        : (netStale ? 'Last updated $netAge' : 'Updated $netAge$sigStr');
+        : (isOfflineNetwork || netStale ? 'Last updated $netAge$sigStr' : 'Updated $netAge$sigStr');
 
     final batAge = TelemetryMath.formatAgeLabel(telemetry?.batteryUpdatedAt);
     final batStale = TelemetryMath.isTimestampStale(telemetry?.batteryUpdatedAt);
@@ -1054,7 +1084,7 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
                         'silent' => '🔕 Silent',
                         'vibrate' => '📳 Vibrate',
                         'normal' => '🔔 Ring On',
-                        _ => 'Unknown',
+                        _ => 'Pending Sync',
                       })));
     final audioOutStr = switch (telemetry?.audioOutput) {
       'bluetooth' => '🎧 Bluetooth Audio',
@@ -1063,7 +1093,9 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
     };
     final soundSub = telemetry == null
         ? 'Awaiting status'
-        : '$audioOutStr • $soundAge';
+        : (telemetry.soundUpdatedAt == null
+            ? 'Syncs on next update'
+            : '$audioOutStr • $soundAge');
 
     // Stillness & Ambient Context
     final ambientLabel = telemetry == null
@@ -1116,7 +1148,7 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
               Expanded(
                 child: _metricTile(
                   icon: isScreenActive ? Icons.lock_open_rounded : Icons.lock_outline_rounded,
-                  title: 'SCREEN & UNLOCKS',
+                  title: 'SCREEN & LOCKS',
                   value: screenLabel,
                   subtitle: unlockSub,
                   accent: isScreenActive ? pal.softGreen : pal.mutedInk,
@@ -1173,7 +1205,7 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
                   title: 'NETWORK',
                   value: netLabel,
                   subtitle: netSub,
-                  accent: netStale ? pal.softAmber : pal.softBlue,
+                  accent: (isOfflineNetwork || netStale) ? pal.softAmber : pal.softBlue,
                   pal: pal,
                 ),
               ),
@@ -1728,24 +1760,24 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
             Row(
               children: [
                 Container(
-                  width: 26,
-                  height: 26,
+                  width: 24,
+                  height: 24,
                   decoration: BoxDecoration(
                     color: accent.withValues(alpha: 0.14),
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(icon, size: 14, color: accent),
+                  child: Icon(icon, size: 13.5, color: accent),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 6),
                 Expanded(
                   child: Text(
                     title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 9.2,
+                      fontSize: 8.8,
                       fontWeight: FontWeight.w800,
-                      letterSpacing: 0.7,
+                      letterSpacing: 0.45,
                       color: pal.mutedInk,
                     ),
                   ),
