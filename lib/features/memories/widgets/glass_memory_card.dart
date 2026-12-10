@@ -558,29 +558,50 @@ class _AudioCoverArtwork extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final shift = (seed.abs() % 3) * 0.14;
-    final top = Color.lerp(const Color(0xFF1F1622), primaryColor, 0.36 + shift)!;
-    final mid = Color.lerp(const Color(0xFF151722), secondaryColor, 0.28)!;
-    final deep = Color.lerp(const Color(0xFF0E1017), accentColor, 0.18)!;
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [top, mid, deep],
-          stops: const [0.0, 0.52, 1.0],
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Image.asset(
+          'assets/voice_cover_hero.jpg',
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) {
+            final shift = (seed.abs() % 3) * 0.14;
+            final top = Color.lerp(const Color(0xFF422C3A), primaryColor, 0.45 + shift)!;
+            final mid = Color.lerp(const Color(0xFF2B2D3E), secondaryColor, 0.35)!;
+            final deep = Color.lerp(const Color(0xFF1F1D28), accentColor, 0.24)!;
+            return DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [top, mid, deep],
+                ),
+              ),
+              child: CustomPaint(
+                painter: _AudioVinylWaveformPainter(
+                  seed: seed,
+                  accentColor: accentColor,
+                  secondaryColor: secondaryColor,
+                  isPlaying: isPlaying,
+                ),
+              ),
+            );
+          },
         ),
-      ),
-      child: CustomPaint(
-        painter: _AudioVinylWaveformPainter(
-          seed: seed,
-          accentColor: accentColor,
-          secondaryColor: secondaryColor,
-          isPlaying: isPlaying,
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                primaryColor.withValues(alpha: 0.08),
+                Colors.transparent,
+                Colors.black.withValues(alpha: 0.22),
+              ],
+            ),
+          ),
         ),
-        child: const SizedBox.expand(),
-      ),
+      ],
     );
   }
 }

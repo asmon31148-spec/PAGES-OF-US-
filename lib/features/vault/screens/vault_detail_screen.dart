@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:file_picker/file_picker.dart';
@@ -13,12 +12,13 @@ import '../../../widgets/sanctuary_voice_player.dart';
 import '../../../core/services/media_upload_service.dart';
 import '../../../core/services/audio_cache_service.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/models/theme_palette.dart';
 import '../../../core/widgets/full_screen_video_player.dart';
+import '../../../core/widgets/liquid_glass/shared_living_theme_background.dart';
 import '../../../data/models/vault_item.dart';
 import '../../../providers/audio_provider.dart';
+import '../../../providers/theme_provider.dart';
 import '../../../providers/vault_provider.dart';
-import '../../music/theme/glass_tokens.dart';
-import '../../music/widgets/glass/glass_ambient_background.dart';
 import '../widgets/vault_emblem.dart';
 import '../widgets/animated_vault_cover.dart';
 import '../widgets/downloaded_music_picker_sheet.dart';
@@ -47,9 +47,6 @@ class VaultDetailScreen extends StatefulWidget {
 
 class _VaultDetailScreenState extends State<VaultDetailScreen> {
   late VaultItem _vault;
-  final PageController _photoPageController = PageController();
-  int _currentPhotoIndex = 0;
-
 
   bool _isMusicMuted = false;
 
@@ -69,8 +66,6 @@ class _VaultDetailScreenState extends State<VaultDetailScreen> {
 
   @override
   void dispose() {
-    _photoPageController.dispose();
-
     // Background music is stopped when exiting this screen
     // (Handled also in onWillPop / back arrow)
     super.dispose();
@@ -783,6 +778,20 @@ class _VaultDetailScreenState extends State<VaultDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final vp = context.watch<VaultProvider>();
+    final themeProv = context.watch<ThemeProvider>();
+    final isDark = themeProv.isDark;
+    final palette = themeProv.currentPalette;
+    final ink = palette.primaryText;
+    final muted = palette.secondaryText;
+    final accent = palette.accentColor;
+    final surface = palette.flatSurfaceColor(isDark);
+    final border = palette.crispBorderColor(isDark);
+
+    final hasSeparateVideo = _vault.videoUrl != null &&
+        _vault.videoUrl!.isNotEmpty &&
+        _vault.coverImageUrl != null &&
+        _vault.coverImageUrl!.isNotEmpty;
+    final hasMoments = hasSeparateVideo || _vault.photoUrls.isNotEmpty;
 
     return PopScope(
       canPop: false,
@@ -791,50 +800,46 @@ class _VaultDetailScreenState extends State<VaultDetailScreen> {
           _handleBack();
         }
       },
-      child: GlassAmbientBackground(
-        fallbackColor: Color(_vault.colorValue),
-        imageUrl: _vault.coverImageUrl,
+      child: SharedLivingThemeBackground(
         child: Scaffold(
           backgroundColor: Colors.transparent,
           appBar: AppBar(
             backgroundColor: Colors.transparent,
             elevation: 0,
             leading: IconButton(
-              icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
+              icon: Icon(Icons.arrow_back_ios_new_rounded, color: ink, size: 20),
               onPressed: _handleBack,
             ),
             actions: [
-              // Background Music Quick Action: Mute / Play toggle
               IconButton(
                 icon: Icon(
-                  (_vault.backgroundSong == null || _vault.backgroundSong == 'none' || _isMusicMuted || !vp.isAudioPlaying)
+                  (_vault.backgroundSong == null ||
+                          _vault.backgroundSong == 'none' ||
+                          _isMusicMuted ||
+                          !vp.isAudioPlaying)
                       ? Icons.volume_off_rounded
                       : Icons.volume_up_rounded,
-                  color: const Color(0xFFD4AF37),
+                  color: accent,
                   size: 22,
                 ),
                 tooltip: _isMusicMuted || !vp.isAudioPlaying ? 'Play soundtrack' : 'Mute soundtrack',
                 onPressed: _toggleMuteMusic,
               ),
-
               if (_vault.creatorId.isEmpty || _vault.creatorId == widget.currentUserId) ...[
-                // Edit button (owner only)
                 TextButton.icon(
                   onPressed: _navigateToEdit,
-                  icon: const Icon(Icons.edit_outlined, color: Color(0xFFD4AF37), size: 16),
-                  label: const Text(
+                  icon: Icon(Icons.edit_outlined, color: accent, size: 16),
+                  label: Text(
                     'Edit',
                     style: TextStyle(
-                      color: Color(0xFFD4AF37),
+                      color: accent,
                       fontWeight: FontWeight.w600,
                       fontSize: 13,
                     ),
                   ),
                 ),
-
-                // Delete button (owner only)
                 IconButton(
-                  icon: const Icon(Icons.delete_outline_rounded, color: Color(0xFFE57373), size: 20),
+                  icon: Icon(Icons.delete_outline_rounded, color: Colors.redAccent.withValues(alpha: 0.85), size: 20),
                   tooltip: 'Delete vault',
                   onPressed: _confirmDeleteVault,
                 ),
@@ -843,237 +848,204 @@ class _VaultDetailScreenState extends State<VaultDetailScreen> {
             ],
           ),
           body: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+            padding: const EdgeInsets.fromLTRB(18, 6, 18, 40),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-              // 1. Hero Card (Matching Image 3)
-              _buildHeroCard(),
-              const SizedBox(height: 20),
-
-              // 2. The Letter Section
-              if (_vault.letter.isNotEmpty) ...[
-                _buildSectionHeader('THE LETTER'),
-                const SizedBox(height: 10),
-                _buildLetterCard(),
-                const SizedBox(height: 26),
+                _buildHeroCard(
+                  palette: palette,
+                  isDark: isDark,
+                  accent: accent,
+                  border: border,
+                ),
+                if (_vault.voiceNoteUrl != null && _vault.voiceNoteUrl!.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  _buildVoiceNoteCard(
+                    isDark: isDark,
+                    surface: surface,
+                    accent: accent,
+                    border: border,
+                  ),
+                ],
+                if (_vault.letter.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  _buildLetterCard(
+                    isDark: isDark,
+                    surface: surface,
+                    ink: ink,
+                    muted: muted,
+                    accent: accent,
+                    border: border,
+                  ),
+                ],
+                if (hasMoments) ...[
+                  const SizedBox(height: 20),
+                  _buildMomentsShowcase(
+                    hasSeparateVideo: hasSeparateVideo,
+                    isDark: isDark,
+                    surface: surface,
+                    ink: ink,
+                    muted: muted,
+                    accent: accent,
+                    border: border,
+                  ),
+                ],
               ],
-
-              // 3. Dedicated Video Memory (when cover photo is on Hero Card)
-              if (_vault.videoUrl != null && _vault.videoUrl!.isNotEmpty && (_vault.coverImageUrl != null && _vault.coverImageUrl!.isNotEmpty)) ...[
-                _buildSectionHeader('VIDEO MEMORY 🎬'),
-                const SizedBox(height: 10),
-                _buildVideoMemoryCard(),
-                const SizedBox(height: 26),
-              ],
-
-              // 4. Photos Horizontal Carousel (Polaroid Style)
-              if (_vault.photoUrls.isNotEmpty) ...[
-                _buildSectionHeader('PHOTOS (${_vault.photoUrls.length})'),
-                const SizedBox(height: 10),
-                _buildPhotoCarousel(),
-                const SizedBox(height: 26),
-              ],
-
-              // 5. Voice Note Player
-              if (_vault.voiceNoteUrl != null && _vault.voiceNoteUrl!.isNotEmpty) ...[
-                _buildSectionHeader('VOICE MEMO'),
-                const SizedBox(height: 10),
-                _buildVoiceNoteCard(),
-                const SizedBox(height: 26),
-              ],
-
-              const SizedBox(height: 40),
-            ],
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
   }
 
-  Widget _buildSectionHeader(String title) {
+  Widget _buildSectionHeader(String title, Color muted) {
     return Text(
       title,
       style: TextStyle(
-        color: Colors.white.withOpacity(0.5),
-        fontSize: 11,
-        fontWeight: FontWeight.w700,
+        color: muted,
+        fontSize: 10.5,
+        fontWeight: FontWeight.w800,
         letterSpacing: 1.2,
       ),
     );
   }
 
-  Widget _buildHeroCard() {
-    String subtitle = DateFormat('MMMM d, yyyy').format(_vault.createdAt);
+  Widget _buildHeroCard({
+    required ThemePalette palette,
+    required bool isDark,
+    required Color accent,
+    required Color border,
+  }) {
+    String subtitle = DateFormat('MMM d, yyyy').format(_vault.createdAt);
     if (_vault.accessMode == 'timer' && _vault.specialDate != null) {
       final days = _vault.daysRemaining;
-      subtitle = '${DateFormat("MMMM d, yyyy").format(_vault.specialDate!)} · ${days > 0 ? "$days days to go" : "Opened"}';
+      subtitle = '${DateFormat("MMM d, yyyy").format(_vault.specialDate!)} · ${days > 0 ? "$days days left" : "Opened"}';
     }
 
     final hasCover = _vault.coverImageUrl != null && _vault.coverImageUrl!.isNotEmpty;
+    final isPreset = hasCover && AnimatedVaultCover.isPreset(_vault.coverImageUrl);
 
-    if (hasCover) {
-      final isPreset = AnimatedVaultCover.isPreset(_vault.coverImageUrl);
-      return GestureDetector(
-        onTap: isPreset
-            ? null
-            : () => _openFullScreenPhotos(context, [_vault.coverImageUrl!], 0),
-        child: Container(
-          width: double.infinity,
-          decoration: BoxDecoration(
-            color: Color(_vault.colorValue),
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(
-              color: const Color(0xFFD4AF37).withOpacity(0.4),
-              width: 1.0,
-            ),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: Stack(
-            children: [
-              // Portrait-Friendly Aspect Ratio so top & bottom are NOT sliced off!
-              AspectRatio(
-                aspectRatio: 1.08,
-                child: isPreset
-                    ? AnimatedVaultCover(coverToken: _vault.coverImageUrl!)
-                    : CachedNetworkImage(
-                  imageUrl: _vault.coverImageUrl!,
-                  fit: BoxFit.cover,
-                  alignment: Alignment.topCenter,
-                  placeholder: (_, __) => Container(
-                    color: Color(_vault.colorValue),
-                    child: const Center(
-                      child: CircularProgressIndicator(strokeWidth: 1.5, color: Color(0xFFD4AF37)),
-                    ),
+    return GestureDetector(
+      onTap: (hasCover && !isPreset)
+          ? () => _openFullScreenPhotos(context, [_vault.coverImageUrl!], 0)
+          : null,
+      child: Container(
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: Color(_vault.colorValue),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: border, width: 1.0),
+          boxShadow: isDark
+              ? null
+              : [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.06),
+                    blurRadius: 18,
+                    offset: const Offset(0, 6),
                   ),
-                  errorWidget: (_, __, ___) => Container(
-                    color: Color(_vault.colorValue),
-                    child: Center(
-                      child: VaultEmblem(shape: _vault.emblemShape, size: 70),
-                    ),
-                  ),
-                ),
-              ),
-
-              // Soft Vignette Scrim at Bottom
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                height: 110,
-                child: Container(
-                  color: Colors.black.withValues(alpha: 0.65),
-                ),
-              ),
-
-              // Titles & Metadata with clean shadow
-              Positioned(
-                left: 18,
-                right: 18,
-                bottom: 16,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      _vault.title,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 0.2,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        Text(
-                          subtitle,
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.88),
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        const Spacer(),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: Colors.black.withOpacity(0.45),
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: Colors.white24, width: 0.8),
-                          ),
-                          child: const Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.zoom_in_rounded, size: 12, color: Color(0xFFD4AF37)),
-                              SizedBox(width: 4),
-                              Text('Tap to zoom', style: TextStyle(color: Colors.white70, fontSize: 10)),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+                ],
         ),
-      );
-    }
-
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: Color(_vault.colorValue),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: const Color(0xFFD4AF37).withOpacity(0.4),
-          width: 1.0,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Visual Area: Video player thumbnail OR Cover Image OR Emblem
-          ClipRRect(
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(23)),
-            child: AspectRatio(
-              aspectRatio: 16 / 10,
+        clipBehavior: Clip.antiAlias,
+        child: Stack(
+          children: [
+            AspectRatio(
+              aspectRatio: 1.32,
               child: _buildHeroVisual(),
             ),
-          ),
-
-          // Titles & Metadata
-          Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  _vault.title,
+            Positioned.fill(
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.transparent,
+                        Colors.black.withValues(alpha: 0.12),
+                        Colors.black.withValues(alpha: 0.72),
+                      ],
+                      stops: const [0.35, 0.65, 1.0],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              top: 12,
+              left: 12,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.45),
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.24), width: 0.8),
+                ),
+                child: Text(
+                  _vault.memoriesCountLabel,
                   style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
                     letterSpacing: 0.2,
                   ),
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  subtitle,
-                  style: TextStyle(
-                    color: Colors.white.withOpacity(0.7),
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
+              ),
+            ),
+            if (hasCover && !isPreset)
+              Positioned(
+                top: 12,
+                right: 12,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.45),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: Colors.white.withValues(alpha: 0.22), width: 0.8),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.zoom_in_rounded, size: 12, color: Colors.white),
+                      SizedBox(width: 4),
+                      Text('Zoom', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w600)),
+                    ],
                   ),
                 ),
-              ],
+              ),
+            Positioned(
+              left: 16,
+              right: 16,
+              bottom: 14,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    _vault.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontFamily: 'Georgia',
+                      fontSize: 21,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: -0.2,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    '$subtitle · By ${_vault.creatorName}',
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.86),
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -1168,7 +1140,89 @@ class _VaultDetailScreenState extends State<VaultDetailScreen> {
     return const AnimatedVaultCover(coverToken: 'preset:couple_sky');
   }
 
-  Widget _buildVideoMemoryCard() {
+  Widget _buildMomentsShowcase({
+    required bool hasSeparateVideo,
+    required bool isDark,
+    required Color surface,
+    required Color ink,
+    required Color muted,
+    required Color accent,
+    required Color border,
+  }) {
+    final totalItems = (hasSeparateVideo ? 1 : 0) + _vault.photoUrls.length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            _buildSectionHeader('MOMENTS INSIDE', muted),
+            Text(
+              '$totalItems ${totalItems == 1 ? 'item' : 'items'}',
+              style: TextStyle(
+                color: accent,
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        if (totalItems == 1)
+          hasSeparateVideo
+              ? _buildVideoReelTile(
+                  width: double.infinity,
+                  height: 220,
+                  border: border,
+                  accent: accent,
+                )
+              : _buildPhotoReelTile(
+                  url: _vault.photoUrls.first,
+                  index: 0,
+                  width: double.infinity,
+                  height: 280,
+                  border: border,
+                  surface: surface,
+                )
+        else
+          SizedBox(
+            height: 248,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
+              itemCount: totalItems,
+              separatorBuilder: (_, __) => const SizedBox(width: 12),
+              itemBuilder: (context, idx) {
+                if (hasSeparateVideo && idx == 0) {
+                  return _buildVideoReelTile(
+                    width: 210,
+                    height: 248,
+                    border: border,
+                    accent: accent,
+                  );
+                }
+                final photoIdx = hasSeparateVideo ? idx - 1 : idx;
+                return _buildPhotoReelTile(
+                  url: _vault.photoUrls[photoIdx],
+                  index: photoIdx,
+                  width: 200,
+                  height: 248,
+                  border: border,
+                  surface: surface,
+                );
+              },
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildVideoReelTile({
+    required double width,
+    required double height,
+    required Color border,
+    required Color accent,
+  }) {
     String videoThumb = '';
     if (_vault.videoUrl!.contains('cloudinary.com') || _vault.videoUrl!.contains('/video/upload/')) {
       videoThumb = _vault.videoUrl!.replaceAll(RegExp(r'\.(mp4|mov|avi|wmv|webm|mkv)$', caseSensitive: false), '.jpg');
@@ -1190,14 +1244,11 @@ class _VaultDetailScreenState extends State<VaultDetailScreen> {
         );
       },
       child: Container(
-        height: 180,
-        width: double.infinity,
+        width: width,
+        height: height,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: const Color(0xFFD4AF37).withOpacity(0.35),
-            width: 1.0,
-          ),
+          border: Border.all(color: border, width: 1.0),
         ),
         clipBehavior: Clip.antiAlias,
         child: Stack(
@@ -1208,59 +1259,41 @@ class _VaultDetailScreenState extends State<VaultDetailScreen> {
                 imageUrl: videoThumb,
                 memCacheWidth: 600,
                 fit: BoxFit.cover,
-                placeholder: (_, __) => Container(color: const Color(0xFF161420)),
-                errorWidget: (_, __, ___) => Container(
-                  color: const Color(0xFF1A141E),
-                ),
+                placeholder: (_, __) => Container(color: const Color(0xFF1A141E)),
+                errorWidget: (_, __, ___) => Container(color: const Color(0xFF1A141E)),
               )
             else
-              Container(
-                color: const Color(0xFF1A141E),
-              ),
-
-            // Flat dark contrast scrim
-            Container(
-              color: Colors.black.withValues(alpha: 0.35),
-            ),
-
-            // Center Play Button
+              Container(color: const Color(0xFF1A141E)),
+            Container(color: Colors.black.withValues(alpha: 0.28)),
             Center(
               child: Container(
-                width: 52,
-                height: 52,
+                width: 48,
+                height: 48,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: Colors.black.withOpacity(0.6),
-                  border: Border.all(
-                    color: const Color(0xFFD4AF37).withOpacity(0.8),
-                    width: 1.0,
-                  ),
+                  color: Colors.black.withValues(alpha: 0.55),
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.65), width: 1.2),
                 ),
-                child: const Icon(
-                  Icons.play_arrow_rounded,
-                  color: Color(0xFFD4AF37),
-                  size: 30,
-                ),
+                child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 28),
               ),
             ),
-
-            // Bottom pill
             Positioned(
-              left: 14,
-              bottom: 12,
-              child: Row(
-                children: [
-                  const Icon(Icons.videocam_rounded, color: Colors.white70, size: 14),
-                  const SizedBox(width: 6),
-                  Text(
-                    'Tap to play video',
-                    style: TextStyle(
-                      color: Colors.white.withOpacity(0.85),
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
+              left: 10,
+              bottom: 10,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.55),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.videocam_rounded, color: Colors.white, size: 12),
+                    SizedBox(width: 4),
+                    Text('Video', style: TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w600)),
+                  ],
+                ),
               ),
             ),
           ],
@@ -1269,49 +1302,128 @@ class _VaultDetailScreenState extends State<VaultDetailScreen> {
     );
   }
 
-  Widget _buildLetterCard() {
+  Widget _buildPhotoReelTile({
+    required String url,
+    required int index,
+    required double width,
+    required double height,
+    required Color border,
+    required Color surface,
+  }) {
+    return GestureDetector(
+      onTap: () => _openFullScreenPhotos(context, _vault.photoUrls, index),
+      child: Container(
+        width: width,
+        height: height,
+        decoration: BoxDecoration(
+          color: surface,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: border, width: 1.0),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            CachedNetworkImage(
+              imageUrl: url,
+              memCacheWidth: 800,
+              fit: BoxFit.cover,
+              alignment: Alignment.topCenter,
+              placeholder: (_, __) => const Center(child: CircularProgressIndicator(strokeWidth: 1.8)),
+              errorWidget: (_, __, ___) => const Center(child: Icon(Icons.broken_image_rounded, size: 32)),
+            ),
+            Positioned(
+              right: 10,
+              bottom: 10,
+              child: Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.50),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.zoom_in_rounded, color: Colors.white, size: 14),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLetterCard({
+    required bool isDark,
+    required Color surface,
+    required Color ink,
+    required Color muted,
+    required Color accent,
+    required Color border,
+  }) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(22),
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(22),
-        color: Colors.white.withValues(alpha: 0.08),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.24),
-          width: 1.0,
-        ),
+        color: surface,
+        border: Border.all(color: border, width: 1.0),
+        boxShadow: isDark
+            ? null
+            : [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.035),
+                  blurRadius: 14,
+                  offset: const Offset(0, 5),
+                ),
+              ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: const Color(0xFFD4AF37).withOpacity(0.18),
-            ),
-            child: const Icon(Icons.format_quote_rounded, color: Color(0xFFD4AF37), size: 24),
+          Row(
+            children: [
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                'SEALED LETTER',
+                style: TextStyle(
+                  color: accent,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.2,
+                ),
+              ),
+              const Spacer(),
+              Text(
+                DateFormat('MMM d, yyyy').format(_vault.createdAt),
+                style: TextStyle(color: muted, fontSize: 11, fontWeight: FontWeight.w500),
+              ),
+            ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           Text(
             _vault.letter,
-            style: const TextStyle(
-              color: Colors.white,
+            style: TextStyle(
+              fontFamily: 'Georgia',
+              color: ink,
               fontSize: 15.5,
-              height: 1.65,
+              height: 1.7,
               fontWeight: FontWeight.w400,
-              letterSpacing: 0.1,
             ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 16),
           Align(
             alignment: Alignment.centerRight,
             child: Text(
-              '— Written by ${_vault.creatorName}, ${DateFormat("MMMM yyyy").format(_vault.createdAt)}',
+              '— ${_vault.creatorName}',
               style: TextStyle(
-                color: Colors.white.withOpacity(0.65),
-                fontSize: 12,
+                fontFamily: 'Georgia',
+                color: muted,
+                fontSize: 12.5,
                 fontStyle: FontStyle.italic,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -1333,108 +1445,23 @@ class _VaultDetailScreenState extends State<VaultDetailScreen> {
     );
   }
 
-  Widget _buildPhotoCarousel() {
-    return Column(
-      children: [
-        SizedBox(
-          height: 380, // Portrait-friendly height so heads & dresses are never cut off
-          child: PageView.builder(
-            controller: _photoPageController,
-            itemCount: _vault.photoUrls.length,
-            onPageChanged: (idx) => setState(() => _currentPhotoIndex = idx),
-            itemBuilder: (context, index) {
-              final photoUrl = _vault.photoUrls[index];
-              return Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: GestureDetector(
-                  onTap: () => _openFullScreenPhotos(context, _vault.photoUrls, index),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF16141F),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: Colors.white12),
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(19),
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          CachedNetworkImage(
-                            imageUrl: photoUrl,
-                            memCacheWidth: 800,
-                            fit: BoxFit.cover,
-                            alignment: Alignment.topCenter,
-                            placeholder: (_, __) => const Center(
-                              child: CircularProgressIndicator(color: Color(0xFFD4AF37)),
-                            ),
-                            errorWidget: (_, __, ___) => const Center(
-                              child: Icon(Icons.broken_image_rounded, color: Colors.white24, size: 40),
-                            ),
-                          ),
-                          // Subtle tap-to-zoom indicator badge
-                          Positioned(
-                            bottom: 12,
-                            right: 12,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: Colors.black.withOpacity(0.55),
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: Colors.white24, width: 0.8),
-                              ),
-                              child: const Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(Icons.zoom_in_rounded, size: 12, color: Color(0xFFD4AF37)),
-                                  SizedBox(width: 4),
-                                  Text('Tap to zoom', style: TextStyle(color: Colors.white, fontSize: 10)),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-        if (_vault.photoUrls.length > 1) ...[
-          const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: List.generate(_vault.photoUrls.length, (idx) {
-              final isCurrent = idx == _currentPhotoIndex;
-              return Container(
-                margin: const EdgeInsets.symmetric(horizontal: 3),
-                width: isCurrent ? 16 : 6,
-                height: 6,
-                decoration: BoxDecoration(
-                  color: isCurrent ? const Color(0xFFD4AF37) : Colors.white24,
-                  borderRadius: BorderRadius.circular(3),
-                ),
-              );
-            }),
-          ),
-        ],
-      ],
-    );
-  }
-
-  Widget _buildVoiceNoteCard() {
+  Widget _buildVoiceNoteCard({
+    required bool isDark,
+    required Color surface,
+    required Color accent,
+    required Color border,
+  }) {
     if (_vault.voiceNoteUrl == null || _vault.voiceNoteUrl!.isEmpty) {
       return const SizedBox.shrink();
     }
     return SanctuaryVoicePlayer(
-      id: 'vault_' + _vault.id,
+      id: 'vault_${_vault.id}',
       audioUrl: _vault.voiceNoteUrl!,
       durationSeconds: _vault.voiceNoteDurationSeconds,
-      isDark: true,
-      customCardColor: const Color(0xFF16141F), // Matches Letter card perfectly
-      customAccentColor: const Color(0xFFD4AF37), // Luxury champagne gold button & bars
-      customBorderColor: const Color(0xFFD4AF37).withOpacity(0.35),
+      isDark: isDark,
+      customCardColor: surface,
+      customAccentColor: accent,
+      customBorderColor: border,
       ambientAudio: context.read<AudioProvider>(),
       onPlayStarted: () {
         context.read<VaultProvider>().stopVaultMusic();
