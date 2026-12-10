@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../../providers/theme_provider.dart';
+import '../../../widgets/editorial_ui.dart';
 import 'liquid_glass_theme.dart';
 
 /// Clean, sharp flat-glass card: semi-transparent surface + crisp 1px border (no blur or shadows).
@@ -37,7 +37,9 @@ class LiquidGlassCard extends StatelessWidget {
     final isDark = themeProvider.isDark;
     final palette = themeProvider.currentPalette;
 
-    final card = Container(
+    final stitched = palette.useStitchedBorder;
+
+    Widget card = Container(
       width: width,
       height: height,
       margin: margin,
@@ -45,18 +47,29 @@ class LiquidGlassCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: LiquidGlassTheme.flatSurface(isDark, tint: tint, palette: palette),
         borderRadius: BorderRadius.circular(radius),
-        border: LiquidGlassTheme.crispBorder(isDark, palette: palette),
+        border: stitched
+            ? Border.all(
+                color: palette.crispBorderColor(isDark).withValues(alpha: 0.35),
+                width: 1,
+              )
+            : LiquidGlassTheme.crispBorder(isDark, palette: palette),
       ),
       child: child,
     );
 
+    if (stitched) {
+      card = CustomPaint(
+        foregroundPainter: StitchedBorderPainter(
+          color: palette.crispBorderColor(isDark).withValues(alpha: isDark ? 0.72 : 0.78),
+          radius: radius,
+        ),
+        child: card,
+      );
+    }
+
     if (onTap != null) {
-      return GestureDetector(
-        onTap: () {
-          HapticFeedback.lightImpact();
-          onTap!();
-        },
-        behavior: HitTestBehavior.opaque,
+      return TactileTap(
+        onTap: onTap,
         child: card,
       );
     }

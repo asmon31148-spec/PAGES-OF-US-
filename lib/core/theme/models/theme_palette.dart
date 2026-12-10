@@ -1,5 +1,17 @@
 import 'package:flutter/material.dart';
 
+/// Visual surface finish for a living theme set.
+enum ThemeSurfaceStyle {
+  /// Pure flat crisp paper / obsidian (used by Simple B&W)
+  clean,
+
+  /// Warm editorial stationery paper (Set 1 · Warm Linen)
+  warmPaper,
+
+  /// Tactile woven linen with stitched thread borders & corner botanical embroidery (Set 2)
+  stitchedLinen,
+}
+
 /// Immutable color palette defining a theme's appearance in a specific brightness mode.
 class ThemePalette {
   final List<Color> gradientColors;
@@ -15,6 +27,15 @@ class ThemePalette {
   final Color specularBorderColor;
   final double specularBorderOpacity;
 
+  /// Optional semantic tokens for rich multi-element theme sets
+  final Color? primaryButtonBg;
+  final Color? secondaryButtonBg;
+  final Color? badgeBg;
+  final Color? badgeText;
+  final Color? stitchColor;
+  final ThemeSurfaceStyle surfaceStyle;
+  final bool useSerifHeadings;
+
   const ThemePalette({
     required this.gradientColors,
     required this.glassTint,
@@ -28,33 +49,55 @@ class ThemePalette {
     required this.cardBackground,
     required this.specularBorderColor,
     required this.specularBorderOpacity,
+    this.primaryButtonBg,
+    this.secondaryButtonBg,
+    this.badgeBg,
+    this.badgeText,
+    this.stitchColor,
+    this.surfaceStyle = ThemeSurfaceStyle.warmPaper,
+    this.useSerifHeadings = false,
   });
 
+  bool get useStitchedBorder => surfaceStyle == ThemeSurfaceStyle.stitchedLinen;
+
+  /// Effective primary CTA fill color.
+  Color get resolvedPrimaryButtonBg => primaryButtonBg ?? accentColor;
+
+  /// Effective secondary CTA fill color.
+  Color resolvedSecondaryButtonBg(bool isDark) =>
+      secondaryButtonBg ?? flatSurfaceColor(isDark);
+
+  /// Effective status badge pill background.
+  Color resolvedBadgeBg(bool isDark) =>
+      badgeBg ??
+      (isDark
+          ? accentColor.withValues(alpha: 0.18)
+          : accentColor.withValues(alpha: 0.12));
+
+  /// Effective status badge pill text.
+  Color get resolvedBadgeText => badgeText ?? accentColor;
+
   /// Clean solid elevated surface color:
-  /// - Dark mode: crisp neutral obsidian-slate so the screen never turns one heavy color.
-  /// - Light mode: soft glare-free warm porcelain/ivory lifted off the muted paper canvas.
+  /// - In `clean` / `stitchedLinen` / `warmPaper` sets, uses the curated [cardBackground] directly
+  ///   so Light and Dark mode match the exact theme set palette.
   Color flatSurfaceColor(bool isDark) {
-    if (isDark) {
-      return Color.alphaBlend(
-        cardBackground.withValues(alpha: 0.28),
-        const Color(0xFF15171F),
-      );
+    if (surfaceStyle == ThemeSurfaceStyle.clean ||
+        surfaceStyle == ThemeSurfaceStyle.stitchedLinen) {
+      return cardBackground;
     }
-    final porcelain = const Color(0xFFFFFCF9);
-    final base = Color.alphaBlend(
-      canvasBackground.withValues(alpha: 0.14),
-      porcelain,
-    );
-    return Color.alphaBlend(
-      cardBackground.withValues(alpha: 0.35),
-      base,
-    );
+    return isDark
+        ? Color.alphaBlend(
+            cardBackground.withValues(alpha: 0.72),
+            const Color(0xFF1A1714),
+          )
+        : cardBackground;
   }
 
-  /// Clean 1px neutral hairline border color that never clashes or overlaps card surfaces.
-  Color crispBorderColor(bool isDark) => isDark
-      ? Colors.white.withValues(alpha: 0.12)
-      : Colors.black.withValues(alpha: 0.08);
+  /// Clean 1px border color (or thread-stitch tone for stitchedLinen).
+  Color crispBorderColor(bool isDark) => stitchColor ??
+      (isDark
+          ? Colors.white.withValues(alpha: 0.12)
+          : Colors.black.withValues(alpha: 0.09));
 
   /// Contrast-safe foreground text/icon color on top of [accentColor].
   Color get onAccentText => contrastTextOn(accentColor);
@@ -107,6 +150,13 @@ class ThemePalette {
           : Color.alphaBlend(warmTint.withValues(alpha: 0.14), cardBackground),
       specularBorderColor: specularBorderColor,
       specularBorderOpacity: specularBorderOpacity * 0.85,
+      primaryButtonBg: primaryButtonBg,
+      secondaryButtonBg: secondaryButtonBg,
+      badgeBg: badgeBg,
+      badgeText: badgeText,
+      stitchColor: stitchColor,
+      surfaceStyle: surfaceStyle,
+      useSerifHeadings: useSerifHeadings,
     );
   }
 }

@@ -279,9 +279,9 @@ class StagePresenceView extends StatelessWidget {
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
                 decoration: ShapeDecoration(
-                  color: palette.accentColor.withValues(alpha: isDark ? 0.18 : 0.10),
+                  color: palette.resolvedBadgeBg(isDark),
                   shape: const StadiumBorder(),
                 ),
                 child: Text(
@@ -291,7 +291,7 @@ class StagePresenceView extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w700,
-                    color: palette.accentColor,
+                    color: palette.resolvedBadgeText,
                   ),
                 ),
               ),

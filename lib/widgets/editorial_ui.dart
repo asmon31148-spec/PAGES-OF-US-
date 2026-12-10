@@ -108,7 +108,113 @@ class EditorialBackBar extends StatelessWidget {
   }
 }
 
-/// Clean elevated editorial card with crisp 1px border & subtle light-mode lift.
+/// Tactile press-down spring scale wrapper for interactive cards, tiles & tabs.
+class TactileTap extends StatefulWidget {
+  final Widget child;
+  final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
+  final double pressedScale;
+  final bool enableHaptic;
+
+  const TactileTap({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.onLongPress,
+    this.pressedScale = 0.97,
+    this.enableHaptic = true,
+  });
+
+  @override
+  State<TactileTap> createState() => _TactileTapState();
+}
+
+class _TactileTapState extends State<TactileTap> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapDown: widget.onTap == null && widget.onLongPress == null
+          ? null
+          : (_) => setState(() => _pressed = true),
+      onTapUp: (_) => setState(() => _pressed = false),
+      onTapCancel: () => setState(() => _pressed = false),
+      onTap: widget.onTap == null
+          ? null
+          : () {
+              if (widget.enableHaptic) HapticFeedback.selectionClick();
+              widget.onTap!();
+            },
+      onLongPress: widget.onLongPress,
+      child: AnimatedScale(
+        scale: _pressed ? widget.pressedScale : 1.0,
+        duration: const Duration(milliseconds: 120),
+        curve: Curves.easeOutCubic,
+        child: widget.child,
+      ),
+    );
+  }
+}
+
+/// Paints a delicate dashed embroidery thread border inside a rounded rect.
+class StitchedBorderPainter extends CustomPainter {
+  final Color color;
+  final double radius;
+  final double strokeWidth;
+  final double dashLength;
+  final double dashGap;
+  final double inset;
+
+  const StitchedBorderPainter({
+    required this.color,
+    this.radius = 22.0,
+    this.strokeWidth = 1.15,
+    this.dashLength = 5.0,
+    this.dashGap = 3.5,
+    this.inset = 4.5,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Rect.fromLTWH(
+      inset,
+      inset,
+      (size.width - inset * 2).clamp(0.0, size.width),
+      (size.height - inset * 2).clamp(0.0, size.height),
+    );
+    if (rect.width <= 0 || rect.height <= 0) return;
+
+    final rrect = RRect.fromRectAndRadius(
+      rect,
+      Radius.circular((radius - inset * 0.6).clamp(4.0, radius)),
+    );
+    final path = Path()..addRRect(rrect);
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round;
+
+    for (final metric in path.computeMetrics()) {
+      double distance = 0.0;
+      while (distance < metric.length) {
+        final next = (distance + dashLength).clamp(0.0, metric.length);
+        canvas.drawPath(metric.extractPath(distance, next), paint);
+        distance += dashLength + dashGap;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant StitchedBorderPainter oldDelegate) =>
+      oldDelegate.color != color ||
+      oldDelegate.radius != radius ||
+      oldDelegate.inset != inset;
+}
+
+/// Clean elevated editorial card with crisp 1px border (or stitched thread border in Set 2).
 class EditorialCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -137,18 +243,22 @@ class EditorialCard extends StatelessWidget {
 
     final bg = color ?? palette.flatSurfaceColor(isDark);
     final border = borderColor ?? palette.crispBorderColor(isDark);
+    final stitched = palette.useStitchedBorder;
 
-    final content = Container(
+    Widget content = Container(
       padding: padding,
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: border, width: 1),
+        border: Border.all(
+          color: stitched ? border.withValues(alpha: 0.35) : border,
+          width: 1,
+        ),
         boxShadow: isDark
             ? null
             : [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.035),
+                  color: Colors.black.withValues(alpha: stitched ? 0.05 : 0.035),
                   blurRadius: 16,
                   offset: const Offset(0, 6),
                 ),
@@ -157,23 +267,25 @@ class EditorialCard extends StatelessWidget {
       child: child,
     );
 
+    if (stitched) {
+      content = CustomPaint(
+        foregroundPainter: StitchedBorderPainter(
+          color: border.withValues(alpha: isDark ? 0.72 : 0.78),
+          radius: radius,
+        ),
+        child: content,
+      );
+    }
+
     if (onTap == null) {
       return margin != null ? Padding(padding: margin!, child: content) : content;
     }
 
     return Padding(
       padding: margin ?? EdgeInsets.zero,
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(radius),
-        child: InkWell(
-          onTap: () {
-            HapticFeedback.selectionClick();
-            onTap!();
-          },
-          borderRadius: BorderRadius.circular(radius),
-          child: content,
-        ),
+      child: TactileTap(
+        onTap: onTap,
+        child: content,
       ),
     );
   }
@@ -210,67 +322,91 @@ class _EditorialPillButtonState extends State<EditorialPillButton> {
     final isDark = context.select<ThemeProvider, bool>((t) => t.isDark);
     final palette =
         context.select<ThemeProvider, ThemePalette>((t) => t.currentPalette);
-    final accent = widget.accentColor ?? palette.accentColor;
+    final primaryFill = widget.accentColor ?? palette.resolvedPrimaryButtonBg;
+    final hasCustomSecondary = widget.outlined && palette.secondaryButtonBg != null;
+    final stitched = palette.useStitchedBorder;
 
-    final bgColor = widget.outlined
-        ? palette.flatSurfaceColor(isDark)
-        : (widget.onTap == null ? palette.mutedTrackColor(isDark) : accent);
-    final fgColor = widget.outlined
-        ? palette.primaryText
-        : (widget.onTap == null
-            ? palette.secondaryText
-            : palette.onAccentText);
-    final borderSide = widget.outlined
+    final bgColor = widget.onTap == null
+        ? palette.mutedTrackColor(isDark)
+        : widget.outlined
+            ? (hasCustomSecondary
+                ? palette.secondaryButtonBg!
+                : palette.flatSurfaceColor(isDark))
+            : primaryFill;
+
+    final fgColor = widget.onTap == null
+        ? palette.secondaryText
+        : (widget.outlined && !hasCustomSecondary)
+            ? palette.primaryText
+            : ThemePalette.contrastTextOn(bgColor);
+
+    final borderSide = widget.outlined && !hasCustomSecondary
         ? BorderSide(color: palette.crispBorderColor(isDark), width: 1)
         : BorderSide.none;
 
-    final child = AnimatedScale(
-      scale: _pressed ? 0.97 : 1.0,
-      duration: const Duration(milliseconds: 110),
-      curve: Curves.easeOut,
-      child: Material(
-        color: bgColor,
-        shape: StadiumBorder(side: borderSide),
-        child: InkWell(
-          onTap: widget.onTap == null
-              ? null
-              : () {
-                  HapticFeedback.lightImpact();
-                  widget.onTap!();
-                },
-          onHighlightChanged: (v) {
-            if (mounted) setState(() => _pressed = v);
-          },
-          customBorder: const StadiumBorder(),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
-            child: Row(
-              mainAxisSize:
-                  widget.expand ? MainAxisSize.max : MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (widget.icon != null) ...[
-                  Icon(widget.icon, size: 17, color: fgColor),
-                  const SizedBox(width: 7),
-                ],
-                Flexible(
-                  child: Text(
-                    widget.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.1,
-                      color: fgColor,
-                    ),
+    Widget pill = Material(
+      color: bgColor,
+      shape: StadiumBorder(side: borderSide),
+      child: InkWell(
+        onTap: widget.onTap == null
+            ? null
+            : () {
+                HapticFeedback.lightImpact();
+                widget.onTap!();
+              },
+        onHighlightChanged: (v) {
+          if (mounted) setState(() => _pressed = v);
+        },
+        customBorder: const StadiumBorder(),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+          child: Row(
+            mainAxisSize:
+                widget.expand ? MainAxisSize.max : MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (widget.icon != null) ...[
+                Icon(widget.icon, size: 17, color: fgColor),
+                const SizedBox(width: 7),
+              ],
+              Flexible(
+                child: Text(
+                  widget.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.1,
+                    color: fgColor,
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
+    );
+
+    if (stitched) {
+      pill = CustomPaint(
+        foregroundPainter: StitchedBorderPainter(
+          color: fgColor.withValues(alpha: isDark ? 0.35 : 0.28),
+          radius: 26,
+          inset: 3.5,
+          dashLength: 4.0,
+          dashGap: 3.0,
+          strokeWidth: 1.0,
+        ),
+        child: pill,
+      );
+    }
+
+    final child = AnimatedScale(
+      scale: _pressed ? 0.965 : 1.0,
+      duration: const Duration(milliseconds: 110),
+      curve: Curves.easeOutCubic,
+      child: pill,
     );
 
     return widget.expand

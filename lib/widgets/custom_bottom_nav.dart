@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../providers/theme_provider.dart';
+import 'editorial_ui.dart';
 
 class CustomBottomNav extends StatelessWidget {
   final int currentIndex;
@@ -78,60 +78,73 @@ class CustomBottomNav extends StatelessWidget {
                   ? palette.accentColor
                   : palette.secondaryText;
 
-              return Expanded(
-                child: GestureDetector(
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    onTabSelected(index);
-                  },
-                  behavior: HitTestBehavior.opaque,
-                  child: Center(
-                    child: AnimatedContainer(
+              final stitched = palette.useStitchedBorder;
+
+              Widget pill = AnimatedContainer(
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOutCubic,
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(14),
+                  color: isSelected
+                      ? palette.accentColor.withValues(alpha: isDark ? 0.18 : 0.12)
+                      : Colors.transparent,
+                  border: isSelected && !stitched
+                      ? Border.all(
+                          color: palette.accentColor.withValues(alpha: isDark ? 0.38 : 0.24),
+                          width: 1,
+                        )
+                      : null,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    AnimatedScale(
+                      scale: isSelected ? 1.08 : 1.0,
                       duration: const Duration(milliseconds: 220),
                       curve: Curves.easeOutCubic,
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(14),
-                        color: isSelected
-                            ? palette.accentColor.withValues(alpha: isDark ? 0.16 : 0.11)
-                            : Colors.transparent,
-                        border: isSelected
-                            ? Border.all(
-                                color: palette.accentColor.withValues(alpha: isDark ? 0.38 : 0.24),
-                                width: 1,
-                              )
-                            : null,
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          AnimatedScale(
-                            scale: isSelected ? 1.06 : 1.0,
-                            duration: const Duration(milliseconds: 220),
-                            curve: Curves.easeOutCubic,
-                            child: Icon(
-                              (isSelected ? tab['icon'] : tab['unselectedIcon']) as IconData,
-                              size: 20,
-                              color: iconColor,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            tab['label'] as String,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                              color: textColor,
-                              letterSpacing: 0.1,
-                            ),
-                          ),
-                        ],
+                      child: Icon(
+                        (isSelected ? tab['icon'] : tab['unselectedIcon']) as IconData,
+                        size: 20,
+                        color: iconColor,
                       ),
                     ),
+                    const SizedBox(height: 2),
+                    Text(
+                      tab['label'] as String,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                        color: textColor,
+                        letterSpacing: 0.1,
+                      ),
+                    ),
+                  ],
+                ),
+              );
+
+              if (isSelected && stitched) {
+                pill = CustomPaint(
+                  foregroundPainter: StitchedBorderPainter(
+                    color: palette.crispBorderColor(isDark).withValues(alpha: 0.75),
+                    radius: 14,
+                    inset: 2.0,
+                    dashLength: 3.5,
+                    dashGap: 2.5,
+                    strokeWidth: 0.9,
                   ),
+                  child: pill,
+                );
+              }
+
+              return Expanded(
+                child: TactileTap(
+                  pressedScale: 0.90,
+                  onTap: () => onTabSelected(index),
+                  child: Center(child: pill),
                 ),
               );
             }),

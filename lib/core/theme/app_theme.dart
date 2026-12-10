@@ -119,13 +119,26 @@ class AppTheme {
         bodyLarge: TextStyle(color: palette.primaryText),
         bodyMedium: TextStyle(color: palette.primaryText),
         bodySmall: TextStyle(color: palette.secondaryText),
-        titleLarge: TextStyle(color: palette.primaryText, fontWeight: FontWeight.bold),
-        titleMedium: TextStyle(color: palette.primaryText, fontWeight: FontWeight.w600),
+        headlineMedium: TextStyle(
+          color: palette.primaryText,
+          fontWeight: FontWeight.bold,
+          fontFamily: palette.useSerifHeadings ? 'Georgia' : null,
+        ),
+        titleLarge: TextStyle(
+          color: palette.primaryText,
+          fontWeight: FontWeight.bold,
+          fontFamily: palette.useSerifHeadings ? 'Georgia' : null,
+        ),
+        titleMedium: TextStyle(
+          color: palette.primaryText,
+          fontWeight: FontWeight.w600,
+          fontFamily: palette.useSerifHeadings ? 'Georgia' : null,
+        ),
       ),
     );
   }
 
-  static ThemeData light() => fromPalette(ThemeRegistry.defaultSanctuary.lightPalette, isDark: false);
+  static ThemeData light() => fromPalette(ThemeRegistry.simpleBlackAndWhite.lightPalette, isDark: false);
 
-  static ThemeData dark() => fromPalette(ThemeRegistry.defaultSanctuary.darkPalette, isDark: true);
+  static ThemeData dark() => fromPalette(ThemeRegistry.simpleBlackAndWhite.darkPalette, isDark: true);
 }

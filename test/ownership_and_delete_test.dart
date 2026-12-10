@@ -499,26 +499,31 @@ void main() {
       expect(resolved.appMinutesToday, 0);
     });
 
-    test('SharedLivingThemeBackground produces distinct non-identical gradients per theme in light & dark mode', () {
-      final chaiDark = SharedLivingThemeBackground.buildAtmosphereDecoration(
-        ThemeRegistry.sunsetChai.palette(true),
+    test('SharedLivingThemeBackground produces distinct atmosphere per theme set in light & dark mode', () {
+      final linenDark = SharedLivingThemeBackground.buildAtmosphereDecoration(
+        ThemeRegistry.warmLinen.palette(true),
         true,
-      ).gradient as LinearGradient;
-      final rainDark = SharedLivingThemeBackground.buildAtmosphereDecoration(
-        ThemeRegistry.midnightRain.palette(true),
+      );
+      final gardenDark = SharedLivingThemeBackground.buildAtmosphereDecoration(
+        ThemeRegistry.embroideredGarden.palette(true),
         true,
-      ).gradient as LinearGradient;
-      final chaiLight = SharedLivingThemeBackground.buildAtmosphereDecoration(
-        ThemeRegistry.sunsetChai.palette(false),
+      );
+      final linenLight = SharedLivingThemeBackground.buildAtmosphereDecoration(
+        ThemeRegistry.warmLinen.palette(false),
         false,
-      ).gradient as LinearGradient;
-      final rainLight = SharedLivingThemeBackground.buildAtmosphereDecoration(
-        ThemeRegistry.midnightRain.palette(false),
+      );
+      final gardenLight = SharedLivingThemeBackground.buildAtmosphereDecoration(
+        ThemeRegistry.embroideredGarden.palette(false),
         false,
-      ).gradient as LinearGradient;
+      );
 
-      expect(chaiDark.colors.first, isNot(equals(rainDark.colors.first)));
-      expect(chaiLight.colors.first, isNot(equals(rainLight.colors.first)));
+      final linenDarkColor = linenDark.color ?? (linenDark.gradient as LinearGradient).colors.first;
+      final gardenDarkColor = gardenDark.color ?? (gardenDark.gradient as LinearGradient).colors.first;
+      final linenLightColor = linenLight.color ?? (linenLight.gradient as LinearGradient).colors.first;
+      final gardenLightColor = gardenLight.color ?? (gardenLight.gradient as LinearGradient).colors.first;
+
+      expect(linenDarkColor, isNot(equals(gardenDarkColor)));
+      expect(linenLightColor, isNot(equals(gardenLightColor)));
     });
   });
 }
