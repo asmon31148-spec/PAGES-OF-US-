@@ -698,16 +698,20 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
     final isLive2m = !isOfflineNet &&
         telemetryDt != null &&
         DateTime.now().difference(telemetryDt).inMinutes < 2;
+    final isOffline10m = telemetryDt != null &&
+        DateTime.now().difference(telemetryDt).inMinutes >= 10;
     final isScreenActiveNow = !isStale5m &&
         telemetry != null &&
         (telemetry.isDeviceUnlocked || telemetry.isScreenOn);
 
     final statusColor = isScreenActiveNow
         ? pal.softGreen
-        : (isStale5m ? pal.softAmber : pal.mutedInk);
+        : (isOfflineNet || isOffline10m
+            ? pal.mutedInk
+            : (isStale5m ? pal.softAmber : pal.mutedInk));
     final statusLabel = telemetry == null
         ? 'STANDBY'
-        : isOfflineNet
+        : (isOfflineNet || isOffline10m)
             ? 'OFFLINE'
             : isStale5m
                 ? 'PHONE IDLE'
@@ -994,12 +998,16 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
         ? '${screenMins ~/ 60}h ${screenMins % 60}m'
         : '${screenMins}m';
 
+    final todaySummarySuffix = isTelemetryToday
+        ? '$screenTotalLabel today · $effectiveUnlocks unlocks'
+        : 'No sync today yet';
+
     final unlockSub = telemetry == null
         ? 'Needs partner app active'
         : isOfflineNetwork
-            ? 'No internet · Last seen ${_formatRelativeTime(lastUpdatedDt)} · $screenTotalLabel today · $effectiveUnlocks unlocks'
+            ? 'No internet · Last seen ${_formatRelativeTime(lastUpdatedDt)} · $todaySummarySuffix'
             : isStaleSync
-                ? 'Last synced ${_formatRelativeTime(lastUpdatedDt)} · $screenTotalLabel today · $effectiveUnlocks unlocks'
+                ? 'Last synced ${_formatRelativeTime(lastUpdatedDt)} · $todaySummarySuffix'
                 : (isScreenActive
                     ? '${activeSessionMins > 0 ? '${activeSessionMins}m session · ' : 'Active · '}$screenTotalLabel today · $effectiveUnlocks unlocks'
                     : (telemetry.lastLockedAt != null
@@ -1008,23 +1016,41 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
 
     final netAge = TelemetryMath.formatAgeLabel(telemetry?.networkUpdatedAt);
     final netStale = TelemetryMath.isTimestampStale(telemetry?.networkUpdatedAt);
+    final rawNetName = switch (telemetry?.networkType) {
+      'wifi' => telemetry?.wifiSsid != null
+          ? 'Wi-Fi • ${telemetry!.wifiSsid}'
+          : 'Wi-Fi',
+      'mobile' => 'Mobile Data',
+      'online' => 'Online',
+      'offline' || 'none' => 'Data / Wi-Fi Off',
+      _ => 'Unknown',
+    };
     final netLabel = telemetry == null
         ? 'Awaiting signal'
-        : switch (telemetry.networkType) {
-            'wifi' => telemetry.wifiSsid != null
-                ? 'Wi-Fi • ${telemetry.wifiSsid}'
-                : 'Wi-Fi Connected',
-            'mobile' => 'Mobile Data',
-            'online' => 'Online',
-            'offline' || 'none' => 'Data / Wi-Fi Off',
-            _ => 'Awaiting signal',
-          };
-    final sigStr = (telemetry?.networkType == 'wifi' && telemetry?.networkSignalBars != null)
+        : isOfflineNetwork
+            ? 'Data / Wi-Fi Off'
+            : netStale
+                ? 'Offline / Unreachable'
+                : switch (telemetry.networkType) {
+                    'wifi' => telemetry.wifiSsid != null
+                        ? 'Wi-Fi • ${telemetry.wifiSsid}'
+                        : 'Wi-Fi Connected',
+                    'mobile' => 'Mobile Data',
+                    'online' => 'Online',
+                    _ => 'Awaiting signal',
+                  };
+    final sigStr = (!netStale &&
+            telemetry?.networkType == 'wifi' &&
+            telemetry?.networkSignalBars != null)
         ? ' • ${telemetry!.networkSignalBars}/4 bars'
         : '';
     final netSub = telemetry == null
         ? 'Awaiting status'
-        : (isOfflineNetwork || netStale ? 'Last updated $netAge$sigStr' : 'Updated $netAge$sigStr');
+        : isOfflineNetwork
+            ? 'Last updated $netAge'
+            : netStale
+                ? 'No sync since $netAge (was $rawNetName)'
+                : 'Updated $netAge$sigStr';
 
     final batAge = TelemetryMath.formatAgeLabel(telemetry?.batteryUpdatedAt);
     final batStale = TelemetryMath.isTimestampStale(telemetry?.batteryUpdatedAt);
