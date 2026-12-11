@@ -124,6 +124,8 @@ class LivingThemeTextureLayer extends StatelessWidget {
                   fit: BoxFit.cover,
                   width: double.infinity,
                   height: double.infinity,
+                  cacheWidth: 960,
+                  filterQuality: FilterQuality.medium,
                   gaplessPlayback: true,
                   errorBuilder: (_, __, ___) => CustomPaint(
                     painter: _LivingThemeTexturePainter(

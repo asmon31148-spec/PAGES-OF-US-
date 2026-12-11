@@ -87,7 +87,7 @@ class SanctuaryTelemetryService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         clearLegacyForegroundNotification(this)
         registerStepSensor()
-        return START_STICKY
+        return START_NOT_STICKY
     }
 
     override fun onDestroy() {

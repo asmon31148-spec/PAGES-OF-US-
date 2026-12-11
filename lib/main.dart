@@ -95,6 +95,8 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  PaintingBinding.instance.imageCache.maximumSize = 120;
+  PaintingBinding.instance.imageCache.maximumSizeBytes = 64 * 1024 * 1024;
 
   // Silence all logs in release mode for maximum performance & zero log exposure
   if (kReleaseMode) {

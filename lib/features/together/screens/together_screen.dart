@@ -425,6 +425,8 @@ class _TogetherHeroSlideCard extends StatelessWidget {
                 spec.imageAsset,
                 fit: BoxFit.cover,
                 alignment: Alignment.center,
+                cacheWidth: 640,
+                filterQuality: FilterQuality.medium,
               ),
               Container(
                 decoration: BoxDecoration(
@@ -605,7 +607,11 @@ class _TogetherActionCard extends StatelessWidget {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    Image.asset(imageAsset!, fit: BoxFit.cover),
+                    Image.asset(
+                      imageAsset!,
+                      fit: BoxFit.cover,
+                      cacheWidth: 160,
+                    ),
                     Container(color: Colors.black.withValues(alpha: 0.25)),
                     Icon(icon, size: 20, color: Colors.white),
                   ],

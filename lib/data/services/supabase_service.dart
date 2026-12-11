@@ -300,12 +300,20 @@ class SupabaseService {
       callback: (payload) => _onGeofenceEvent?.call(payload),
     );
 
+    int retryAttempt = 0;
     ch.subscribe((status, [error]) {
+      if (status == RealtimeSubscribeStatus.subscribed) {
+        retryAttempt = 0;
+        return;
+      }
       if (status == RealtimeSubscribeStatus.channelError || status == RealtimeSubscribeStatus.closed) {
-        Future.delayed(const Duration(milliseconds: 1500), () {
-          if (_currentSpaceId == spaceId && _channel != null) {
+        if (retryAttempt >= 5) return;
+        final delaySec = (2 << retryAttempt).clamp(2, 30);
+        retryAttempt++;
+        Future.delayed(Duration(seconds: delaySec), () {
+          if (_currentSpaceId == spaceId && _channel == ch) {
             try {
-              _channel!.subscribe();
+              ch.subscribe();
             } catch (_) {}
           }
         });
