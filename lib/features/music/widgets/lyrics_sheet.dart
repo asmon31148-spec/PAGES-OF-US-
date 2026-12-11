@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../providers/audio_provider.dart';
+import '../../../providers/theme_provider.dart';
 import '../../../core/services/lrc_lyrics_service.dart';
 
 /// Real-Time Synchronized Lyrics Sheet (Echo Music / Apple Music style)
@@ -105,13 +106,17 @@ class _LyricsSheetState extends State<LyricsSheet> {
   @override
   Widget build(BuildContext context) {
     final audio = context.watch<AudioProvider>();
+    final themeProvider = context.watch<ThemeProvider>();
+    final palette = themeProvider.currentPalette;
+    final isDark = themeProvider.isDark;
 
     return Container(
       height: MediaQuery.of(context).size.height * 0.8,
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-      decoration: const BoxDecoration(
-        color: Color(0xFF07100B),
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      decoration: BoxDecoration(
+        color: palette.flatSurfaceColor(isDark),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        border: Border.all(color: palette.crispBorderColor(isDark)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -122,7 +127,7 @@ class _LyricsSheetState extends State<LyricsSheet> {
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: Colors.white24,
+                color: palette.secondaryText.withValues(alpha: 0.35),
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -141,18 +146,18 @@ class _LyricsSheetState extends State<LyricsSheet> {
                       widget.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                        color: palette.primaryText,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       '${widget.artist} • Synced Lyrics ✦',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: AppColors.gold,
+                        color: palette.accentColor,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -160,7 +165,7 @@ class _LyricsSheetState extends State<LyricsSheet> {
                 ),
               ),
               IconButton(
-                icon: const Icon(Icons.close_rounded, color: Colors.white70),
+                icon: Icon(Icons.close_rounded, color: palette.secondaryText),
                 onPressed: () => Navigator.pop(context),
               ),
             ],
@@ -170,25 +175,25 @@ class _LyricsSheetState extends State<LyricsSheet> {
           // Lyrics Body
           Expanded(
             child: _isLoading
-                ? const Center(
+                ? Center(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        CircularProgressIndicator(strokeWidth: 2, color: AppColors.gold),
-                        SizedBox(height: 12),
+                        CircularProgressIndicator(strokeWidth: 2, color: palette.accentColor),
+                        const SizedBox(height: 12),
                         Text(
                           'Fetching synchronized lyrics...',
-                          style: TextStyle(color: Colors.white54, fontSize: 12),
+                          style: TextStyle(color: palette.secondaryText, fontSize: 12),
                         ),
                       ],
                     ),
                   )
                 : _lyrics.isEmpty
-                    ? const Center(
+                    ? Center(
                         child: Text(
                           'No lyrics found for this song 🍃\nEnjoy the melody.',
                           textAlign: TextAlign.center,
-                          style: TextStyle(color: Colors.white54, fontSize: 13, height: 1.5),
+                          style: TextStyle(color: palette.secondaryText, fontSize: 13, height: 1.5),
                         ),
                       )
                     : ValueListenableBuilder<Duration>(
@@ -217,8 +222,10 @@ class _LyricsSheetState extends State<LyricsSheet> {
                                       fontSize: isActive ? 22 : 16,
                                       fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
                                       color: isActive
-                                          ? const Color(0xFFFDE047) // Glowing warm yellow/gold
-                                          : (idx < _activeLineIndex ? Colors.white38 : Colors.white60),
+                                          ? palette.accentColor
+                                          : (idx < _activeLineIndex
+                                              ? palette.secondaryText.withValues(alpha: 0.5)
+                                              : palette.secondaryText),
                                       height: 1.4,
                                     ),
                                   ),

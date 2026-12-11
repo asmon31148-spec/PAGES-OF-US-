@@ -3,10 +3,11 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../../providers/audio_provider.dart';
+import '../../../providers/theme_provider.dart';
+import '../../../core/theme/models/theme_palette.dart';
+import '../../../core/widgets/liquid_glass/shared_living_theme_background.dart';
 import '../models/music_models.dart';
 import '../widgets/youtube_music_search_sheet.dart';
-import '../theme/glass_tokens.dart';
-import '../widgets/glass/glass_ambient_background.dart';
 import '../widgets/glass/glass_card.dart';
 import '../widgets/glass/glass_button.dart';
 import '../widgets/glass/glass_mini_player.dart';
@@ -22,6 +23,9 @@ class PlaylistDetailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final audioProvider = context.watch<AudioProvider>();
+    final themeProvider = context.watch<ThemeProvider>();
+    final palette = themeProvider.currentPalette;
+    final isDark = themeProvider.isDark;
     final allSongs = audioProvider.songs;
 
     // Reactively resolve current playlist state from provider
@@ -40,21 +44,20 @@ class PlaylistDetailScreen extends StatelessWidget {
     }
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: const SystemUiOverlayStyle(
+      value: SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.light,
-        statusBarBrightness: Brightness.dark,
-        systemNavigationBarColor: Color(0xFF07100B),
-        systemNavigationBarIconBrightness: Brightness.light,
+        statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+        statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
+        systemNavigationBarColor: palette.canvasBackground,
+        systemNavigationBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
       ),
       child: Scaffold(
-        backgroundColor: const Color(0xFF07100B),
+        backgroundColor: palette.canvasBackground,
         bottomNavigationBar: const SafeArea(
           top: false,
           child: GlassMiniPlayer(),
         ),
-        body: GlassAmbientBackground(
-          fallbackColor: currentPlaylist.coverColor,
+        body: SharedLivingThemeBackground(
           child: SafeArea(
             bottom: false,
             child: Column(
@@ -69,8 +72,8 @@ class PlaylistDetailScreen extends StatelessWidget {
                         width: 40,
                         height: 40,
                         isCircle: true,
-                        child: const Center(
-                          child: Icon(Icons.arrow_back_rounded, color: Colors.white, size: 20),
+                        child: Center(
+                          child: Icon(Icons.arrow_back_rounded, color: palette.primaryText, size: 20),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -79,10 +82,10 @@ class PlaylistDetailScreen extends StatelessWidget {
                           currentPlaylist.title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 19,
                             fontWeight: FontWeight.bold,
-                            color: Colors.white,
+                            color: palette.primaryText,
                             letterSpacing: -0.4,
                           ),
                         ),
@@ -93,10 +96,10 @@ class PlaylistDetailScreen extends StatelessWidget {
                         width: 40,
                         height: 40,
                         isCircle: true,
-                        tintColor: GlassTokens.accent.withOpacity(0.35),
-                        borderColor: GlassTokens.accent.withOpacity(0.7),
-                        child: const Center(
-                          child: Icon(Icons.add_rounded, color: Colors.white, size: 22),
+                        tintColor: palette.accentColor.withValues(alpha: 0.16),
+                        borderColor: palette.accentColor.withValues(alpha: 0.5),
+                        child: Center(
+                          child: Icon(Icons.add_rounded, color: palette.accentColor, size: 22),
                         ),
                       ),
                     ],
@@ -144,10 +147,10 @@ class PlaylistDetailScreen extends StatelessWidget {
                               const SizedBox(height: 14),
                               Text(
                                 currentPlaylist.title,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 22,
                                   fontWeight: FontWeight.bold,
-                                  color: Colors.white,
+                                  color: palette.primaryText,
                                   letterSpacing: -0.4,
                                 ),
                                 textAlign: TextAlign.center,
@@ -155,7 +158,7 @@ class PlaylistDetailScreen extends StatelessWidget {
                               const SizedBox(height: 4),
                               Text(
                                 '${playlistSongs.length} ${playlistSongs.length == 1 ? "track" : "tracks"} · Playlist',
-                                style: const TextStyle(fontSize: 12, color: GlassTokens.textSecondary),
+                                style: TextStyle(fontSize: 12, color: palette.secondaryText),
                               ),
                               const SizedBox(height: 18),
 
@@ -169,17 +172,25 @@ class PlaylistDetailScreen extends StatelessWidget {
                                           audioProvider.playPlaylist(currentPlaylist);
                                         }
                                       },
-                                      tintColor: GlassTokens.accent.withOpacity(0.4),
-                                      borderColor: GlassTokens.accent.withOpacity(0.8),
+                                      tintColor: palette.resolvedPrimaryButtonBg,
+                                      borderColor: palette.resolvedPrimaryButtonBg,
                                       padding: const EdgeInsets.symmetric(vertical: 10),
-                                      child: const Row(
+                                      child: Row(
                                         mainAxisAlignment: MainAxisAlignment.center,
                                         children: [
-                                          Icon(Icons.play_arrow_rounded, color: Colors.white, size: 20),
-                                          SizedBox(width: 6),
+                                          Icon(
+                                            Icons.play_arrow_rounded,
+                                            color: ThemePalette.contrastTextOn(palette.resolvedPrimaryButtonBg),
+                                            size: 20,
+                                          ),
+                                          const SizedBox(width: 6),
                                           Text(
                                             'Play All',
-                                            style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
+                                            style: TextStyle(
+                                              color: ThemePalette.contrastTextOn(palette.resolvedPrimaryButtonBg),
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.bold,
+                                            ),
                                           ),
                                         ],
                                       ),
@@ -201,14 +212,14 @@ class PlaylistDetailScreen extends StatelessWidget {
                                         }
                                       },
                                       padding: const EdgeInsets.symmetric(vertical: 10),
-                                      child: const Row(
+                                      child: Row(
                                         mainAxisAlignment: MainAxisAlignment.center,
                                         children: [
-                                          Icon(Icons.playlist_add_rounded, color: GlassTokens.accent, size: 18),
-                                          SizedBox(width: 6),
+                                          Icon(Icons.playlist_add_rounded, color: palette.accentColor, size: 18),
+                                          const SizedBox(width: 6),
                                           Text(
                                             'Queue',
-                                            style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
+                                            style: TextStyle(color: palette.primaryText, fontSize: 13, fontWeight: FontWeight.bold),
                                           ),
                                         ],
                                       ),
@@ -225,13 +236,13 @@ class PlaylistDetailScreen extends StatelessWidget {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text(
+                            Text(
                               'Tracks',
-                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
+                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: palette.primaryText),
                             ),
                             Text(
                               'Swipe to remove',
-                              style: TextStyle(fontSize: 11, color: Colors.white.withOpacity(0.4)),
+                              style: TextStyle(fontSize: 11, color: palette.secondaryText),
                             ),
                           ],
                         ),
@@ -245,28 +256,28 @@ class PlaylistDetailScreen extends StatelessWidget {
                             child: Center(
                               child: Column(
                                 children: [
-                                  const Icon(Icons.music_off_outlined, color: Colors.white24, size: 36),
+                                  Icon(Icons.music_off_outlined, color: palette.secondaryText.withValues(alpha: 0.4), size: 36),
                                   const SizedBox(height: 10),
-                                  const Text(
+                                  Text(
                                     'No songs in this playlist',
-                                    style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold),
+                                    style: TextStyle(color: palette.primaryText, fontSize: 14, fontWeight: FontWeight.bold),
                                   ),
                                   const SizedBox(height: 4),
-                                  const Text(
+                                  Text(
                                     'Search and add your favorite tracks to build this playlist together.',
-                                    style: TextStyle(color: GlassTokens.textSecondary, fontSize: 12),
+                                    style: TextStyle(color: palette.secondaryText, fontSize: 12),
                                     textAlign: TextAlign.center,
                                   ),
                                   const SizedBox(height: 14),
                                   GlassButton(
                                     onTap: () => _openAddSongScreen(context, currentPlaylist),
                                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                                    child: const Row(
+                                    child: Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        Icon(Icons.add_rounded, size: 16, color: GlassTokens.accent),
-                                        SizedBox(width: 6),
-                                        Text('Add Songs', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
+                                        Icon(Icons.add_rounded, size: 16, color: palette.accentColor),
+                                        const SizedBox(width: 6),
+                                        Text('Add Songs', style: TextStyle(color: palette.primaryText, fontSize: 12, fontWeight: FontWeight.bold)),
                                       ],
                                     ),
                                   ),
@@ -315,8 +326,8 @@ class PlaylistDetailScreen extends StatelessWidget {
                                   child: GlassCard(
                                     enableBlur: false,
                                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                                    borderColor: isCurrent ? GlassTokens.accent.withOpacity(0.7) : null,
-                                    tintColor: isCurrent ? GlassTokens.accent.withOpacity(0.12) : null,
+                                    borderColor: isCurrent ? palette.accentColor.withValues(alpha: 0.7) : null,
+                                    tintColor: isCurrent ? palette.accentColor.withValues(alpha: 0.12) : null,
                                     child: Row(
                                       children: [
                                         ClipRRect(
@@ -353,7 +364,7 @@ class PlaylistDetailScreen extends StatelessWidget {
                                                 style: TextStyle(
                                                   fontSize: 13.5,
                                                   fontWeight: FontWeight.bold,
-                                                  color: isCurrent ? GlassTokens.accent : Colors.white,
+                                                  color: isCurrent ? palette.accentColor : palette.primaryText,
                                                 ),
                                               ),
                                               const SizedBox(height: 2),
@@ -361,13 +372,13 @@ class PlaylistDetailScreen extends StatelessWidget {
                                                 '${song.artist} · ${song.durationFormatted}',
                                                 maxLines: 1,
                                                 overflow: TextOverflow.ellipsis,
-                                                style: const TextStyle(fontSize: 11.5, color: GlassTokens.textSecondary),
+                                                style: TextStyle(fontSize: 11.5, color: palette.secondaryText),
                                               ),
                                             ],
                                           ),
                                         ),
                                         IconButton(
-                                          icon: const Icon(Icons.remove_circle_outline_rounded, color: Colors.white38, size: 20),
+                                          icon: Icon(Icons.remove_circle_outline_rounded, color: palette.secondaryText.withValues(alpha: 0.6), size: 20),
                                           onPressed: () {
                                             HapticFeedback.lightImpact();
                                             audioProvider.removeSongFromPlaylist(currentPlaylist.id, song.id);
@@ -449,6 +460,7 @@ class PlaylistDetailScreen extends StatelessWidget {
         .where((s) => !currentPlaylist.songIds.contains(s.id) && (s.youtubeId == null || !currentPlaylist.songIds.contains(s.youtubeId)))
         .toList();
 
+    final palette = context.read<ThemeProvider>().currentPalette;
     GlassSheet.show(
       context,
       title: 'Add to ${currentPlaylist.title}',
@@ -461,34 +473,34 @@ class PlaylistDetailScreen extends StatelessWidget {
               Navigator.pop(context);
               YoutubeMusicSearchSheet.show(context);
             },
-            tintColor: GlassTokens.accent.withOpacity(0.25),
-            borderColor: GlassTokens.accent.withOpacity(0.6),
+            tintColor: palette.accentColor.withValues(alpha: 0.16),
+            borderColor: palette.accentColor.withValues(alpha: 0.5),
             padding: const EdgeInsets.symmetric(vertical: 12),
-            child: const Row(
+            child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.search_rounded, size: 18, color: Colors.white),
-                SizedBox(width: 8),
+                Icon(Icons.search_rounded, size: 18, color: palette.accentColor),
+                const SizedBox(width: 8),
                 Text(
                   'Search & Discover Songs',
-                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Colors.white),
+                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: palette.primaryText),
                 ),
               ],
             ),
           ),
           const SizedBox(height: 18),
-          const Text(
+          Text(
             'FROM YOUR LIBRARY',
-            style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 0.8, color: GlassTokens.textSecondary),
+            style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 0.8, color: palette.secondaryText),
           ),
           const SizedBox(height: 8),
           availableSongs.isEmpty
-              ? const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 24),
+              ? Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 24),
                   child: Center(
                     child: Text(
                       'All library songs are already in this playlist ✦',
-                      style: TextStyle(color: GlassTokens.textSecondary, fontSize: 13),
+                      style: TextStyle(color: palette.secondaryText, fontSize: 13),
                     ),
                   ),
                 )
@@ -535,19 +547,19 @@ class PlaylistDetailScreen extends StatelessWidget {
                                   song.title,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
+                                  style: TextStyle(color: palette.primaryText, fontSize: 13, fontWeight: FontWeight.bold),
                                 ),
                                 Text(
                                   song.artist,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(color: GlassTokens.textSecondary, fontSize: 11),
+                                  style: TextStyle(color: palette.secondaryText, fontSize: 11),
                                 ),
                               ],
                             ),
                           ),
                           IconButton(
-                            icon: const Icon(Icons.add_circle_outline_rounded, color: GlassTokens.accent, size: 22),
+                            icon: Icon(Icons.add_circle_outline_rounded, color: palette.accentColor, size: 22),
                             onPressed: () {
                               HapticFeedback.lightImpact();
                               provider.addSongToPlaylist(currentPlaylist.id, song.id);

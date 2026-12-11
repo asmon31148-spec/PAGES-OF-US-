@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../../providers/theme_provider.dart';
 
 class MusicInteractiveScrubber extends StatefulWidget {
   final Duration position;
@@ -33,6 +35,7 @@ class _MusicInteractiveScrubberState extends State<MusicInteractiveScrubber> {
 
   @override
   Widget build(BuildContext context) {
+    final secondaryColor = context.watch<ThemeProvider>().currentPalette.secondaryText;
     final durMs = widget.duration.inMilliseconds > 0
         ? widget.duration.inMilliseconds.toDouble()
         : 0.0;
@@ -94,19 +97,19 @@ class _MusicInteractiveScrubberState extends State<MusicInteractiveScrubber> {
             children: [
               Text(
                 _formatDuration(displayPos),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 10.5,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFF94A3B8),
+                  color: secondaryColor,
                   letterSpacing: 0.4,
                 ),
               ),
               Text(
                 durMs > 0 ? _formatDuration(widget.duration) : '--:--',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 10.5,
                   fontWeight: FontWeight.w500,
-                  color: Color(0xFF94A3B8),
+                  color: secondaryColor,
                   letterSpacing: 0.4,
                 ),
               ),

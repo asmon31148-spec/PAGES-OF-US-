@@ -3,13 +3,14 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/models/theme_palette.dart';
+import '../../../core/widgets/liquid_glass/shared_living_theme_background.dart';
 import '../../../providers/audio_provider.dart';
+import '../../../providers/theme_provider.dart';
 import '../../../core/services/music_download_service.dart';
 import '../../../core/services/youtube_music_service.dart';
 import '../widgets/music_interactive_scrubber.dart';
 import '../widgets/lyrics_sheet.dart';
-import '../widgets/glass/glass_ambient_background.dart';
 import 'listen_together_screen.dart';
 
 class NowPlayingScreen extends StatelessWidget {
@@ -19,6 +20,11 @@ class NowPlayingScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final audioProvider = context.watch<AudioProvider>();
     final downloader = context.watch<MusicDownloadService>();
+    final themeProvider = context.watch<ThemeProvider>();
+    final palette = themeProvider.currentPalette;
+    final isDark = themeProvider.isDark;
+    final primaryBtnBg = palette.resolvedPrimaryButtonBg;
+    final primaryBtnFg = ThemePalette.contrastTextOn(primaryBtnBg);
     final currentSong = audioProvider.currentSong;
     final isPlaying = audioProvider.isSongPlaying;
     final isBuffering = audioProvider.isSongBuffering;
@@ -27,15 +33,12 @@ class NowPlayingScreen extends StatelessWidget {
     final isDownloaded = currentSong.isLocal || downloader.isDownloaded(currentSong.id);
     final downloadProg = downloader.getDownloadProgress(currentSong.id);
     final isDownloading = downloadProg != null && downloadProg < 1.0;
-
     final coverColor = currentSong.coverColor;
 
-    return GlassAmbientBackground(
-      imageUrl: currentSong.thumbnailUrl,
-      fallbackColor: coverColor,
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        body: SafeArea(
+    return Scaffold(
+      backgroundColor: palette.canvasBackground,
+      body: SharedLivingThemeBackground(
+        child: SafeArea(
           child: Stack(
             children: [
               // Soft top radial glow behind album artwork
@@ -51,7 +54,7 @@ class NowPlayingScreen extends StatelessWidget {
                         center: Alignment.topCenter,
                         radius: 0.9,
                         colors: [
-                          coverColor.withValues(alpha: 0.22),
+                          coverColor.withValues(alpha: isDark ? 0.22 : 0.14),
                           Colors.transparent,
                         ],
                       ),
@@ -75,26 +78,26 @@ class NowPlayingScreen extends StatelessWidget {
                           width: 42,
                           height: 42,
                           decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.06),
+                            color: palette.flatSurfaceColor(isDark),
                             shape: BoxShape.circle,
-                            border: Border.all(color: Colors.white12),
+                            border: Border.all(color: palette.crispBorderColor(isDark)),
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.keyboard_arrow_down_rounded,
-                            color: Colors.white,
+                            color: palette.primaryText,
                             size: 28,
                           ),
                         ),
                       ),
                       Column(
                         children: [
-                          const Text(
+                          Text(
                             'PLAYING FROM SANCTUARY',
                             style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 1.5,
-                              color: Color(0xFFE07A5F),
+                              color: palette.accentColor,
                             ),
                           ),
                           const SizedBox(height: 2),
@@ -104,7 +107,7 @@ class NowPlayingScreen extends StatelessWidget {
                                 : (currentSong.addedBy.isNotEmpty ? currentSong.addedBy : 'YouTube Music'),
                             style: TextStyle(
                               fontSize: 12,
-                              color: Colors.white.withOpacity(0.6),
+                              color: palette.secondaryText,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
@@ -116,13 +119,13 @@ class NowPlayingScreen extends StatelessWidget {
                           width: 42,
                           height: 42,
                           decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.06),
+                            color: palette.flatSurfaceColor(isDark),
                             shape: BoxShape.circle,
-                            border: Border.all(color: Colors.white12),
+                            border: Border.all(color: palette.crispBorderColor(isDark)),
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.queue_music_rounded,
-                            color: Colors.white,
+                            color: palette.primaryText,
                             size: 22,
                           ),
                         ),
@@ -191,10 +194,10 @@ class NowPlayingScreen extends StatelessWidget {
                                   : currentSong.title,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 20,
                                 fontWeight: FontWeight.bold,
-                                color: Colors.white,
+                                color: palette.primaryText,
                                 letterSpacing: -0.3,
                               ),
                             ),
@@ -205,7 +208,7 @@ class NowPlayingScreen extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontSize: 14,
-                                color: Colors.white.withOpacity(0.65),
+                                color: palette.secondaryText,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
@@ -226,20 +229,20 @@ class NowPlayingScreen extends StatelessWidget {
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF1B2C20),
+                            color: palette.flatSurfaceColor(isDark),
                             borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: const Color(0xFF2E4D38)),
+                            border: Border.all(color: palette.crispBorderColor(isDark)),
                           ),
-                          child: const Row(
+                          child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.mic_external_on_rounded, size: 14, color: Color(0xFFFDE047)),
-                              SizedBox(width: 4),
+                              Icon(Icons.mic_external_on_rounded, size: 14, color: palette.accentColor),
+                              const SizedBox(width: 4),
                               Text(
                                 'Lyrics',
                                 style: TextStyle(
                                   fontSize: 11,
-                                  color: Color(0xFFFDE047),
+                                  color: palette.accentColor,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
@@ -297,10 +300,10 @@ class NowPlayingScreen extends StatelessWidget {
                           width: 36,
                           height: 36,
                           decoration: BoxDecoration(
-                            color: const Color(0xFF261E1B),
+                            color: palette.flatSurfaceColor(isDark),
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
-                              color: isDownloaded ? const Color(0xFFE07A5F) : const Color(0xFF4A342E),
+                              color: isDownloaded ? palette.accentColor : palette.crispBorderColor(isDark),
                             ),
                           ),
                           child: Center(
@@ -311,12 +314,12 @@ class NowPlayingScreen extends StatelessWidget {
                                     child: CircularProgressIndicator(
                                       value: downloadProg,
                                       strokeWidth: 2,
-                                      color: const Color(0xFFE07A5F),
+                                      color: palette.accentColor,
                                     ),
                                   )
                                 : Icon(
                                     isDownloaded ? Icons.download_done_rounded : Icons.download_rounded,
-                                    color: isDownloaded ? const Color(0xFFE07A5F) : Colors.white70,
+                                    color: isDownloaded ? palette.accentColor : palette.secondaryText,
                                     size: 18,
                                   ),
                           ),
@@ -334,12 +337,12 @@ class NowPlayingScreen extends StatelessWidget {
                           width: 36,
                           height: 36,
                           decoration: BoxDecoration(
-                            color: const Color(0xFF261E1B),
+                            color: palette.flatSurfaceColor(isDark),
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
                               color: audioProvider.isFavorite(currentSong.id)
-                                  ? const Color(0xFFE07A5F)
-                                  : const Color(0xFF4A342E),
+                                  ? palette.accentColor
+                                  : palette.crispBorderColor(isDark),
                             ),
                           ),
                           child: Center(
@@ -348,8 +351,8 @@ class NowPlayingScreen extends StatelessWidget {
                                   ? Icons.favorite_rounded
                                   : Icons.favorite_border_rounded,
                               color: audioProvider.isFavorite(currentSong.id)
-                                  ? const Color(0xFFE07A5F)
-                                  : Colors.white70,
+                                  ? palette.accentColor
+                                  : palette.secondaryText,
                               size: 19,
                             ),
                           ),
@@ -367,6 +370,8 @@ class NowPlayingScreen extends StatelessWidget {
                       return MusicInteractiveScrubber(
                         position: livePos,
                         duration: dur,
+                        activeColor: palette.accentColor,
+                        inactiveColor: palette.subtleFillColor(isDark),
                         onSeek: (target) => audioProvider.seekSong(target),
                       );
                     },
@@ -382,7 +387,9 @@ class NowPlayingScreen extends StatelessWidget {
                       IconButton(
                         icon: Icon(
                           Icons.shuffle_rounded,
-                          color: audioProvider.isShuffle ? const Color(0xFFE07A5F) : Colors.white38,
+                          color: audioProvider.isShuffle
+                              ? palette.accentColor
+                              : palette.secondaryText.withValues(alpha: 0.55),
                           size: 24,
                         ),
                         onPressed: () {
@@ -393,14 +400,14 @@ class NowPlayingScreen extends StatelessWidget {
 
                       // Previous Button
                       IconButton(
-                        icon: const Icon(Icons.skip_previous_rounded, color: Colors.white, size: 36),
+                        icon: Icon(Icons.skip_previous_rounded, color: palette.primaryText, size: 36),
                         onPressed: () {
                           HapticFeedback.lightImpact();
                           audioProvider.prevSong();
                         },
                       ),
 
-                      // Large Circular Warm Terracotta Play/Pause Button
+                      // Large Circular Primary Play/Pause Button
                       GestureDetector(
                         onTap: () {
                           HapticFeedback.selectionClick();
@@ -411,10 +418,10 @@ class NowPlayingScreen extends StatelessWidget {
                           height: 68,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: const Color(0xFFE07A5F),
+                            color: primaryBtnBg,
                             boxShadow: [
                               BoxShadow(
-                                color: const Color(0xFFE07A5F).withOpacity(0.4),
+                                color: primaryBtnBg.withValues(alpha: 0.36),
                                 blurRadius: 20,
                                 offset: const Offset(0, 6),
                               ),
@@ -422,17 +429,17 @@ class NowPlayingScreen extends StatelessWidget {
                           ),
                           child: Center(
                             child: isBuffering
-                                ? const SizedBox(
+                                ? SizedBox(
                                     width: 28,
                                     height: 28,
                                     child: CircularProgressIndicator(
                                       strokeWidth: 2.8,
-                                      color: Colors.white,
+                                      color: primaryBtnFg,
                                     ),
                                   )
                                 : Icon(
                                     isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                                    color: Colors.white,
+                                    color: primaryBtnFg,
                                     size: 38,
                                   ),
                           ),
@@ -441,7 +448,7 @@ class NowPlayingScreen extends StatelessWidget {
 
                       // Next Button
                       IconButton(
-                        icon: const Icon(Icons.skip_next_rounded, color: Colors.white, size: 36),
+                        icon: Icon(Icons.skip_next_rounded, color: palette.primaryText, size: 36),
                         onPressed: () {
                           HapticFeedback.lightImpact();
                           audioProvider.nextSong();
@@ -452,7 +459,9 @@ class NowPlayingScreen extends StatelessWidget {
                       IconButton(
                         icon: Icon(
                           audioProvider.isRepeatOne ? Icons.repeat_one_rounded : Icons.repeat_rounded,
-                          color: audioProvider.isRepeatOne ? const Color(0xFFE07A5F) : Colors.white38,
+                          color: audioProvider.isRepeatOne
+                              ? palette.accentColor
+                              : palette.secondaryText.withValues(alpha: 0.55),
                           size: 24,
                         ),
                         onPressed: () {
@@ -476,9 +485,9 @@ class NowPlayingScreen extends StatelessWidget {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF132218),
+                        color: palette.flatSurfaceColor(isDark),
                         borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: const Color(0xFF203B2A)),
+                        border: Border.all(color: palette.crispBorderColor(isDark)),
                       ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -486,21 +495,21 @@ class NowPlayingScreen extends StatelessWidget {
                           Container(
                             width: 28,
                             height: 28,
-                            decoration: const BoxDecoration(
+                            decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: Color(0xFFF97316),
+                              color: primaryBtnBg,
                             ),
-                            child: const Center(
-                              child: Icon(Icons.people_outline_rounded, color: Colors.black, size: 16),
+                            child: Center(
+                              child: Icon(Icons.people_outline_rounded, color: primaryBtnFg, size: 16),
                             ),
                           ),
                           const SizedBox(width: 10),
-                          const Text(
+                          Text(
                             'Listen together with your partner ✦',
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
-                              color: Colors.white,
+                              color: palette.primaryText,
                             ),
                           ),
                         ],
@@ -540,6 +549,10 @@ class NowPlayingScreen extends StatelessWidget {
   }
 
   void _showQueueBottomSheet(BuildContext context, AudioProvider provider) {
+    final themeProvider = context.read<ThemeProvider>();
+    final palette = themeProvider.currentPalette;
+    final isDark = themeProvider.isDark;
+
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
@@ -549,9 +562,10 @@ class NowPlayingScreen extends StatelessWidget {
         return Container(
           height: MediaQuery.of(ctx).size.height * 0.65,
           padding: const EdgeInsets.all(20),
-          decoration: const BoxDecoration(
-            color: Color(0xFF0F1B13),
-            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          decoration: BoxDecoration(
+            color: palette.flatSurfaceColor(isDark),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+            border: Border.all(color: palette.crispBorderColor(isDark)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -559,17 +573,17 @@ class NowPlayingScreen extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
+                  Text(
                     'Up Next In Queue',
                     style: TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                      color: palette.primaryText,
                     ),
                   ),
                   GestureDetector(
                     onTap: () => Navigator.pop(ctx),
-                    child: const Icon(Icons.close_rounded, color: Colors.white54, size: 22),
+                    child: Icon(Icons.close_rounded, color: palette.secondaryText, size: 22),
                   ),
                 ],
               ),
@@ -577,7 +591,7 @@ class NowPlayingScreen extends StatelessWidget {
               Expanded(
                 child: ListView.separated(
                   itemCount: songs.length,
-                  separatorBuilder: (_, __) => const Divider(color: Colors.white10, height: 1),
+                  separatorBuilder: (_, __) => Divider(color: palette.crispBorderColor(isDark), height: 1),
                   itemBuilder: (context, idx) {
                     final song = songs[idx];
                     final isCurrent = idx == provider.currentSongIndex;
@@ -600,7 +614,7 @@ class NowPlayingScreen extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          color: isCurrent ? const Color(0xFFE07A5F) : Colors.white,
+                          color: isCurrent ? palette.accentColor : palette.primaryText,
                           fontWeight: isCurrent ? FontWeight.bold : FontWeight.w500,
                           fontSize: 14,
                         ),
@@ -610,12 +624,12 @@ class NowPlayingScreen extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          color: isCurrent ? const Color(0xFFE07A5F).withOpacity(0.7) : Colors.white54,
+                          color: isCurrent ? palette.accentColor.withValues(alpha: 0.75) : palette.secondaryText,
                           fontSize: 12,
                         ),
                       ),
                       trailing: isCurrent
-                          ? const Icon(Icons.graphic_eq_rounded, color: Color(0xFFE07A5F), size: 20)
+                          ? Icon(Icons.graphic_eq_rounded, color: palette.accentColor, size: 20)
                           : null,
                       onTap: () {
                         provider.selectSong(idx);
