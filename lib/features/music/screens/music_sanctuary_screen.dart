@@ -312,10 +312,34 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
     ];
 
     final stations = [
-      {'title': 'Desi Vibes Radio', 'sub': 'Non-stop Bollywood & Indie', 'query': 'Desi Vibes Bollywood Indie Radio'},
-      {'title': 'Acoustic Love Radio', 'sub': 'Unplugged & soulful', 'query': 'Acoustic Love Unplugged Radio'},
-      {'title': 'Midnight Chill Radio', 'sub': 'Dreamy late-night flow', 'query': 'Midnight Chill Lofi Radio'},
-      {'title': 'Punjabi Beats Radio', 'sub': 'Feel-good groove', 'query': 'Punjabi Romantic Feel Good Hits'},
+      {
+        'title': 'Desi Vibes Radio',
+        'sub': 'Non-stop Bollywood & Indie',
+        'query': 'Desi Vibes Bollywood Indie Radio',
+        'colors': [const Color(0xFFE11D48), const Color(0xFFFB7185)],
+        'icon': Icons.music_note_rounded,
+      },
+      {
+        'title': 'Acoustic Love Radio',
+        'sub': 'Unplugged & soulful',
+        'query': 'Acoustic Love Unplugged Radio',
+        'colors': [const Color(0xFF0D9488), const Color(0xFF2DD4BF)],
+        'icon': Icons.favorite_rounded,
+      },
+      {
+        'title': 'Midnight Chill Radio',
+        'sub': 'Dreamy late-night flow',
+        'query': 'Midnight Chill Lofi Radio',
+        'colors': [const Color(0xFF4F46E5), const Color(0xFF818CF8)],
+        'icon': Icons.nightlight_round,
+      },
+      {
+        'title': 'Punjabi Beats Radio',
+        'sub': 'Feel-good groove',
+        'query': 'Punjabi Romantic Feel Good Hits',
+        'colors': [const Color(0xFFD97706), const Color(0xFFFBBF24)],
+        'icon': Icons.headphones_rounded,
+      },
     ];
 
     return RefreshIndicator(
@@ -580,7 +604,7 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
             // 6. Stations For You
             _buildShelfHeader(context, 'Stations For You', 'Continuous music matched by mood'),
             SizedBox(
-              height: 158,
+              height: 184,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -588,52 +612,164 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
                 separatorBuilder: (_, __) => const SizedBox(width: 12),
                 itemBuilder: (ctx, i) {
                   final st = stations[i];
-                  return EditorialCard(
+                  final stColors = st['colors'] as List<Color>;
+                  final thumb = _pickStationCover(
+                    audioProvider,
+                    i,
+                    preferred: i == 0
+                        ? hindi
+                        : (i == 1 ? english : (i == 2 ? discoverMix : trending)),
+                  );
+                  return TactileTap(
                     onTap: () {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(content: Text('Tuning into ${st['title']} 📻'), duration: const Duration(seconds: 2)),
                       );
-                      audioProvider.playVibeStation(st['query']!);
+                      audioProvider.playVibeStation(st['query'] as String);
                     },
-                    padding: const EdgeInsets.all(14),
-                    radius: 18,
-                    child: SizedBox(
-                      width: 130,
+                    child: Container(
+                      width: 146,
+                      decoration: BoxDecoration(
+                        color: palette.flatSurfaceColor(isDark),
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: palette.crispBorderColor(isDark)),
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Container(
-                            width: 40,
-                            height: 40,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: palette.resolvedBadgeBg(isDark),
-                            ),
-                            child: Icon(Icons.radio_rounded, color: palette.resolvedBadgeText, size: 20),
-                          ),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                          Stack(
                             children: [
-                              Text(
-                                st['title']!,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontFamily: palette.useSerifHeadings ? 'Georgia' : null,
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w800,
-                                  color: palette.primaryText,
+                              Container(
+                                width: 146,
+                                height: 116,
+                                decoration: BoxDecoration(
+                                  borderRadius: const BorderRadius.vertical(top: Radius.circular(17)),
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                    colors: stColors,
+                                  ),
+                                ),
+                                child: ClipRRect(
+                                  borderRadius: const BorderRadius.vertical(top: Radius.circular(17)),
+                                  child: Stack(
+                                    fit: StackFit.expand,
+                                    children: [
+                                      if (thumb.isNotEmpty)
+                                        CachedNetworkImage(
+                                          imageUrl: thumb,
+                                          fit: BoxFit.cover,
+                                          errorWidget: (_, __, ___) => Icon(
+                                            st['icon'] as IconData,
+                                            color: Colors.white.withValues(alpha: 0.85),
+                                            size: 42,
+                                          ),
+                                        )
+                                      else
+                                        Center(
+                                          child: Icon(
+                                            st['icon'] as IconData,
+                                            color: Colors.white.withValues(alpha: 0.85),
+                                            size: 42,
+                                          ),
+                                        ),
+                                      Container(
+                                        decoration: BoxDecoration(
+                                          gradient: LinearGradient(
+                                            begin: Alignment.topCenter,
+                                            end: Alignment.bottomCenter,
+                                            colors: [
+                                              Colors.black.withValues(alpha: 0.08),
+                                              Colors.black.withValues(alpha: 0.52),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
-                              const SizedBox(height: 2),
-                              Text(
-                                st['sub']!,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(fontSize: 10.5, color: palette.secondaryText),
+                              Positioned(
+                                top: 8,
+                                left: 8,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withValues(alpha: 0.58),
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Container(
+                                        width: 6,
+                                        height: 6,
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: stColors[1],
+                                        ),
+                                      ),
+                                      const SizedBox(width: 4),
+                                      const Text(
+                                        'LIVE',
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 9,
+                                          fontWeight: FontWeight.w800,
+                                          letterSpacing: 0.6,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              Positioned(
+                                right: 8,
+                                bottom: 8,
+                                child: Container(
+                                  width: 30,
+                                  height: 30,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: stColors[0],
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black.withValues(alpha: 0.28),
+                                        blurRadius: 6,
+                                        offset: const Offset(0, 2),
+                                      ),
+                                    ],
+                                  ),
+                                  child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 18),
+                                ),
                               ),
                             ],
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  st['title'] as String,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontFamily: palette.useSerifHeadings ? 'Georgia' : null,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w800,
+                                    color: palette.primaryText,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  st['sub'] as String,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(fontSize: 10.5, color: palette.secondaryText),
+                                ),
+                              ],
+                            ),
                           ),
                         ],
                       ),
@@ -793,28 +929,138 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
   // -------------------------------------------------------------
   // TAB 1: EXPLORE VIBES & GENRES (Amazon Music Find Screen)
   // -------------------------------------------------------------
+  String _pickStationCover(
+    AudioProvider audioProvider,
+    int index, {
+    List<YoutubeTrack>? preferred,
+  }) {
+    if (preferred != null && preferred.isNotEmpty) {
+      for (int offset = 0; offset < preferred.length; offset++) {
+        final t = preferred[(index + offset) % preferred.length];
+        if (t.thumbnailUrl.isNotEmpty) return t.thumbnailUrl;
+      }
+    }
+    final pools = [
+      audioProvider.trendingTracks,
+      audioProvider.popularHindiTracks,
+      audioProvider.popularEnglishTracks,
+      audioProvider.discoverMixTracks,
+    ];
+    for (int p = 0; p < pools.length; p++) {
+      final list = pools[(index + p) % pools.length];
+      if (list.isNotEmpty) {
+        final t = list[index % list.length];
+        if (t.thumbnailUrl.isNotEmpty) return t.thumbnailUrl;
+      }
+    }
+    for (final s in audioProvider.songs) {
+      if (s.thumbnailUrl != null && s.thumbnailUrl!.isNotEmpty) {
+        return s.thumbnailUrl!;
+      }
+    }
+    return '';
+  }
+
   Widget _buildExploreView(BuildContext context) {
-    final audioProvider = context.read<AudioProvider>();
+    final audioProvider = context.watch<AudioProvider>();
     final themeProvider = context.watch<ThemeProvider>();
     final isDark = themeProvider.isDark;
     final palette = themeProvider.currentPalette;
 
     final moods = [
-      {'title': 'Romantic', 'icon': Icons.favorite_rounded, 'query': 'Romantic Hindi Love Acoustic Songs'},
-      {'title': 'Late Night', 'icon': Icons.nightlight_round, 'query': 'Late Night Lofi Chill Hindi'},
-      {'title': 'Feel Good', 'icon': Icons.wb_sunny_rounded, 'query': 'Feel Good Happy Acoustic Pop'},
-      {'title': 'Soulful', 'icon': Icons.spa_rounded, 'query': 'Soulful Sufi Acoustic Ballads'},
-      {'title': 'Workout', 'icon': Icons.fitness_center_rounded, 'query': 'Workout Energy Bollywood Hits'},
-      {'title': 'Party', 'icon': Icons.celebration_rounded, 'query': 'Bollywood Party Dance Hits'},
+      {
+        'title': 'Romantic',
+        'sub': 'Love & warmth',
+        'icon': Icons.favorite_rounded,
+        'query': 'Romantic Hindi Love Acoustic Songs',
+        'colors': [const Color(0xFFE11D48), const Color(0xFFFB7185)],
+        'pool': audioProvider.trendingTracks,
+      },
+      {
+        'title': 'Late Night',
+        'sub': 'Midnight lofi',
+        'icon': Icons.nightlight_round,
+        'query': 'Late Night Lofi Chill Hindi',
+        'colors': [const Color(0xFF3730A3), const Color(0xFF6366F1)],
+        'pool': audioProvider.discoverMixTracks,
+      },
+      {
+        'title': 'Feel Good',
+        'sub': 'Sunny acoustic',
+        'icon': Icons.wb_sunny_rounded,
+        'query': 'Feel Good Happy Acoustic Pop',
+        'colors': [const Color(0xFFD97706), const Color(0xFFF59E0B)],
+        'pool': audioProvider.popularEnglishTracks,
+      },
+      {
+        'title': 'Soulful',
+        'sub': 'Deep & Sufi',
+        'icon': Icons.spa_rounded,
+        'query': 'Soulful Sufi Acoustic Ballads',
+        'colors': [const Color(0xFF0F766E), const Color(0xFF14B8A6)],
+        'pool': audioProvider.popularHindiTracks,
+      },
+      {
+        'title': 'Workout',
+        'sub': 'High energy',
+        'icon': Icons.fitness_center_rounded,
+        'query': 'Workout Energy Bollywood Hits',
+        'colors': [const Color(0xFFEA580C), const Color(0xFFF97316)],
+        'pool': audioProvider.trendingTracks,
+      },
+      {
+        'title': 'Party',
+        'sub': 'Dance floor',
+        'icon': Icons.celebration_rounded,
+        'query': 'Bollywood Party Dance Hits',
+        'colors': [const Color(0xFF7C3AED), const Color(0xFFA855F7)],
+        'pool': audioProvider.popularHindiTracks,
+      },
     ];
 
     final genres = [
-      {'title': 'Bollywood', 'query': 'Latest Bollywood Romantic Hits 2026'},
-      {'title': 'Indie Pop', 'query': 'Indian Indie Pop Anuv Jain Prateek Kuhad'},
-      {'title': 'English Hits', 'query': 'English Pop Acoustic Love Songs'},
-      {'title': 'Sufi & Ghazal', 'query': 'Nusrat Fateh Ali Khan Sufi Soulful'},
-      {'title': 'Punjabi', 'query': 'Punjabi Romantic Hits 2026'},
-      {'title': 'Lofi Focus', 'query': 'Study Chill Lofi Beats Instrumental'},
+      {
+        'title': 'Bollywood',
+        'sub': 'Top Hindi hits',
+        'query': 'Latest Bollywood Romantic Hits 2026',
+        'color': const Color(0xFFE11D48),
+        'pool': audioProvider.popularHindiTracks,
+      },
+      {
+        'title': 'Indie Pop',
+        'sub': 'Fresh & acoustic',
+        'query': 'Indian Indie Pop Anuv Jain Prateek Kuhad',
+        'color': const Color(0xFF0EA5E9),
+        'pool': audioProvider.discoverMixTracks,
+      },
+      {
+        'title': 'English Hits',
+        'sub': 'Global favorites',
+        'query': 'English Pop Acoustic Love Songs',
+        'color': const Color(0xFF8B5CF6),
+        'pool': audioProvider.popularEnglishTracks,
+      },
+      {
+        'title': 'Sufi & Ghazal',
+        'sub': 'Timeless classics',
+        'query': 'Nusrat Fateh Ali Khan Sufi Soulful',
+        'color': const Color(0xFFD97706),
+        'pool': audioProvider.popularHindiTracks,
+      },
+      {
+        'title': 'Punjabi',
+        'sub': 'Groove & romance',
+        'query': 'Punjabi Romantic Hits 2026',
+        'color': const Color(0xFF10B981),
+        'pool': audioProvider.trendingTracks,
+      },
+      {
+        'title': 'Lofi Focus',
+        'sub': 'Chill & study',
+        'query': 'Study Chill Lofi Beats Instrumental',
+        'color': const Color(0xFF6366F1),
+        'pool': audioProvider.discoverMixTracks,
+      },
     ];
 
     return SingleChildScrollView(
@@ -864,39 +1110,106 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
               crossAxisCount: 2,
               crossAxisSpacing: 10,
               mainAxisSpacing: 10,
-              childAspectRatio: 2.05,
+              childAspectRatio: 1.72,
             ),
             itemCount: moods.length,
             itemBuilder: (ctx, i) {
               final m = moods[i];
-              final isPrimary = i.isEven;
-              final tint = isPrimary ? palette.accentColor : palette.iconColor;
-              return EditorialCard(
+              final colors = m['colors'] as List<Color>;
+              final thumb = _pickStationCover(
+                audioProvider,
+                i + 1,
+                preferred: m['pool'] as List<YoutubeTrack>,
+              );
+              return TactileTap(
                 onTap: () {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(content: Text('Playing ${m['title']} vibe ✨'), duration: const Duration(seconds: 2)),
                   );
                   audioProvider.playVibeStation(m['query'] as String);
                 },
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                radius: 16,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        m['title'] as String,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: palette.primaryText,
-                        ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(18),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: colors,
                       ),
                     ),
-                    Icon(m['icon'] as IconData, color: tint, size: 28),
-                  ],
+                    child: Stack(
+                      children: [
+                        Positioned(
+                          right: -6,
+                          bottom: -4,
+                          child: Transform.rotate(
+                            angle: 0.22,
+                            child: Container(
+                              width: 58,
+                              height: 58,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(12),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.35),
+                                    blurRadius: 10,
+                                    offset: const Offset(0, 4),
+                                  ),
+                                ],
+                              ),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(12),
+                                child: thumb.isNotEmpty
+                                    ? CachedNetworkImage(
+                                        imageUrl: thumb,
+                                        fit: BoxFit.cover,
+                                        errorWidget: (_, __, ___) => Container(
+                                          color: Colors.white.withValues(alpha: 0.2),
+                                          child: Icon(m['icon'] as IconData, color: Colors.white, size: 28),
+                                        ),
+                                      )
+                                    : Container(
+                                        color: Colors.white.withValues(alpha: 0.2),
+                                        child: Icon(m['icon'] as IconData, color: Colors.white, size: 28),
+                                      ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 12, 56, 12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                m['title'] as String,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w800,
+                                  color: Colors.white,
+                                  letterSpacing: -0.2,
+                                ),
+                              ),
+                              Text(
+                                m['sub'] as String,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.white.withValues(alpha: 0.86),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               );
             },
@@ -920,37 +1233,80 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
               crossAxisCount: 2,
               crossAxisSpacing: 10,
               mainAxisSpacing: 10,
-              childAspectRatio: 2.15,
+              childAspectRatio: 1.92,
             ),
             itemCount: genres.length,
             itemBuilder: (ctx, i) {
               final g = genres[i];
-              return EditorialCard(
+              final genreColor = g['color'] as Color;
+              final thumb = _pickStationCover(
+                audioProvider,
+                i + 2,
+                preferred: g['pool'] as List<YoutubeTrack>,
+              );
+              return TactileTap(
                 onTap: () {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(content: Text('Playing ${g['title']} station 🎵'), duration: const Duration(seconds: 2)),
                   );
-                  audioProvider.playVibeStation(g['query']!);
+                  audioProvider.playVibeStation(g['query'] as String);
                 },
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                radius: 16,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        g['title']!,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: palette.primaryText,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: palette.flatSurfaceColor(isDark),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: genreColor.withValues(alpha: isDark ? 0.45 : 0.35)),
+                  ),
+                  child: Row(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: Container(
+                          width: 46,
+                          height: 46,
+                          color: genreColor.withValues(alpha: 0.18),
+                          child: thumb.isNotEmpty
+                              ? CachedNetworkImage(
+                                  imageUrl: thumb,
+                                  fit: BoxFit.cover,
+                                  errorWidget: (_, __, ___) => Icon(Icons.music_note_rounded, color: genreColor, size: 22),
+                                )
+                              : Icon(Icons.music_note_rounded, color: genreColor, size: 22),
                         ),
                       ),
-                    ),
-                    Icon(Icons.play_circle_fill_rounded, color: palette.accentColor, size: 24),
-                  ],
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              g['title'] as String,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w800,
+                                color: palette.primaryText,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              g['sub'] as String,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                color: palette.secondaryText,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(Icons.play_circle_fill_rounded, color: genreColor, size: 22),
+                    ],
+                  ),
                 ),
               );
             },
