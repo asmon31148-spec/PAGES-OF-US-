@@ -4,10 +4,12 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/liquid_glass/shared_living_theme_background.dart';
 import '../../../data/models/memory_item.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/memories_provider.dart';
 import '../../../providers/theme_provider.dart';
+import '../../../widgets/editorial_ui.dart';
 
 /// Opens a real-time, permanently synced comments sheet for any Memory, Letter, or Journey Moment.
 Future<void> showMemoryCommentsSheet({
@@ -249,17 +251,16 @@ class _CommentsSheetBodyState extends State<_CommentsSheetBody> {
   }
 }
 
-/// Opens a sheet to edit a memory's title, caption, and (for videos) custom cover image.
+/// Opens a full-screen live-themed page to edit a memory's title, caption, and (for videos) custom cover image.
 Future<void> showEditMemorySheet({
   required BuildContext context,
   required String spaceId,
   required MemoryItem memory,
 }) {
-  return showModalBottomSheet(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
-    builder: (_) => _EditMemorySheetBody(spaceId: spaceId, memory: memory),
+  return Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => _EditMemorySheetBody(spaceId: spaceId, memory: memory),
+    ),
   );
 }
 
@@ -310,7 +311,8 @@ class _EditMemorySheetBodyState extends State<_EditMemorySheetBody> {
     if (_isSaving) return;
     setState(() => _isSaving = true);
     try {
-      final ok = await context.read<MemoriesProvider>().updateMemory(
+      final memProv = context.read<MemoriesProvider>();
+      final ok = await memProv.updateMemory(
             spaceId: widget.spaceId,
             memoryId: widget.memory.id,
             title: _titleCtrl.text.trim(),
@@ -318,13 +320,27 @@ class _EditMemorySheetBodyState extends State<_EditMemorySheetBody> {
             newCoverFile: _newCoverFile,
           );
       if (mounted) {
-        Navigator.pop(context);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(ok ? 'Memory updated ✨' : 'Could not update memory.'),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+        if (ok) {
+          Navigator.pop(context);
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Memory updated ✨'),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        } else {
+          final reason = memProv.uploadError;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                reason != null && reason.isNotEmpty
+                    ? 'Could not update memory: $reason'
+                    : 'Could not update memory.',
+              ),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
       }
     } finally {
       if (mounted) setState(() => _isSaving = false);
@@ -336,38 +352,53 @@ class _EditMemorySheetBodyState extends State<_EditMemorySheetBody> {
     final themeProv = context.watch<ThemeProvider>();
     final isDark = themeProv.isDark;
     final palette = themeProv.currentPalette;
-    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
-    return Container(
-      padding: EdgeInsets.fromLTRB(20, 14, 20, 20 + bottomInset),
-      decoration: BoxDecoration(
-        color: palette.flatSurfaceColor(isDark),
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        border: Border(
-          top: BorderSide(color: palette.crispBorderColor(isDark)),
-        ),
-      ),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 38,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: palette.mutedTrackColor(isDark),
-                  borderRadius: BorderRadius.circular(2),
+    return Scaffold(
+      backgroundColor: palette.canvasBackground,
+      body: SharedLivingThemeBackground(
+        child: SafeArea(
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+                child: Row(
+                  children: [
+                    GestureDetector(
+                      onTap: () => Navigator.pop(context),
+                      child: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: palette.flatSurfaceColor(isDark),
+                          border: Border.all(color: palette.crispBorderColor(isDark)),
+                        ),
+                        child: Icon(Icons.arrow_back_ios_new_rounded, size: 17, color: palette.primaryText),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Text(
+                      'Edit Memory',
+                      style: TextStyle(
+                        fontFamily: 'serif',
+                        fontSize: 19,
+                        fontWeight: FontWeight.bold,
+                        color: palette.primaryText,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ),
-            const SizedBox(height: 14),
-            Text(
-              'Edit Memory',
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: palette.primaryText),
-            ),
-            const SizedBox(height: 14),
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+                  child: EditorialCard(
+                    padding: const EdgeInsets.all(18),
+                    radius: 22,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
             TextField(
               controller: _titleCtrl,
               style: TextStyle(color: palette.primaryText),
@@ -452,6 +483,12 @@ class _EditMemorySheetBodyState extends State<_EditMemorySheetBody> {
               ),
             ),
           ],
+        ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

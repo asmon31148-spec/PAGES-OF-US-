@@ -1092,6 +1092,8 @@ class MemoriesProvider extends ChangeNotifier {
         folder: 'memories_covers',
       );
       if (uploadRes.url.isEmpty) {
+        _uploadError = 'Cover thumbnail upload failed';
+        notifyListeners();
         return false;
       }
       resolvedCover = uploadRes.url;
@@ -1132,17 +1134,9 @@ class MemoriesProvider extends ChangeNotifier {
           .timeout(const Duration(seconds: 10));
 
       if ((updatedRows as List).isEmpty) {
-        // Fallback: upsert full row if RLS/filter skipped update
-        await supabase.from('memories').upsert({
-          'id': memoryId,
-          'space_id': spaceId,
-          'title': title,
-          'caption': caption,
-          'media_url': existing.mediaUrl,
-          'thumbnail_url': resolvedCover ?? existing.voiceUrl,
-          'author': existing.author,
-          if (existing.rawDate != null) 'created_at': existing.rawDate,
-        }).timeout(const Duration(seconds: 10));
+        // Fallback: upsert full MemoryItem JSON if row wasn't yet in Supabase memories
+        final payload = updated.toJson(spaceId: spaceId);
+        await supabase.from('memories').upsert(payload).timeout(const Duration(seconds: 12));
       }
 
       if (newCoverFile != null &&
@@ -1151,8 +1145,24 @@ class MemoriesProvider extends ChangeNotifier {
           previousCover != resolvedCover) {
         unawaited(MediaUploadService.deleteRemoteFile(previousCover));
       }
+      _uploadError = null;
       return true;
-    } catch (_) {
+    } catch (e) {
+      // One automatic retry on transient network/Supabase error
+      try {
+        final supabase = SupabaseService.client;
+        if (supabase != null) {
+          await Future.delayed(const Duration(milliseconds: 450));
+          await supabase
+              .from('memories')
+              .upsert(updated.toJson(spaceId: spaceId))
+              .timeout(const Duration(seconds: 12));
+          _uploadError = null;
+          return true;
+        }
+      } catch (e2) {
+        _uploadError = e2.toString();
+      }
       _memories[idx] = existing;
       notifyListeners();
       return false;
