@@ -114,20 +114,22 @@ class _StageDailySyncCardState extends State<StageDailySyncCard> {
                     color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: Text(
-                    vibeTag.toUpperCase(),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
-                      color: Theme.of(context).colorScheme.primary,
-                      letterSpacing: 0.4,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      vibeTag.toUpperCase(),
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.bold,
+                        color: palette.accentColor,
+                        letterSpacing: 0.3,
+                      ),
                     ),
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 6),
 
               // Action Buttons: AI Studio, Custom +, History
               Row(

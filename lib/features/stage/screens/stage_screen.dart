@@ -125,42 +125,45 @@ class _StageScreenState extends State<StageScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const EditorialHeader(
-                        eyebrow: '01 / THE DAILY PAGE',
-                        title: 'Today, with you',
-                        padding: EdgeInsets.fromLTRB(20, 4, 20, 10),
-                      ),
-                      // Greeting & Anniversary Open Header (no box)
+                      // Clean Greeting & Anniversary Header matching refined editorial proportions
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 2, 20, 10),
+                        padding: const EdgeInsets.fromLTRB(20, 4, 20, 10),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  formattedDate,
-                                  style: TextStyle(
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: 1.0,
-                                    color: palette.secondaryText,
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Today, with you',
+                                    style: TextStyle(
+                                      fontFamily: palette.useSerifHeadings ? 'Georgia' : null,
+                                      fontSize: 20.5,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: -0.35,
+                                      color: palette.primaryText,
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  hasAnniversary
-                                      ? 'Since ${parsedAnniversary != null ? DateFormat('MMM d, yyyy').format(parsedAnniversary) : stageProvider.anniversaryDate!}'
-                                      : 'Tap to set anniversary ✎',
-                                  style: TextStyle(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: palette.primaryText,
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    hasAnniversary
+                                        ? '$formattedDate / Since ${parsedAnniversary != null ? DateFormat('MMM d, yyyy').format(parsedAnniversary) : stageProvider.anniversaryDate!}'
+                                        : '$formattedDate / Tap to set anniversary ✎',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w600,
+                                      letterSpacing: 0.4,
+                                      color: palette.secondaryText,
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
+                            const SizedBox(width: 10),
                             ThemedDayBadge(
                               label: (hasAnniversary && authProvider.partner != null)
                                   ? 'Day ${stageProvider.daysTogether} ✦'

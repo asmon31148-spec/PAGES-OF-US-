@@ -83,18 +83,12 @@ class CustomBottomNav extends StatelessWidget {
               Widget pill = AnimatedContainer(
                 duration: const Duration(milliseconds: 220),
                 curve: Curves.easeOutCubic,
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(14),
-                  color: isSelected
-                      ? palette.accentColor.withValues(alpha: isDark ? 0.18 : 0.12)
+                  color: isSelected && stitched
+                      ? palette.accentColor.withValues(alpha: isDark ? 0.16 : 0.11)
                       : Colors.transparent,
-                  border: isSelected && !stitched
-                      ? Border.all(
-                          color: palette.accentColor.withValues(alpha: isDark ? 0.38 : 0.24),
-                          width: 1,
-                        )
-                      : null,
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -120,6 +114,16 @@ class CustomBottomNav extends StatelessWidget {
                         fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                         color: textColor,
                         letterSpacing: 0.1,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      width: isSelected && !stitched ? 4 : 0,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: palette.accentColor,
                       ),
                     ),
                   ],

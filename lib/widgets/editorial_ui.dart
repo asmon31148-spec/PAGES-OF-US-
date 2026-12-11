@@ -332,9 +332,9 @@ class _ScrapbookFolderTabsPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final tabColors = isDark
         ? [
-            const Color(0xFF3E3538),
-            const Color(0xFF314438),
-            const Color(0xFF4A303B),
+            const Color(0xFF393134),
+            const Color(0xFF2D3C33),
+            const Color(0xFF422C36),
           ]
         : [
             const Color(0xFFE7D9C6),
@@ -342,33 +342,48 @@ class _ScrapbookFolderTabsPainter extends CustomPainter {
             const Color(0xFFE8C8D2),
           ];
 
-    final widths = [size.width * 0.25, size.width * 0.24, size.width * 0.22];
-    double x = 16.0;
+    // Subtle stacked folder sheets peeking on left, right, and bottom
+    final backSheetPaint = Paint()
+      ..color = (isDark ? const Color(0xFF2F282B) : const Color(0xFFE4D8C9))
+          .withValues(alpha: 0.72);
+    final backSheetBorder = Paint()
+      ..color = borderColor.withValues(alpha: isDark ? 0.35 : 0.45)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.9;
+    final backRRect = RRect.fromRectAndRadius(
+      Rect.fromLTWH(-4, 15, size.width + 8, size.height - 10),
+      const Radius.circular(24),
+    );
+    canvas.drawRRect(backRRect, backSheetPaint);
+    canvas.drawRRect(backRRect, backSheetBorder);
+
+    // 3 full-width connected file-folder tabs across the top edge
+    final tabW = (size.width - 28) / 3.0;
+    double x = 14.0;
     for (int i = 0; i < 3; i++) {
-      final w = widths[i];
       final path = Path()
-        ..moveTo(x, 18)
-        ..lineTo(x + 5, 4)
-        ..quadraticBezierTo(x + 7, 0.5, x + 11, 0.5)
-        ..lineTo(x + w - 11, 0.5)
-        ..quadraticBezierTo(x + w - 7, 0.5, x + w - 5, 4)
-        ..lineTo(x + w, 18)
+        ..moveTo(x - 4, 24)
+        ..lineTo(x + 4, 4)
+        ..quadraticBezierTo(x + 6, 0.5, x + 12, 0.5)
+        ..lineTo(x + tabW - 12, 0.5)
+        ..quadraticBezierTo(x + tabW - 6, 0.5, x + tabW - 4, 4)
+        ..lineTo(x + tabW + 4, 24)
         ..close();
       canvas.drawShadow(
         path,
-        Colors.black.withValues(alpha: isDark ? 0.45 : 0.14),
-        4.0,
+        Colors.black.withValues(alpha: isDark ? 0.38 : 0.12),
+        3.0,
         false,
       );
       canvas.drawPath(path, Paint()..color = tabColors[i]);
       canvas.drawPath(
         path,
         Paint()
-          ..color = borderColor.withValues(alpha: isDark ? 0.55 : 0.45)
+          ..color = borderColor.withValues(alpha: isDark ? 0.42 : 0.48)
           ..style = PaintingStyle.stroke
           ..strokeWidth = 0.9,
       );
-      x += w + 6.0;
+      x += tabW;
     }
   }
 
@@ -608,8 +623,10 @@ class EditorialCard extends StatelessWidget {
               ),
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(
-          color: stitched ? border.withValues(alpha: 0.48) : border.withValues(alpha: isDark ? 0.85 : 0.92),
-          width: isClean ? 1.0 : 1.15,
+          color: stitched
+              ? border.withValues(alpha: 0.45)
+              : border.withValues(alpha: isDark ? 0.48 : 0.85),
+          width: isClean ? 1.0 : 1.0,
         ),
         boxShadow: isDark
             ? [
