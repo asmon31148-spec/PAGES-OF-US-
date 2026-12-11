@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -214,7 +215,336 @@ class StitchedBorderPainter extends CustomPainter {
       oldDelegate.inset != inset;
 }
 
-/// Clean elevated editorial card with crisp 1px border (or stitched thread border in Set 2).
+/// Paints subtle woven linen fabric texture inside cards for Embroidered Garden.
+class _LinenCardTexturePainter extends CustomPainter {
+  final Color threadColor;
+  final double radius;
+
+  const _LinenCardTexturePainter({
+    required this.threadColor,
+    required this.radius,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rrect = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      Radius.circular(radius),
+    );
+    canvas.save();
+    canvas.clipRRect(rrect);
+    final p = Paint()
+      ..color = threadColor
+      ..strokeWidth = 0.6;
+    for (double x = 0; x < size.width; x += 6.5) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), p);
+    }
+    for (double y = 0; y < size.height; y += 6.5) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), p);
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _LinenCardTexturePainter oldDelegate) =>
+      oldDelegate.threadColor != threadColor || oldDelegate.radius != radius;
+}
+
+/// Paints subtle horizontal notebook ruled lines inside answer/note cards.
+class _RuledPaperPainter extends CustomPainter {
+  final Color lineColor;
+  final double radius;
+
+  const _RuledPaperPainter({
+    required this.lineColor,
+    required this.radius,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rrect = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      Radius.circular(radius),
+    );
+    canvas.save();
+    canvas.clipRRect(rrect);
+    final p = Paint()
+      ..color = lineColor
+      ..strokeWidth = 0.8;
+    for (double y = 24; y < size.height - 6; y += 22) {
+      canvas.drawLine(Offset(14, y), Offset(size.width - 14, y), p);
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _RuledPaperPainter oldDelegate) =>
+      oldDelegate.lineColor != lineColor || oldDelegate.radius != radius;
+}
+
+/// Paints cute heart flourishes at the 4 corners of Kawaii Blush cards.
+class _KawaiiCornerFramePainter extends CustomPainter {
+  final Color color;
+  final double radius;
+
+  const _KawaiiCornerFramePainter({
+    required this.color,
+    required this.radius,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    void drawCornerHeart(Offset c, double s) {
+      final p = Paint()..color = color;
+      canvas.drawCircle(Offset(c.dx - s * 0.3, c.dy - s * 0.14), s * 0.34, p);
+      canvas.drawCircle(Offset(c.dx + s * 0.3, c.dy - s * 0.14), s * 0.34, p);
+      final tri = Path()
+        ..moveTo(c.dx - s * 0.62, c.dy - s * 0.04)
+        ..lineTo(c.dx, c.dy + s * 0.65)
+        ..lineTo(c.dx + s * 0.62, c.dy - s * 0.04)
+        ..close();
+      canvas.drawPath(tri, p);
+    }
+
+    const pad = 11.0;
+    drawCornerHeart(const Offset(pad, pad), 4.6);
+    drawCornerHeart(Offset(size.width - pad, pad), 4.6);
+    drawCornerHeart(Offset(pad, size.height - pad), 4.6);
+    drawCornerHeart(Offset(size.width - pad, size.height - pad), 4.6);
+  }
+
+  @override
+  bool shouldRepaint(covariant _KawaiiCornerFramePainter oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.radius != radius;
+}
+
+/// Paints 3 stacked file-folder tabs above a Scrapbook Journal card.
+class _ScrapbookFolderTabsPainter extends CustomPainter {
+  final bool isDark;
+  final Color borderColor;
+
+  const _ScrapbookFolderTabsPainter({
+    required this.isDark,
+    required this.borderColor,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final tabColors = isDark
+        ? [
+            const Color(0xFF42393D),
+            const Color(0xFF33473B),
+            const Color(0xFF4F323E),
+          ]
+        : [
+            const Color(0xFFE7DDD0),
+            const Color(0xFFC5D5C7),
+            const Color(0xFFE6C5CF),
+          ];
+
+    final widths = [size.width * 0.27, size.width * 0.25, size.width * 0.24];
+    double x = 14.0;
+    for (int i = 0; i < 3; i++) {
+      final w = widths[i];
+      final path = Path()
+        ..moveTo(x, 12)
+        ..lineTo(x + 6, 1)
+        ..lineTo(x + w - 6, 1)
+        ..lineTo(x + w, 12)
+        ..close();
+      canvas.drawPath(path, Paint()..color = tabColors[i]);
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = borderColor.withValues(alpha: 0.65)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.0,
+      );
+      x += w + 6.0;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ScrapbookFolderTabsPainter oldDelegate) =>
+      oldDelegate.isDark != isDark || oldDelegate.borderColor != borderColor;
+}
+
+/// Perforated postage-stamp or cloud sticker badge for Day Counter & status tags.
+class ThemedDayBadge extends StatelessWidget {
+  final String label;
+  final VoidCallback? onTap;
+
+  const ThemedDayBadge({
+    super.key,
+    required this.label,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = context.select<ThemeProvider, bool>((t) => t.isDark);
+    final palette =
+        context.select<ThemeProvider, ThemePalette>((t) => t.currentPalette);
+    final style = palette.surfaceStyle;
+
+    Widget badge;
+    if (style == ThemeSurfaceStyle.scrapbook) {
+      final bg = isDark ? const Color(0xFF3B3236) : const Color(0xFFEFE5D5);
+      final fg = isDark ? const Color(0xFFEFE5D5) : const Color(0xFF3E322B);
+      badge = CustomPaint(
+        painter: _PostageStampPainter(
+          fillColor: bg,
+          borderColor: palette.crispBorderColor(isDark),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: fg,
+            ),
+          ),
+        ),
+      );
+    } else if (style == ThemeSurfaceStyle.kawaiiBlush) {
+      final bg = isDark ? const Color(0xFF472B3C) : const Color(0xFFFFF4E8);
+      final fg = isDark ? const Color(0xFFFFD6E4) : const Color(0xFF5A3344);
+      badge = CustomPaint(
+        painter: _CloudStickerPainter(
+          fillColor: bg,
+          borderColor: palette.stitchColor ?? palette.accentColor,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: fg,
+            ),
+          ),
+        ),
+      );
+    } else {
+      final bg = palette.resolvedBadgeBg(isDark);
+      final fg = palette.resolvedBadgeText;
+      badge = CustomPaint(
+        foregroundPainter: palette.useStitchedBorder
+            ? StitchedBorderPainter(
+                color: palette.crispBorderColor(isDark).withValues(alpha: 0.78),
+                radius: 14,
+                inset: 2.5,
+                dashLength: 3.5,
+                dashGap: 2.5,
+                strokeWidth: 0.9,
+              )
+            : null,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: palette.crispBorderColor(isDark).withValues(alpha: 0.55),
+            ),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: fg,
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (onTap == null) return badge;
+    return TactileTap(onTap: onTap, child: badge);
+  }
+}
+
+class _PostageStampPainter extends CustomPainter {
+  final Color fillColor;
+  final Color borderColor;
+
+  const _PostageStampPainter({
+    required this.fillColor,
+    required this.borderColor,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Rect.fromLTWH(2, 2, size.width - 4, size.height - 4);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(rect, const Radius.circular(3)),
+      Paint()..color = fillColor,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(rect, const Radius.circular(3)),
+      Paint()
+        ..color = borderColor.withValues(alpha: 0.65)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.0,
+    );
+    // Scalloped stamp perforations along top & bottom edges
+    final dotPaint = Paint()..color = borderColor.withValues(alpha: 0.55);
+    for (double x = 6; x < size.width - 5; x += 6) {
+      canvas.drawCircle(Offset(x, 2), 1.3, dotPaint);
+      canvas.drawCircle(Offset(x, size.height - 2), 1.3, dotPaint);
+    }
+    for (double y = 6; y < size.height - 5; y += 6) {
+      canvas.drawCircle(Offset(2, y), 1.3, dotPaint);
+      canvas.drawCircle(Offset(size.width - 2, y), 1.3, dotPaint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _PostageStampPainter oldDelegate) =>
+      oldDelegate.fillColor != fillColor || oldDelegate.borderColor != borderColor;
+}
+
+class _CloudStickerPainter extends CustomPainter {
+  final Color fillColor;
+  final Color borderColor;
+
+  const _CloudStickerPainter({
+    required this.fillColor,
+    required this.borderColor,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rrect = RRect.fromRectAndRadius(
+      Rect.fromLTWH(1, 2, size.width - 2, size.height - 4),
+      const Radius.circular(16),
+    );
+    canvas.drawRRect(rrect, Paint()..color = fillColor);
+    // Cute scalloped cloud puffs on top
+    final puffPaint = Paint()..color = fillColor;
+    canvas.drawCircle(Offset(size.width * 0.28, 5), 6, puffPaint);
+    canvas.drawCircle(Offset(size.width * 0.52, 4), 7, puffPaint);
+    canvas.drawCircle(Offset(size.width * 0.74, 5), 6, puffPaint);
+    canvas.drawRRect(
+      rrect,
+      Paint()
+        ..color = borderColor.withValues(alpha: 0.65)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.1,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _CloudStickerPainter oldDelegate) =>
+      oldDelegate.fillColor != fillColor || oldDelegate.borderColor != borderColor;
+}
+
+/// Clean elevated editorial card with per-theme craft (linen weave, scrapbook folder tabs,
+/// ruled paper lines, kawaii corner-heart dashed frame, or crisp 3D elevation).
 class EditorialCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -223,6 +553,8 @@ class EditorialCard extends StatelessWidget {
   final VoidCallback? onTap;
   final Color? color;
   final Color? borderColor;
+  final bool showFolderTabs;
+  final bool showRuledLines;
 
   const EditorialCard({
     super.key,
@@ -233,6 +565,8 @@ class EditorialCard extends StatelessWidget {
     this.onTap,
     this.color,
     this.borderColor,
+    this.showFolderTabs = false,
+    this.showRuledLines = false,
   });
 
   @override
@@ -244,11 +578,26 @@ class EditorialCard extends StatelessWidget {
     final bg = color ?? palette.flatSurfaceColor(isDark);
     final border = borderColor ?? palette.crispBorderColor(isDark);
     final stitched = palette.useStitchedBorder;
+    final style = palette.surfaceStyle;
+    final isStarlit = style == ThemeSurfaceStyle.starlitSky;
 
     Widget content = Container(
       padding: padding,
       decoration: BoxDecoration(
-        color: bg,
+        color: isStarlit ? null : bg,
+        gradient: isStarlit
+            ? LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Color.alphaBlend(
+                    Colors.white.withValues(alpha: isDark ? 0.06 : 0.45),
+                    bg,
+                  ),
+                  bg,
+                ],
+              )
+            : null,
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(
           color: stitched ? border.withValues(alpha: 0.42) : border,
@@ -257,21 +606,24 @@ class EditorialCard extends StatelessWidget {
         boxShadow: isDark
             ? [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.38),
-                  blurRadius: 18,
-                  offset: const Offset(0, 8),
+                  color: Colors.black.withValues(alpha: 0.42),
+                  blurRadius: 20,
+                  offset: const Offset(0, 9),
                 ),
                 BoxShadow(
-                  color: Colors.white.withValues(alpha: 0.03),
+                  color: Colors.white.withValues(alpha: 0.04),
                   blurRadius: 1,
                   offset: const Offset(0, -1),
                 ),
               ]
             : [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: stitched ? 0.075 : 0.055),
-                  blurRadius: 20,
-                  offset: const Offset(0, 8),
+                  color: (style == ThemeSurfaceStyle.kawaiiBlush
+                          ? const Color(0xFFD96B90)
+                          : Colors.black)
+                      .withValues(alpha: stitched ? 0.09 : 0.065),
+                  blurRadius: 22,
+                  offset: const Offset(0, 9),
                 ),
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.025),
@@ -283,13 +635,58 @@ class EditorialCard extends StatelessWidget {
       child: child,
     );
 
-    if (stitched) {
+    if (style == ThemeSurfaceStyle.stitchedLinen) {
       content = CustomPaint(
-        foregroundPainter: StitchedBorderPainter(
-          color: border.withValues(alpha: isDark ? 0.72 : 0.78),
+        painter: _LinenCardTexturePainter(
+          threadColor: (isDark ? Colors.white : const Color(0xFF5D4E3E))
+              .withValues(alpha: isDark ? 0.032 : 0.042),
           radius: radius,
         ),
         child: content,
+      );
+    }
+
+    if (showRuledLines) {
+      content = CustomPaint(
+        painter: _RuledPaperPainter(
+          lineColor: palette.secondaryText.withValues(alpha: isDark ? 0.16 : 0.14),
+          radius: radius,
+        ),
+        child: content,
+      );
+    }
+
+    if (stitched) {
+      content = CustomPaint(
+        foregroundPainter: StitchedBorderPainter(
+          color: border.withValues(alpha: isDark ? 0.78 : 0.82),
+          radius: radius,
+        ),
+        child: content,
+      );
+    }
+
+    if (style == ThemeSurfaceStyle.kawaiiBlush) {
+      content = CustomPaint(
+        foregroundPainter: _KawaiiCornerFramePainter(
+          color: (palette.stitchColor ?? palette.accentColor)
+              .withValues(alpha: isDark ? 0.65 : 0.58),
+          radius: radius,
+        ),
+        child: content,
+      );
+    }
+
+    if (showFolderTabs && style == ThemeSurfaceStyle.scrapbook) {
+      content = Padding(
+        padding: const EdgeInsets.only(top: 11),
+        child: CustomPaint(
+          painter: _ScrapbookFolderTabsPainter(
+            isDark: isDark,
+            borderColor: border,
+          ),
+          child: content,
+        ),
       );
     }
 

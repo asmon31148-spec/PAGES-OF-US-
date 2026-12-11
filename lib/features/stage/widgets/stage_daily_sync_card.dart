@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/models/theme_palette.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/stage_provider.dart';
+import '../../../widgets/editorial_ui.dart';
 import 'blind_prompt_studio_modal.dart';
 
 class StageDailySyncCard extends StatefulWidget {
@@ -243,6 +245,7 @@ class _StageDailySyncCardState extends State<StageDailySyncCard> {
           Text(
             '“$prompt”',
             style: TextStyle(
+              fontFamily: palette.useSerifHeadings ? 'Georgia' : null,
               fontSize: 17.5,
               fontWeight: FontWeight.w600,
               color: palette.primaryText,
@@ -350,20 +353,20 @@ class _StageDailySyncCardState extends State<StageDailySyncCard> {
                 margin: const EdgeInsets.only(bottom: 10),
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
-                  color: AppColors.sage.withOpacity(0.12),
+                  color: palette.resolvedBadgeBg(isDark),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
-                  children: const [
-                    Text('✨', style: TextStyle(fontSize: 12)),
-                    SizedBox(width: 5),
+                  children: [
+                    const Text('✨', style: TextStyle(fontSize: 12)),
+                    const SizedBox(width: 5),
                     Text(
                       'ENVELOPE UNSEALED TOGETHER 💌',
                       style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.bold,
-                        color: AppColors.sage,
+                        color: palette.resolvedBadgeText,
                         letterSpacing: 0.5,
                       ),
                     ),
@@ -372,17 +375,11 @@ class _StageDailySyncCardState extends State<StageDailySyncCard> {
               ),
             ],
 
-            // My Answer Card
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: isDark ? Colors.white.withOpacity(0.06) : Colors.white.withOpacity(0.62),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: isDark ? Colors.white.withOpacity(0.12) : Colors.white.withOpacity(0.70),
-                  width: 0.8,
-                ),
-              ),
+            // My Answer Card (with notebook ruled lines in Scrapbook, stitched in Garden, dashed frame in Blush)
+            EditorialCard(
+              padding: const EdgeInsets.all(14),
+              radius: 18,
+              showRuledLines: palette.surfaceStyle == ThemeSurfaceStyle.scrapbook,
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -417,17 +414,11 @@ class _StageDailySyncCardState extends State<StageDailySyncCard> {
             ),
             const SizedBox(height: 10),
 
-            // Partner's Answer (Frosted or Revealed)
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: isDark ? Colors.white.withOpacity(0.06) : Colors.white.withOpacity(0.62),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: isDark ? Colors.white.withOpacity(0.12) : Colors.white.withOpacity(0.70),
-                  width: 0.8,
-                ),
-              ),
+            // Partner's Answer (Themed Card)
+            EditorialCard(
+              padding: const EdgeInsets.all(14),
+              radius: 18,
+              showRuledLines: palette.surfaceStyle == ThemeSurfaceStyle.scrapbook,
               child: Row(
                 children: [
                   Text(bothAnswered ? '💌' : '🔒', style: const TextStyle(fontSize: 14)),

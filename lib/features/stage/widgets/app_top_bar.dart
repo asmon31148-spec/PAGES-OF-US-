@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/models/theme_palette.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../providers/audio_provider.dart';
 import '../../../providers/auth_provider.dart';
@@ -68,17 +69,40 @@ class AppTopBar extends StatelessWidget {
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
-                  child: Text(
-                    effectiveTitle,
-                    maxLines: 1,
-                    style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.3,
-                      color: forceDark
+                  child: Builder(
+                    builder: (_) {
+                      final style = (palette as ThemePalette).surfaceStyle;
+                      final isOutlinedPlayful =
+                          style == ThemeSurfaceStyle.scrapbook ||
+                              style == ThemeSurfaceStyle.kawaiiBlush;
+                      final baseColor = forceDark
                           ? AppColors.romanceInk
-                          : palette.primaryText,
-                    ),
+                          : (isOutlinedPlayful
+                              ? palette.accentColor
+                              : palette.primaryText);
+                      final strokeColor = isDark
+                          ? Colors.white.withValues(alpha: 0.72)
+                          : Colors.white;
+                      return Text(
+                        effectiveTitle,
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontFamily: palette.useSerifHeadings ? 'Georgia' : null,
+                          fontSize: isOutlinedPlayful ? 23 : 22,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.4,
+                          color: baseColor,
+                          shadows: isOutlinedPlayful
+                              ? [
+                                  Shadow(color: strokeColor, offset: const Offset(-1, -1)),
+                                  Shadow(color: strokeColor, offset: const Offset(1, -1)),
+                                  Shadow(color: strokeColor, offset: const Offset(-1, 1)),
+                                  Shadow(color: strokeColor, offset: const Offset(1, 1)),
+                                ]
+                              : null,
+                        ),
+                      );
+                    },
                   ),
                 ),
                 if (effectiveSubtitle != null) ...[

@@ -45,7 +45,7 @@ class EditorialHeader extends StatelessWidget {
           Text(
             title,
             style: TextStyle(
-              fontFamily: 'serif',
+              fontFamily: palette.useSerifHeadings ? 'Georgia' : null,
               fontSize: titleSize,
               fontWeight: FontWeight.w700,
               letterSpacing: -0.5,

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/models/theme_palette.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/stage_provider.dart';
@@ -263,6 +264,7 @@ class StagePresenceView extends StatelessWidget {
       margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
       radius: 24,
+      showFolderTabs: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -824,51 +826,85 @@ class _StagePulseBeaconState extends State<StagePulseBeacon>
                     ),
                   ),
 
+                // 2b. Theme-crafted concentric dashed / stitched halo around orb
+                if (!isPulsing)
+                  Builder(
+                    builder: (ctx) {
+                      final pal = ctx.watch<ThemeProvider>().currentPalette;
+                      if (pal.surfaceStyle == ThemeSurfaceStyle.kawaiiBlush) {
+                        return CustomPaint(
+                          size: const Size(68, 68),
+                          painter: StitchedBorderPainter(
+                            color: pal.accentColor.withValues(alpha: 0.55),
+                            radius: 34,
+                            inset: 1.5,
+                            dashLength: 4.0,
+                            dashGap: 3.0,
+                            strokeWidth: 1.2,
+                          ),
+                        );
+                      }
+                      if (pal.surfaceStyle == ThemeSurfaceStyle.stitchedLinen) {
+                        return CustomPaint(
+                          size: const Size(62, 62),
+                          painter: StitchedBorderPainter(
+                            color: pal.crispBorderColor(isDark).withValues(alpha: 0.72),
+                            radius: 31,
+                            inset: 1.5,
+                            dashLength: 4.0,
+                            dashGap: 3.0,
+                            strokeWidth: 1.1,
+                          ),
+                        );
+                      }
+                      return const SizedBox.shrink();
+                    },
+                  ),
+
                 // 3. Central Tactile Beacon Button
                 Transform.scale(
                   scale: _scaleAnimation.value,
                   child: RotationTransition(
                     turns: _rotationAnimation,
-                    child: Container(
-                      width: 52,
-                      height: 52,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: isPulsing
-                            ? (widget.isHeartbeatActive ? const Color(0xFFE07A5F) : AppColors.terra)
-                                .withValues(alpha: 0.22)
-                            : (isDark
-                                ? Colors.white.withValues(alpha: 0.08)
-                                : Colors.white.withValues(alpha: 0.78)),
-                        border: Border.all(
-                          color: isPulsing
-                              ? (widget.isHeartbeatActive ? const Color(0xFFE07A5F) : AppColors.terra)
-                              : (isDark
-                                  ? Colors.white.withValues(alpha: 0.20)
-                                  : Colors.black.withValues(alpha: 0.12)),
-                          width: isPulsing ? 1.5 : 1.0,
-                        ),
-                      ),
-                      alignment: Alignment.center,
-                      child: widget.isHeartbeatActive
-                          ? const Icon(
-                              Icons.favorite_rounded,
-                              size: 24,
-                              color: Color(0xFFE07A5F),
-                            )
-                          : (isPulsing
-                              ? const Icon(
-                                  Icons.auto_awesome_rounded,
-                                  size: 24,
-                                  color: Color(0xFFE07A5F),
-                                )
-                              : Icon(
-                                  Icons.auto_awesome_rounded,
-                                  size: 19,
-                                  color: isDark
-                                      ? AppColors.darkSoft
-                                      : AppColors.lightSoft,
-                                )),
+                    child: Builder(
+                      builder: (ctx) {
+                        final pal = ctx.watch<ThemeProvider>().currentPalette;
+                        final accent = pal.accentColor;
+                        return Container(
+                          width: 52,
+                          height: 52,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: isPulsing
+                                ? accent.withValues(alpha: 0.22)
+                                : pal.flatSurfaceColor(isDark),
+                            border: Border.all(
+                              color: isPulsing ? accent : pal.crispBorderColor(isDark),
+                              width: isPulsing ? 1.5 : 1.0,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: (pal.surfaceStyle == ThemeSurfaceStyle.kawaiiBlush
+                                        ? accent
+                                        : Colors.black)
+                                    .withValues(alpha: isDark ? 0.35 : 0.10),
+                                blurRadius: 12,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          alignment: Alignment.center,
+                          child: widget.isHeartbeatActive
+                              ? Icon(Icons.favorite_rounded, size: 24, color: accent)
+                              : (isPulsing
+                                  ? Icon(Icons.auto_awesome_rounded, size: 24, color: accent)
+                                  : Icon(
+                                      Icons.auto_awesome_rounded,
+                                      size: 19,
+                                      color: pal.secondaryText,
+                                    )),
+                        );
+                      },
                     ),
                   ),
                 ),

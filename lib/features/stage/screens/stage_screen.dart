@@ -7,6 +7,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/stage_provider.dart';
+import '../../../widgets/editorial_ui.dart';
 import '../widgets/app_top_bar.dart';
 import '../widgets/stage_atmosphere_card.dart';
 import '../widgets/stage_presence_view.dart';
@@ -169,28 +170,11 @@ class _StageScreenState extends State<StageScreen> {
                                 ),
                               ],
                             ),
-                            GestureDetector(
+                            ThemedDayBadge(
+                              label: (hasAnniversary && authProvider.partner != null)
+                                  ? 'Day ${stageProvider.daysTogether} ✦'
+                                  : 'Set Date ✦',
                               onTap: () => AnniversaryModal.show(context),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-                                decoration: BoxDecoration(
-                                  color: palette.accentColor.withValues(alpha: isDark ? 0.20 : 0.12),
-                                  borderRadius: BorderRadius.circular(14),
-                                  border: Border.all(
-                                    color: palette.accentColor.withValues(alpha: 0.35),
-                                  ),
-                                ),
-                                child: Text(
-                                  (hasAnniversary && authProvider.partner != null)
-                                      ? 'Day ${stageProvider.daysTogether} ✦'
-                                      : 'Set Date ✦',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                    color: palette.accentColor,
-                                  ),
-                                ),
-                              ),
                             ),
                           ],
                         ),
