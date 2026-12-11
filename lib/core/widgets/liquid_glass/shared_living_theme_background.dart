@@ -119,56 +119,49 @@ class LivingThemeTextureLayer extends StatelessWidget {
           : Stack(
               fit: StackFit.expand,
               children: [
-                // Keep the Android/iOS status bar clear above the top decorative artwork
-                Positioned(
-                  top: topInset,
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      Image.asset(
-                        assetPath,
-                        fit: BoxFit.cover,
-                        width: double.infinity,
-                        height: double.infinity,
-                        gaplessPlayback: true,
-                        errorBuilder: (_, __, ___) => CustomPaint(
-                          painter: _LivingThemeTexturePainter(
-                            themeId: themeId,
-                            palette: palette,
-                            isDark: isDark,
-                            dense: performance == ThemePerformanceLevel.full,
-                          ),
-                        ),
-                      ),
-                      // Soft top edge blend into the clean status bar band
-                      Positioned(
-                        top: 0,
-                        left: 0,
-                        right: 0,
-                        height: 16,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [
-                                palette.canvasBackground,
-                                palette.canvasBackground.withValues(alpha: 0.0),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
+                Image.asset(
+                  assetPath,
+                  fit: BoxFit.cover,
+                  width: double.infinity,
+                  height: double.infinity,
+                  gaplessPlayback: true,
+                  errorBuilder: (_, __, ___) => CustomPaint(
+                    painter: _LivingThemeTexturePainter(
+                      themeId: themeId,
+                      palette: palette,
+                      isDark: isDark,
+                      dense: performance == ThemePerformanceLevel.full,
+                    ),
                   ),
                 ),
                 // Gentle readability scrim so every card & text maintains crisp contrast
                 ColoredBox(
                   color: palette.canvasBackground.withValues(alpha: isDark ? 0.14 : 0.10),
                 ),
+                // Subtle translucent status-bar soften so icons stay crisp without breaking seamless art
+                if (topInset > 0)
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: topInset + 18,
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              palette.canvasBackground.withValues(alpha: isDark ? 0.56 : 0.62),
+                              palette.canvasBackground.withValues(alpha: isDark ? 0.24 : 0.26),
+                              palette.canvasBackground.withValues(alpha: 0.0),
+                            ],
+                            stops: const [0.0, 0.6, 1.0],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
               ],
             ),
     );
