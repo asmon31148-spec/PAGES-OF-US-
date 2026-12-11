@@ -17,12 +17,14 @@ import '../../../core/services/voice_playback_service.dart';
 import '../../../core/widgets/liquid_glass/liquid_glass_card.dart';
 import '../../../core/widgets/liquid_glass/liquid_glass_button.dart';
 import '../../../core/widgets/liquid_glass/liquid_glass_theme.dart';
+import '../../../core/widgets/liquid_glass/shared_living_theme_background.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/memories_provider.dart';
 import '../../../providers/stage_provider.dart';
 import '../../../providers/audio_provider.dart';
 import '../../../data/models/milestone_item.dart';
+import '../../../widgets/editorial_ui.dart';
 import '../../../widgets/sanctuary_voice_player.dart';
 
 class TimelineSubview extends StatefulWidget {
@@ -595,91 +597,99 @@ class _TimelineSubviewState extends State<TimelineSubview> {
     String spaceId,
     String partnerNickname,
   ) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) {
-        final memoriesProvider = ctx.watch<MemoriesProvider>();
-        final audioProvider = ctx.watch<AudioProvider>();
-        final branchColor = milestone.isMine
-        ? Theme.of(context).colorScheme.primary
-        : Theme.of(context).colorScheme.secondary;
-    final authorDisplayName = (!milestone.isMine &&
-            milestone.addedBy.isNotEmpty &&
-            milestone.addedBy != 'Partner')
-        ? milestone.addedBy
-        : partnerNickname;
-    final keptByLabel = milestone.isMine ? 'Kept by You' : 'Kept by $authorDisplayName';
-    final nodeInitial = milestone.isMine
-        ? 'Y'
-        : (authorDisplayName.isNotEmpty ? authorDisplayName[0].toUpperCase() : 'P');
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (ctx) {
+          final themeProv = ctx.watch<ThemeProvider>();
+          final pal = themeProv.currentPalette;
+          final dark = themeProv.isDark;
+          final memoriesProvider = ctx.watch<MemoriesProvider>();
+          final audioProvider = ctx.watch<AudioProvider>();
+          final branchColor = milestone.isMine ? pal.accentColor : pal.iconColor;
+          final authorDisplayName = (!milestone.isMine &&
+                  milestone.addedBy.isNotEmpty &&
+                  milestone.addedBy != 'Partner')
+              ? milestone.addedBy
+              : partnerNickname;
+          final keptByLabel = milestone.isMine ? 'Kept by You' : 'Kept by $authorDisplayName';
+          final nodeInitial = milestone.isMine
+              ? 'Y'
+              : (authorDisplayName.isNotEmpty ? authorDisplayName[0].toUpperCase() : 'P');
 
-
-        return Container(
-          constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.85),
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-          decoration: BoxDecoration(
-            color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-            border: Border.all(
-              color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
-              width: 1,
-            ),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Top Drag Handle & Close
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: branchColor.withOpacity(0.12),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      milestone.formattedDisplayDate,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 0.4,
-                        color: branchColor,
+          return Scaffold(
+            backgroundColor: pal.canvasBackground,
+            body: SharedLivingThemeBackground(
+              child: SafeArea(
+                child: Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+                      child: Row(
+                        children: [
+                          GestureDetector(
+                            onTap: () => Navigator.pop(ctx),
+                            child: Container(
+                              width: 40,
+                              height: 40,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: pal.flatSurfaceColor(dark),
+                                border: Border.all(color: pal.crispBorderColor(dark)),
+                              ),
+                              child: Icon(Icons.arrow_back_ios_new_rounded, size: 17, color: pal.primaryText),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                            decoration: BoxDecoration(
+                              color: branchColor.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: branchColor.withValues(alpha: 0.35)),
+                            ),
+                            child: Text(
+                              milestone.formattedDisplayDate,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.bold,
+                                letterSpacing: 0.4,
+                                color: branchColor,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ),
-                  IconButton(
-                    icon: Icon(Icons.close_rounded, size: 20, color: isDark ? AppColors.darkSoft : AppColors.lightSoft),
-                    onPressed: () => Navigator.pop(ctx),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 8),
-
-              // Author & Relative Time Header
-              Row(
-                children: [
-                  CircleAvatar(
-                    radius: 14,
-                    backgroundColor: branchColor.withOpacity(0.2),
-                    child: Text(
-                      nodeInitial,
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: branchColor),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    keptByLabel,
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                      color: isDark ? AppColors.darkInk : AppColors.lightInk,
-                    ),
-                  ),
+                    Expanded(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+                        child: EditorialCard(
+                          padding: const EdgeInsets.all(18),
+                          radius: 22,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              // Author & Relative Time Header
+                              Row(
+                                children: [
+                                  CircleAvatar(
+                                    radius: 14,
+                                    backgroundColor: branchColor.withValues(alpha: 0.2),
+                                    child: Text(
+                                      nodeInitial,
+                                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: branchColor),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    keptByLabel,
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: pal.primaryText,
+                                    ),
+                                  ),
                   if (milestone.relativeTime.isNotEmpty) ...[
                     Text(
                       ' · ${milestone.relativeTime}',
@@ -816,8 +826,8 @@ class _TimelineSubviewState extends State<TimelineSubview> {
 
                   ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: isDark ? AppColors.darkCard : AppColors.lightCard,
-                      foregroundColor: isDark ? AppColors.darkInk : AppColors.lightInk,
+                      backgroundColor: pal.flatSurfaceColor(dark),
+                      foregroundColor: pal.primaryText,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                     ),
                     onPressed: () => Navigator.pop(ctx),
@@ -825,10 +835,18 @@ class _TimelineSubviewState extends State<TimelineSubview> {
                   ),
                 ],
               ),
-            ],
-          ),
-        );
-      },
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 
@@ -836,14 +854,13 @@ class _TimelineSubviewState extends State<TimelineSubview> {
   void _showAddMilestoneModal(BuildContext context, String spaceId, String? userId, String partnerNickname) {
     if (userId == null) return;
 
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => _AddMilestoneModalSheet(
-        spaceId: spaceId,
-        userId: userId,
-        partnerNickname: partnerNickname,
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (ctx) => _AddMilestoneModalSheet(
+          spaceId: spaceId,
+          userId: userId,
+          partnerNickname: partnerNickname,
+        ),
       ),
     );
   }
@@ -1016,43 +1033,57 @@ class _AddMilestoneModalSheetState extends State<_AddMilestoneModalSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = context.watch<ThemeProvider>().isDark;
+    final themeProv = context.watch<ThemeProvider>();
+    final isDark = themeProv.isDark;
+    final palette = themeProv.currentPalette;
     final formattedDateStr = DateFormat('dd/MM/yyyy').format(_selectedDate);
 
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
-      child: Container(
-        constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.88),
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-        decoration: BoxDecoration(
-          color: Theme.of(context).cardTheme.color ??
-              (isDark ? AppColors.darkSurface : AppColors.lightSurface),
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-          border: Border.all(color: Theme.of(context).dividerColor),
-        ),
-        child: SingleChildScrollView(
+    return Scaffold(
+      backgroundColor: palette.canvasBackground,
+      body: SharedLivingThemeBackground(
+        child: SafeArea(
           child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Header
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Record Timeline Moment',
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.bold,
-                      color: isDark ? AppColors.darkInk : AppColors.lightInk,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+                child: Row(
+                  children: [
+                    GestureDetector(
+                      onTap: () => Navigator.pop(context),
+                      child: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: palette.flatSurfaceColor(isDark),
+                          border: Border.all(color: palette.crispBorderColor(isDark)),
+                        ),
+                        child: Icon(Icons.arrow_back_ios_new_rounded, size: 17, color: palette.primaryText),
+                      ),
                     ),
-                  ),
-                  IconButton(
-                    icon: Icon(Icons.close_rounded, size: 20, color: isDark ? AppColors.darkSoft : AppColors.lightSoft),
-                    onPressed: () => Navigator.pop(context),
-                  ),
-                ],
+                    const SizedBox(width: 12),
+                    Text(
+                      'Record Timeline Moment',
+                      style: TextStyle(
+                        fontFamily: 'serif',
+                        fontSize: 19,
+                        fontWeight: FontWeight.bold,
+                        color: palette.primaryText,
+                      ),
+                    ),
+                  ],
+                ),
               ),
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+                  child: EditorialCard(
+                    padding: const EdgeInsets.all(18),
+                    radius: 22,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
 
               const SizedBox(height: 12),
 
@@ -1336,8 +1367,8 @@ class _AddMilestoneModalSheetState extends State<_AddMilestoneModalSheet> {
                 height: 46,
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.sage,
-                    foregroundColor: Colors.white,
+                    backgroundColor: palette.accentColor,
+                    foregroundColor: palette.onAccentText,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   ),
                   onPressed: _isSaving ? null : _submitMilestone,
@@ -1347,6 +1378,11 @@ class _AddMilestoneModalSheetState extends State<_AddMilestoneModalSheet> {
                   ),
                 ),
               ),
+            ],
+          ),
+        ),
+      ),
+    ),
             ],
           ),
         ),

@@ -13,8 +13,34 @@ import '../widgets/music_interactive_scrubber.dart';
 import '../widgets/lyrics_sheet.dart';
 import 'listen_together_screen.dart';
 
-class NowPlayingScreen extends StatelessWidget {
+class NowPlayingScreen extends StatefulWidget {
   const NowPlayingScreen({super.key});
+
+  @override
+  State<NowPlayingScreen> createState() => _NowPlayingScreenState();
+}
+
+class _NowPlayingScreenState extends State<NowPlayingScreen> {
+  final ScrollController _scrollController = ScrollController();
+  final GlobalKey _lyricsKey = GlobalKey();
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _scrollToLyrics() {
+    HapticFeedback.lightImpact();
+    final ctx = _lyricsKey.currentContext;
+    if (ctx != null) {
+      Scrollable.ensureVisible(
+        ctx,
+        duration: const Duration(milliseconds: 420),
+        curve: Curves.easeOutCubic,
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -63,10 +89,19 @@ class NowPlayingScreen extends StatelessWidget {
                 ),
               ),
 
-            // Main Player Column
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+            // Scrollable Player + Inline Lyrics
+            SingleChildScrollView(
+              controller: _scrollController,
+              physics: const BouncingScrollPhysics(),
               child: Column(
+                children: [
+                  SizedBox(
+                    height: MediaQuery.sizeOf(context).height -
+                        MediaQuery.paddingOf(context).vertical -
+                        12,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                      child: Column(
                 children: [
                   // 1. Top Bar: Dismiss Chevron, Header Source Label, Queue Icon
                   Row(
@@ -216,16 +251,9 @@ class NowPlayingScreen extends StatelessWidget {
                         ),
                       ),
 
-                      // Lyrics Pill Button
+                      // Lyrics Pill Button — smoothly scrolls down to inline lyrics
                       GestureDetector(
-                        onTap: () {
-                          LyricsSheet.show(
-                            context,
-                            title: currentSong.title,
-                            artist: currentSong.artist,
-                            durationSeconds: currentSong.durationSeconds,
-                          );
-                        },
+                        onTap: _scrollToLyrics,
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                           decoration: BoxDecoration(
@@ -518,6 +546,20 @@ class NowPlayingScreen extends StatelessWidget {
                   ),
 
                   const SizedBox(height: 8),
+                ],
+              ),
+            ),
+                  ),
+                  // Inline Scrollable Synced Lyrics (with Romanized English + Original)
+                  Padding(
+                    key: _lyricsKey,
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+                    child: InlineLyricsSection(
+                      title: currentSong.title,
+                      artist: currentSong.artist,
+                      durationSeconds: currentSong.durationSeconds,
+                    ),
+                  ),
                 ],
               ),
             ),

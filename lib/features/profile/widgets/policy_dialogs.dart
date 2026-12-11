@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/liquid_glass/shared_living_theme_background.dart';
 import '../../../providers/theme_provider.dart';
+import '../../../widgets/editorial_ui.dart';
 
 class PolicyDialogs {
   static void showPrivacyPolicy(BuildContext context) {
@@ -80,7 +81,9 @@ class PolicyDialogs {
   }
 
   static void showAbout(BuildContext context) {
-    final isDark = context.read<ThemeProvider>().isDark;
+    final themeProvider = context.read<ThemeProvider>();
+    final isDark = themeProvider.isDark;
+    final palette = themeProvider.currentPalette;
 
     showModalBottomSheet(
       context: context,
@@ -89,8 +92,9 @@ class PolicyDialogs {
       builder: (ctx) => Container(
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
-          color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
+          color: palette.flatSurfaceColor(isDark),
           borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          border: Border.all(color: palette.crispBorderColor(isDark)),
         ),
         child: SafeArea(
           child: Column(
@@ -101,19 +105,19 @@ class PolicyDialogs {
                 height: 4,
                 margin: const EdgeInsets.only(bottom: 20),
                 decoration: BoxDecoration(
-                  color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+                  color: palette.crispBorderColor(isDark),
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
               Container(
                 width: 64,
                 height: 64,
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: AppColors.sage,
+                  color: palette.accentColor,
                 ),
-                child: const Center(
-                  child: Text('✦', style: TextStyle(fontSize: 28, color: Colors.white)),
+                child: Center(
+                  child: Text('✦', style: TextStyle(fontSize: 28, color: palette.onAccentText)),
                 ),
               ),
               const SizedBox(height: 14),
@@ -122,7 +126,7 @@ class PolicyDialogs {
                 style: TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.bold,
-                  color: isDark ? AppColors.darkInk : AppColors.lightInk,
+                  color: palette.primaryText,
                 ),
               ),
               const SizedBox(height: 4),
@@ -130,7 +134,7 @@ class PolicyDialogs {
                 'Version 1.0.0 (Native Flutter Edition)',
                 style: TextStyle(
                   fontSize: 12,
-                  color: isDark ? AppColors.darkSoft : AppColors.lightSoft,
+                  color: palette.secondaryText,
                 ),
               ),
               const SizedBox(height: 16),
@@ -141,7 +145,7 @@ class PolicyDialogs {
                 style: TextStyle(
                   fontSize: 12.5,
                   height: 1.5,
-                  color: isDark ? AppColors.darkInk : AppColors.lightInk,
+                  color: palette.primaryText,
                 ),
               ),
               const SizedBox(height: 24),
@@ -150,8 +154,8 @@ class PolicyDialogs {
                 child: ElevatedButton(
                   onPressed: () => Navigator.pop(ctx),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.sage,
-                    foregroundColor: Colors.white,
+                    backgroundColor: palette.accentColor,
+                    foregroundColor: palette.onAccentText,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   ),
                   child: const Text('Back to Sanctuary ✦'),
@@ -170,84 +174,108 @@ class PolicyDialogs {
     required IconData icon,
     required List<_PolicySection> sections,
   }) {
-    final isDark = context.read<ThemeProvider>().isDark;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (ctx) => _LegalFullScreenPage(
+          title: title,
+          icon: icon,
+          sections: sections,
+        ),
+      ),
+    );
+  }
+}
 
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => DraggableScrollableSheet(
-        initialChildSize: 0.75,
-        minChildSize: 0.5,
-        maxChildSize: 0.92,
-        builder: (_, scrollController) => Container(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-          decoration: BoxDecoration(
-            color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-          ),
+class _LegalFullScreenPage extends StatelessWidget {
+  final String title;
+  final IconData icon;
+  final List<_PolicySection> sections;
+
+  const _LegalFullScreenPage({
+    required this.title,
+    required this.icon,
+    required this.sections,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final themeProvider = context.watch<ThemeProvider>();
+    final palette = themeProvider.currentPalette;
+    final isDark = themeProvider.isDark;
+
+    return Scaffold(
+      backgroundColor: palette.canvasBackground,
+      body: SharedLivingThemeBackground(
+        child: SafeArea(
           child: Column(
             children: [
-              Container(
-                width: 36,
-                height: 4,
-                margin: const EdgeInsets.only(bottom: 16),
-                decoration: BoxDecoration(
-                  color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
-                  borderRadius: BorderRadius.circular(2),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+                child: Row(
+                  children: [
+                    GestureDetector(
+                      onTap: () => Navigator.of(context).pop(),
+                      child: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: palette.flatSurfaceColor(isDark),
+                          border: Border.all(color: palette.crispBorderColor(isDark)),
+                        ),
+                        child: Icon(Icons.arrow_back_ios_new_rounded, size: 17, color: palette.primaryText),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Icon(icon, color: palette.accentColor, size: 22),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        title,
+                        style: TextStyle(
+                          fontFamily: 'serif',
+                          fontSize: 21,
+                          fontWeight: FontWeight.bold,
+                          color: palette.primaryText,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              Row(
-                children: [
-                  Icon(icon, color: AppColors.sage, size: 22),
-                  const SizedBox(width: 10),
-                  Text(
-                    title,
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: isDark ? AppColors.darkInk : AppColors.lightInk,
-                    ),
-                  ),
-                  const Spacer(),
-                  IconButton(
-                    icon: Icon(
-                      Icons.close,
-                      color: isDark ? AppColors.darkSoft : AppColors.lightSoft,
-                    ),
-                    onPressed: () => Navigator.pop(ctx),
-                  ),
-                ],
-              ),
-              const Divider(height: 20),
               Expanded(
                 child: ListView.separated(
-                  controller: scrollController,
+                  physics: const BouncingScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
                   itemCount: sections.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 16),
+                  separatorBuilder: (_, __) => const SizedBox(height: 12),
                   itemBuilder: (_, index) {
                     final s = sections[index];
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          s.title,
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
-                            color: isDark ? AppColors.darkInk : AppColors.lightInk,
+                    return EditorialCard(
+                      padding: const EdgeInsets.all(16),
+                      radius: 20,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            s.title,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                              color: palette.primaryText,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          s.content,
-                          style: TextStyle(
-                            fontSize: 12,
-                            height: 1.45,
-                            color: isDark ? AppColors.darkSoft : AppColors.lightSoft,
+                          const SizedBox(height: 6),
+                          Text(
+                            s.content,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              height: 1.5,
+                              color: palette.secondaryText,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     );
                   },
                 ),

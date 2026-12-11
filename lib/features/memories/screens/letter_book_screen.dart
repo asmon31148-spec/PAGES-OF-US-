@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/services/media_upload_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/rich_letter_document.dart';
+import '../../../core/widgets/liquid_glass/shared_living_theme_background.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/memories_provider.dart';
@@ -617,25 +618,17 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
     final Color textColor;
     final Color subtextColor;
     final bool isPaperDark;
-    switch (_paperTint) {
-      case _BookPaperTint.ivory:
-        paperBg = const Color(0xFFFAF6EE);
-        textColor = const Color(0xFF1F1B18);
-        subtextColor = const Color(0xFF6B6258);
-        isPaperDark = false;
-        break;
-      case _BookPaperTint.sepia:
-        paperBg = const Color(0xFFF4EAD5);
-        textColor = const Color(0xFF2C2118);
-        subtextColor = const Color(0xFF6E5C48);
-        isPaperDark = false;
-        break;
-      case _BookPaperTint.midnight:
-        paperBg = const Color(0xFF141822);
-        textColor = const Color(0xFFF2EFE9);
-        subtextColor = const Color(0xFF9BA3B4);
-        isPaperDark = true;
-        break;
+    if (_paperTint == _BookPaperTint.sepia) {
+      paperBg = const Color(0xFFF4EAD5);
+      textColor = const Color(0xFF2C2118);
+      subtextColor = const Color(0xFF6E5C48);
+      isPaperDark = false;
+    } else {
+      // Match the active live theme's canvas, palette, and dark/light mode!
+      paperBg = palette.canvasBackground;
+      textColor = palette.primaryText;
+      subtextColor = palette.secondaryText;
+      isPaperDark = isDark;
     }
 
     final currentLetter = (!_isWriting && letters.isNotEmpty) ? letters[safeIdx] : null;
@@ -652,9 +645,11 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
       ),
       child: Scaffold(
         backgroundColor: paperBg,
-        body: SafeArea(
-          child: Column(
-            children: [
+        body: Builder(
+          builder: (context) {
+            final bookContent = SafeArea(
+              child: Column(
+                children: [
                 // 1. Top Novel Bar
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
@@ -924,7 +919,12 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                   ),
               ],
             ),
-          ),
+          );
+            return _paperTint == _BookPaperTint.sepia
+                ? bookContent
+                : SharedLivingThemeBackground(child: bookContent);
+          },
+        ),
       ),
     );
   }

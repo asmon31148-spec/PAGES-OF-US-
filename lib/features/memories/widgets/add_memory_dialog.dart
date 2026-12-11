@@ -7,8 +7,10 @@ import 'package:record/record.dart';
 import 'package:path_provider/path_provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/author_identity.dart';
+import '../../../core/widgets/liquid_glass/shared_living_theme_background.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../providers/memories_provider.dart';
+import '../../../widgets/editorial_ui.dart';
 import '../../../widgets/sanctuary_voice_player.dart';
 
 enum AddMemoryType { none, photo, video, voice }
@@ -34,15 +36,14 @@ class AddMemoryDialog extends StatefulWidget {
     required String userNickname,
     required MemoriesProvider memoriesProvider,
   }) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => AddMemoryDialog(
-        spaceId: spaceId,
-        currentUserId: currentUserId,
-        userNickname: userNickname,
-        memoriesProvider: memoriesProvider,
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => AddMemoryDialog(
+          spaceId: spaceId,
+          currentUserId: currentUserId,
+          userNickname: userNickname,
+          memoriesProvider: memoriesProvider,
+        ),
       ),
     );
   }
@@ -234,23 +235,49 @@ class _AddMemoryDialogState extends State<AddMemoryDialog> {
     final isDark = themeProv.isDark;
     final palette = themeProv.currentPalette;
 
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
-      child: Container(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * 0.86,
-        ),
-        decoration: BoxDecoration(
-          color: palette.cardBackground,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-          border: Border(
-            top: BorderSide(color: palette.crispBorderColor(isDark), width: 1),
-          ),
-        ),
+    return Scaffold(
+      backgroundColor: palette.canvasBackground,
+      body: SharedLivingThemeBackground(
         child: SafeArea(
-          child: _selectedType == AddMemoryType.none
-              ? _buildTypeChooser(isDark)
-              : _buildMemoryForm(isDark),
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+                child: Row(
+                  children: [
+                    GestureDetector(
+                      onTap: () => Navigator.of(context).pop(),
+                      child: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: palette.flatSurfaceColor(isDark),
+                          border: Border.all(color: palette.crispBorderColor(isDark)),
+                        ),
+                        child: Icon(Icons.arrow_back_ios_new_rounded, size: 17, color: palette.primaryText),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Text(
+                      'New Sanctuary Memory',
+                      style: TextStyle(
+                        fontFamily: 'serif',
+                        fontSize: 19,
+                        fontWeight: FontWeight.bold,
+                        color: palette.primaryText,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: _selectedType == AddMemoryType.none
+                    ? SingleChildScrollView(child: _buildTypeChooser(isDark))
+                    : _buildMemoryForm(isDark),
+              ),
+            ],
+          ),
         ),
       ),
     );
