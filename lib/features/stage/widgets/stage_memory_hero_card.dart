@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/models/theme_palette.dart';
 import '../../../core/widgets/full_screen_video_player.dart';
 import '../../../widgets/editorial_ui.dart';
 import '../../../data/models/user_profile.dart';
@@ -432,6 +433,25 @@ class _StageMemoryHeroCardState extends State<StageMemoryHeroCard> {
   Widget _buildSpotlightCard(SpotlightItem item, bool isDark) {
     final hasImage = item.imageUrl != null && item.imageUrl!.isNotEmpty;
 
+    final palette = context.watch<ThemeProvider>().currentPalette;
+    final titleColor = hasImage ? Colors.white : palette.primaryText;
+    final subColor = hasImage ? Colors.white.withValues(alpha: 0.88) : palette.secondaryText;
+    final topTagBg = hasImage
+        ? Colors.black.withValues(alpha: 0.42)
+        : item.tagColor.withValues(alpha: isDark ? 0.22 : 0.14);
+    final topTagBorder = hasImage
+        ? Colors.white.withValues(alpha: 0.22)
+        : item.tagColor.withValues(alpha: isDark ? 0.42 : 0.34);
+    final topTagFg = hasImage ? Colors.white : palette.primaryText;
+    final badgeBg = hasImage
+        ? item.tagColor.withValues(alpha: 0.22)
+        : item.tagColor.withValues(alpha: isDark ? 0.20 : 0.14);
+    final badgeBorder = hasImage
+        ? item.tagColor.withValues(alpha: 0.40)
+        : item.tagColor.withValues(alpha: isDark ? 0.42 : 0.32);
+    final badgeFg = hasImage ? Colors.white : palette.primaryText;
+    final arrowFg = ThemePalette.contrastTextOn(item.tagColor);
+
     return GestureDetector(
       onTap: item.onTap,
       child: EditorialCard(
@@ -441,14 +461,14 @@ class _StageMemoryHeroCardState extends State<StageMemoryHeroCard> {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            // 1. Vivid rounded hero photo or artistic backdrop
+            // 1. Vivid rounded hero photo or soft artistic backdrop
             if (hasImage) ...[
               ClipRRect(
                 borderRadius: BorderRadius.circular(23),
                 child: CachedNetworkImage(
                   imageUrl: item.imageUrl!,
                   fit: BoxFit.cover,
-                  placeholder: (_, __) => Container(color: Colors.black26),
+                  placeholder: (_, __) => Container(color: palette.subtleFillColor(isDark)),
                   errorWidget: (_, __, ___) => _buildArtisticBackdrop(item, isDark),
                 ),
               ),
@@ -473,7 +493,7 @@ class _StageMemoryHeroCardState extends State<StageMemoryHeroCard> {
               ),
             ],
 
-            // Floating top tag + circular arrow/favorite button (Wanderly-style)
+            // Floating top tag + circular arrow button
             Positioned(
               top: 14,
               left: 14,
@@ -484,25 +504,27 @@ class _StageMemoryHeroCardState extends State<StageMemoryHeroCard> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                     decoration: ShapeDecoration(
-                      color: Colors.black.withValues(alpha: 0.42),
+                      color: topTagBg,
                       shape: StadiumBorder(
-                        side: BorderSide(
-                          color: Colors.white.withValues(alpha: 0.22),
-                        ),
+                        side: BorderSide(color: topTagBorder),
                       ),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(item.tagIcon, size: 12, color: Colors.white),
+                        Icon(
+                          item.tagIcon,
+                          size: 12,
+                          color: hasImage ? Colors.white : item.tagColor,
+                        ),
                         const SizedBox(width: 5),
                         Text(
                           item.tag,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 9.5,
                             fontWeight: FontWeight.w700,
                             letterSpacing: 1.0,
-                            color: Colors.white,
+                            color: topTagFg,
                           ),
                         ),
                       ],
@@ -513,12 +535,17 @@ class _StageMemoryHeroCardState extends State<StageMemoryHeroCard> {
                     height: 34,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: Colors.white.withValues(alpha: 0.92),
+                      color: hasImage
+                          ? Colors.white.withValues(alpha: 0.92)
+                          : palette.flatSurfaceColor(isDark),
+                      border: hasImage
+                          ? null
+                          : Border.all(color: palette.crispBorderColor(isDark)),
                     ),
                     child: Icon(
                       Icons.arrow_outward_rounded,
                       size: 16,
-                      color: const Color(0xFF1E171A),
+                      color: hasImage ? const Color(0xFF1E171A) : palette.primaryText,
                     ),
                   ),
                 ],
@@ -536,11 +563,11 @@ class _StageMemoryHeroCardState extends State<StageMemoryHeroCard> {
                     item.title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: 'serif',
                       fontSize: 19,
                       fontWeight: FontWeight.w700,
-                      color: Colors.white,
+                      color: titleColor,
                       height: 1.18,
                     ),
                   ),
@@ -551,7 +578,7 @@ class _StageMemoryHeroCardState extends State<StageMemoryHeroCard> {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 12,
-                      color: Colors.white.withValues(alpha: 0.88),
+                      color: subColor,
                       height: 1.32,
                     ),
                   ),
@@ -562,16 +589,16 @@ class _StageMemoryHeroCardState extends State<StageMemoryHeroCard> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
                         decoration: BoxDecoration(
-                          color: item.tagColor.withOpacity(0.18),
+                          color: badgeBg,
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: item.tagColor.withOpacity(0.35), width: 0.9),
+                          border: Border.all(color: badgeBorder, width: 0.9),
                         ),
                         child: Text(
                           item.badgeText,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 10.5,
                             fontWeight: FontWeight.bold,
-                            color: Colors.white,
+                            color: badgeFg,
                             letterSpacing: 0.2,
                           ),
                         ),
@@ -581,11 +608,11 @@ class _StageMemoryHeroCardState extends State<StageMemoryHeroCard> {
                         height: 30,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: item.tagColor,
+                          color: item.tagColor.withValues(alpha: isDark ? 0.90 : 0.88),
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.arrow_forward_rounded,
-                          color: Colors.black87,
+                          color: arrowFg,
                           size: 17,
                         ),
                       ),
@@ -603,13 +630,13 @@ class _StageMemoryHeroCardState extends State<StageMemoryHeroCard> {
   Widget _buildArtisticBackdrop(SpotlightItem item, bool isDark) {
     final palette = context.read<ThemeProvider>().currentPalette;
     final tintBase = palette.flatSurfaceColor(isDark);
-    final accentTint = switch (item.tag) {
-      'VOICE WHISPER' || 'VAULT COUNTDOWN' || 'OUR VAULTS' || 'VAULT TIMER' =>
-        palette.iconColor,
-      _ => palette.accentColor,
-    };
+    final accentTint = item.tagColor;
     final bgTop = Color.alphaBlend(
-      accentTint.withValues(alpha: isDark ? 0.14 : 0.08),
+      accentTint.withValues(alpha: isDark ? 0.16 : 0.12),
+      tintBase,
+    );
+    final bgBottom = Color.alphaBlend(
+      palette.accentColor.withValues(alpha: isDark ? 0.08 : 0.06),
       tintBase,
     );
 
@@ -648,14 +675,11 @@ class _StageMemoryHeroCardState extends State<StageMemoryHeroCard> {
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [bgTop, tintBase],
+                colors: [bgTop, bgBottom],
               ),
             ),
           ),
           graphic,
-          Container(
-            color: (isDark ? Colors.black : Colors.black).withValues(alpha: isDark ? 0.25 : 0.45),
-          ),
         ],
       ),
     );
