@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../features/music/models/music_models.dart';
@@ -71,6 +73,18 @@ class AudioProvider extends ChangeNotifier {
   bool _isShuffle = false;
   bool _isRepeatOne = false;
   bool _allowBackgroundPlayback = false;
+  bool _autoPlaySimilarVibes = true;
+  final List<SongItem> _recentlyPlayed = [];
+  List<YoutubeTrack> _upNextRecommendations = [];
+  String? _lastRecommendedSeedId;
+
+  // Discovery feed shelves (cached for instant UI switching)
+  bool _isDiscoveryLoading = false;
+  DateTime? _lastDiscoveryFetchedAt;
+  List<YoutubeTrack> _trendingTracks = [];
+  List<YoutubeTrack> _popularHindiTracks = [];
+  List<YoutubeTrack> _popularEnglishTracks = [];
+  List<YoutubeTrack> _discoverMixTracks = [];
 
   // -------------------------------------------------------------
   // 2. LISTEN TOGETHER (PARTNER SYNC)
@@ -187,6 +201,19 @@ class AudioProvider extends ChangeNotifier {
   bool get isShuffle => _isShuffle;
   bool get isRepeatOne => _isRepeatOne;
   bool get allowBackgroundPlayback => _allowBackgroundPlayback;
+  bool get autoPlaySimilarVibes => _autoPlaySimilarVibes;
+  List<SongItem> get recentlyPlayed => List.unmodifiable(_recentlyPlayed);
+  List<YoutubeTrack> get upNextRecommendations => List.unmodifiable(_upNextRecommendations);
+  bool get isDiscoveryLoading => _isDiscoveryLoading;
+  List<YoutubeTrack> get trendingTracks => List.unmodifiable(_trendingTracks);
+  List<YoutubeTrack> get popularHindiTracks => List.unmodifiable(_popularHindiTracks);
+  List<YoutubeTrack> get popularEnglishTracks => List.unmodifiable(_popularEnglishTracks);
+  List<YoutubeTrack> get discoverMixTracks => List.unmodifiable(_discoverMixTracks);
+
+  void toggleAutoPlaySimilarVibes() {
+    _autoPlaySimilarVibes = !_autoPlaySimilarVibes;
+    notifyListeners();
+  }
 
   bool get isListenTogetherActive => _isListenTogetherActive;
   String get listenController => _listenController;
@@ -566,6 +593,8 @@ class AudioProvider extends ChangeNotifier {
     _lastPlayError = null;
     _persistSongs();
     _syncNotificationState();
+    _recordRecentlyPlayed(newSong);
+    unawaited(_prefetchSimilarRecommendations(newSong));
     notifyListeners(); // 0ms instant UI reaction
 
     _broadcastSync('SELECT', 0);
@@ -581,6 +610,8 @@ class AudioProvider extends ChangeNotifier {
     _isSongPlaying = true;
     _lastPlayError = null;
     _syncNotificationState();
+    _recordRecentlyPlayed(_songs[index]);
+    unawaited(_prefetchSimilarRecommendations(_songs[index]));
     notifyListeners(); // 0ms instant optimistic UI response: track highlights & mini-player updates immediately!
 
     _broadcastSync('SELECT', 0);
@@ -588,15 +619,136 @@ class AudioProvider extends ChangeNotifier {
   }
 
   /// Flawless non-stop continuous auto-play:
-  /// Never stops at end of playlist; loops continuously through the sanctuary tracks!
+  /// When Auto-Similar-Vibes is enabled and the queue reaches the end, seamlessly
+  /// plays a recommended similar-vibe track instead of repeating the same song.
   Future<void> nextSong({bool isAutoAdvance = false}) async {
     if (_songs.isEmpty) return;
+
+    final atQueueEnd = !_isShuffle && _currentSongIndex >= _songs.length - 1;
+    if (isAutoAdvance && _autoPlaySimilarVibes && (atQueueEnd || _songs.length == 1)) {
+      final playedRec = await _playNextRecommendedTrack();
+      if (playedRec) return;
+    }
+
     if (_isShuffle) {
       _currentSongIndex = Random().nextInt(_songs.length);
     } else {
       _currentSongIndex = (_currentSongIndex + 1) % _songs.length;
     }
     await selectSong(_currentSongIndex);
+  }
+
+  Future<void> _recordRecentlyPlayed(SongItem song) async {
+    if (song.id == 'empty' || song.title.trim().isEmpty) return;
+    _recentlyPlayed.removeWhere(
+      (s) => s.id == song.id || s.title.toLowerCase() == song.title.toLowerCase(),
+    );
+    _recentlyPlayed.insert(0, song);
+    if (_recentlyPlayed.length > 20) {
+      _recentlyPlayed.removeRange(20, _recentlyPlayed.length);
+    }
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        'music_recently_played_v1',
+        jsonEncode(_recentlyPlayed.map((s) => s.toJson()).toList()),
+      );
+    } catch (_) {}
+  }
+
+  Future<void> loadRecentlyPlayed() async {
+    if (_recentlyPlayed.isNotEmpty) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString('music_recently_played_v1');
+      if (raw != null && raw.isNotEmpty) {
+        final decoded = jsonDecode(raw) as List;
+        _recentlyPlayed
+          ..clear()
+          ..addAll(
+            decoded
+                .whereType<Map>()
+                .map((m) => SongItem.fromJson(Map<String, dynamic>.from(m))),
+          );
+        notifyListeners();
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _prefetchSimilarRecommendations(SongItem seed) async {
+    if (seed.id == 'empty' || _lastRecommendedSeedId == seed.id) return;
+    _lastRecommendedSeedId = seed.id;
+    try {
+      final artist = seed.artist.split(RegExp(r'[,&•]')).first.trim();
+      final query = artist.isNotEmpty && artist.toLowerCase() != 'youtube music'
+          ? '$artist similar romantic chill songs'
+          : '${seed.title} similar vibe songs';
+      final results = await YoutubeMusicService.instance.search(query);
+      final recentTitles = _recentlyPlayed
+          .map((s) => s.title.trim().toLowerCase())
+          .toSet();
+      recentTitles.add(seed.title.trim().toLowerCase());
+
+      _upNextRecommendations = results
+          .where((t) => !recentTitles.contains(t.title.trim().toLowerCase()))
+          .take(12)
+          .toList();
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  Future<bool> _playNextRecommendedTrack() async {
+    try {
+      if (_upNextRecommendations.isEmpty && _songs.isNotEmpty) {
+        await _prefetchSimilarRecommendations(currentSong);
+      }
+      if (_upNextRecommendations.isEmpty) return false;
+      final nextTrack = _upNextRecommendations.removeAt(0);
+      await playYoutubeTrack(nextTrack);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> loadDiscoveryFeed({bool forceRefresh = false}) async {
+    unawaited(loadRecentlyPlayed());
+    if (_isDiscoveryLoading) return;
+    if (!forceRefresh &&
+        _trendingTracks.isNotEmpty &&
+        _lastDiscoveryFetchedAt != null &&
+        DateTime.now().difference(_lastDiscoveryFetchedAt!).inMinutes < 30) {
+      return;
+    }
+
+    _isDiscoveryLoading = true;
+    notifyListeners();
+    try {
+      final yt = YoutubeMusicService.instance;
+      final results = await Future.wait([
+        yt.search('Trending Hindi Romantic Bollywood Songs 2026').catchError((_) => <YoutubeTrack>[]),
+        yt.search('Arijit Singh Shreya Ghoshal Greatest Hits').catchError((_) => <YoutubeTrack>[]),
+        yt.search('Popular English Acoustic Pop Love Songs').catchError((_) => <YoutubeTrack>[]),
+        yt.search('Indie Lofi Chill Acoustic Hindi Mix').catchError((_) => <YoutubeTrack>[]),
+      ]);
+      _trendingTracks = results[0].take(12).toList();
+      _popularHindiTracks = results[1].take(12).toList();
+      _popularEnglishTracks = results[2].take(12).toList();
+      _discoverMixTracks = results[3].take(12).toList();
+      _lastDiscoveryFetchedAt = DateTime.now();
+    } catch (_) {}
+    _isDiscoveryLoading = false;
+    notifyListeners();
+  }
+
+  /// Plays a vibe/genre/station query immediately and pre-populates Auto-Up-Next with matching tracks.
+  Future<void> playVibeStation(String query) async {
+    try {
+      final results = await YoutubeMusicService.instance.search(query);
+      if (results.isEmpty) return;
+      _upNextRecommendations = results.skip(1).take(12).toList();
+      await playYoutubeTrack(results.first);
+    } catch (_) {}
   }
 
   Future<void> prevSong() async {

@@ -10,12 +10,14 @@ import '../models/music_models.dart';
 import 'playlist_detail_screen.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../../core/services/music_download_service.dart';
+import '../../../core/services/youtube_music_service.dart';
 import '../../../core/theme/models/theme_palette.dart';
 import '../widgets/youtube_music_search_sheet.dart';
 import '../widgets/lyrics_sheet.dart';
 import 'listen_together_screen.dart';
 import 'now_playing_screen.dart';
 import '../widgets/music_interactive_scrubber.dart';
+import '../../../widgets/editorial_ui.dart';
 import '../theme/glass_tokens.dart';
 import '../widgets/glass/glass_ambient_background.dart';
 import '../widgets/glass/glass_card.dart';
@@ -31,8 +33,19 @@ class MusicSanctuaryScreen extends StatefulWidget {
 }
 
 class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
-  int _activeTabIndex = 0; // 0: Songs, 1: Playlists, 2: Offline, 3: Atmosphere
+  int _activeTabIndex = 0; // 0: Discover, 1: Explore, 2: Library, 3: Atmosphere
+  int _librarySubTab = 0; // 0: Songs, 1: Playlists, 2: Offline
   String _sortMode = 'recent'; // 'recent', 'title', 'artist', 'offline'
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        context.read<AudioProvider>().loadDiscoveryFeed();
+      }
+    });
+  }
 
   static final List<Map<String, dynamic>> _curatedMixes = [
     {
@@ -119,8 +132,8 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
                           _activeTabIndex == 3
                               ? 'Atmosphere'
                               : (_activeTabIndex == 2
-                                  ? 'Downloaded'
-                                  : (_activeTabIndex == 1 ? 'Playlists' : 'Music Sanctuary')),
+                                  ? 'Your Library'
+                                  : (_activeTabIndex == 1 ? 'Explore Vibes' : 'Music Sanctuary')),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -197,7 +210,7 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
                   ),
                 ),
 
-                // Segmented Pill: Songs | Playlists | Offline | Atmosphere
+                // Segmented Pill: Discover | Explore | Library | Atmosphere
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                   child: Container(
@@ -209,9 +222,9 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
                     ),
                     child: Row(
                       children: [
-                        _buildTabPill('Songs', 0),
-                        _buildTabPill('Playlists', 1),
-                        _buildTabPill('Offline', 2),
+                        _buildTabPill('Discover', 0),
+                        _buildTabPill('Explore', 1),
+                        _buildTabPill('Library', 2),
                         _buildTabPill('Atmosphere', 3),
                       ],
                     ),
@@ -223,9 +236,9 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
                   child: IndexedStack(
                     index: _activeTabIndex,
                     children: [
-                      _buildSongsView(context),
-                      _buildPlaylistsView(context),
-                      _buildDownloadedView(context),
+                      _buildDiscoverView(context),
+                      _buildExploreView(context),
+                      _buildLibraryHubView(context),
                       _buildAtmosphereView(context),
                     ],
                   ),
@@ -269,6 +282,736 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  // -------------------------------------------------------------
+  // TAB 0: DISCOVER FEED (Amazon Music Organization + Active Theme)
+  // -------------------------------------------------------------
+  Widget _buildDiscoverView(BuildContext context) {
+    final audioProvider = context.watch<AudioProvider>();
+    final authProvider = context.watch<AuthProvider>();
+    final themeProvider = context.watch<ThemeProvider>();
+    final isDark = themeProvider.isDark;
+    final palette = themeProvider.currentPalette;
+    final partnerName = (authProvider.partner?.nickname.isNotEmpty ?? false)
+        ? authProvider.partner!.nickname
+        : 'Partner';
+
+    final recent = audioProvider.recentlyPlayed;
+    final trending = audioProvider.trendingTracks;
+    final hindi = audioProvider.popularHindiTracks;
+    final english = audioProvider.popularEnglishTracks;
+    final discoverMix = audioProvider.discoverMixTracks;
+
+    final vibeMixes = [
+      {'title': 'My Discovery Mix', 'sub': 'Tailored to your recent plays', 'query': 'Romantic Acoustic Hindi Indie Mix', 'icon': Icons.auto_awesome_rounded},
+      {'title': 'Late Night Lofi', 'sub': 'Soft beats & cozy glow', 'query': 'Late Night Lofi Chill Beats', 'icon': Icons.nightlight_round},
+      {'title': 'Romantic Soul', 'sub': 'Arijit, Atif & Shreya', 'query': 'Arijit Singh Atif Aslam Romantic', 'icon': Icons.favorite_rounded},
+      {'title': 'Rainy Window', 'sub': 'Acoustic & gentle rain', 'query': 'Acoustic Monsoon Hindi Songs', 'icon': Icons.water_drop_rounded},
+    ];
+
+    final stations = [
+      {'title': 'Desi Vibes Radio', 'sub': 'Non-stop Bollywood & Indie', 'query': 'Desi Vibes Bollywood Indie Radio'},
+      {'title': 'Acoustic Love Radio', 'sub': 'Unplugged & soulful', 'query': 'Acoustic Love Unplugged Radio'},
+      {'title': 'Midnight Chill Radio', 'sub': 'Dreamy late-night flow', 'query': 'Midnight Chill Lofi Radio'},
+      {'title': 'Punjabi Beats Radio', 'sub': 'Feel-good groove', 'query': 'Punjabi Romantic Feel Good Hits'},
+    ];
+
+    return RefreshIndicator(
+      onRefresh: () => audioProvider.loadDiscoveryFeed(forceRefresh: true),
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+        padding: const EdgeInsets.fromLTRB(0, 4, 0, 120),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // 1. Listen Together + Auto-Play Similar Vibes Strip
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              child: EditorialCard(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                radius: 20,
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(12),
+                            color: palette.resolvedPrimaryButtonBg,
+                          ),
+                          child: Icon(
+                            Icons.people_alt_rounded,
+                            color: ThemePalette.contrastTextOn(palette.resolvedPrimaryButtonBg),
+                            size: 20,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Listen Together',
+                                style: TextStyle(
+                                  fontFamily: palette.useSerifHeadings ? 'Georgia' : null,
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.bold,
+                                  color: palette.primaryText,
+                                ),
+                              ),
+                              Text(
+                                'Synced room with $partnerName',
+                                style: TextStyle(fontSize: 11, color: palette.secondaryText),
+                              ),
+                            ],
+                          ),
+                        ),
+                        EditorialPillButton(
+                          label: 'Join',
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (_) => const ListenTogetherScreen()),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Divider(height: 1, color: palette.crispBorderColor(isDark)),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Icon(Icons.all_inclusive_rounded, size: 16, color: palette.accentColor),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Auto-play similar vibes when a song ends',
+                            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500, color: palette.primaryText),
+                          ),
+                        ),
+                        SizedBox(
+                          height: 26,
+                          child: Switch(
+                            value: audioProvider.autoPlaySimilarVibes,
+                            onChanged: (_) => audioProvider.toggleAutoPlaySimilarVibes(),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
+            // 2. Continue Listening (Recently Played)
+            if (recent.isNotEmpty) ...[
+              _buildShelfHeader(context, 'Continue Listening', 'Pick up right where you left off'),
+              SizedBox(
+                height: 168,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  itemCount: recent.length.clamp(0, 10),
+                  separatorBuilder: (_, __) => const SizedBox(width: 12),
+                  itemBuilder: (ctx, i) {
+                    final song = recent[i];
+                    return TactileTap(
+                      onTap: () async {
+                        final idx = audioProvider.songs.indexWhere((s) => s.id == song.id);
+                        if (idx != -1) {
+                          await audioProvider.selectSong(idx);
+                        } else {
+                          await audioProvider.playYoutubeTrack(YoutubeTrack(
+                            id: song.youtubeId ?? song.id,
+                            title: song.title,
+                            artist: song.artist,
+                            thumbnailUrl: song.thumbnailUrl ?? '',
+                            durationSeconds: song.durationSeconds,
+                          ));
+                        }
+                      },
+                      child: SizedBox(
+                        width: 118,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Stack(
+                              children: [
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(14),
+                                  child: Container(
+                                    width: 118,
+                                    height: 118,
+                                    color: palette.flatSurfaceColor(isDark),
+                                    child: (song.thumbnailUrl != null && song.thumbnailUrl!.isNotEmpty)
+                                        ? CachedNetworkImage(imageUrl: song.thumbnailUrl!, fit: BoxFit.cover)
+                                        : Icon(Icons.music_note_rounded, color: palette.accentColor, size: 36),
+                                  ),
+                                ),
+                                Positioned(
+                                  left: 7,
+                                  bottom: 7,
+                                  child: Container(
+                                    width: 28,
+                                    height: 28,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: Colors.black.withValues(alpha: 0.65),
+                                    ),
+                                    child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 17),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              song.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: palette.primaryText),
+                            ),
+                            Text(
+                              song.artist,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 10.5, color: palette.secondaryText),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+
+            // 3. Discovery & Vibe Mixes
+            _buildShelfHeader(context, 'Mixes & Vibes For You', 'Tap any mix to start an endless vibe radio'),
+            SizedBox(
+              height: 174,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                itemCount: vibeMixes.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 12),
+                itemBuilder: (ctx, i) {
+                  final mix = vibeMixes[i];
+                  final thumb = i < discoverMix.length ? discoverMix[i].thumbnailUrl : '';
+                  return TactileTap(
+                    onTap: () {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('Starting ${mix['title']} ✨'), duration: const Duration(seconds: 2)),
+                      );
+                      audioProvider.playVibeStation(mix['query'] as String);
+                    },
+                    child: SizedBox(
+                      width: 126,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Stack(
+                            children: [
+                              Container(
+                                width: 126,
+                                height: 126,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(16),
+                                  color: palette.flatSurfaceColor(isDark),
+                                  border: Border.all(color: palette.crispBorderColor(isDark)),
+                                ),
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(15),
+                                  child: thumb.isNotEmpty
+                                      ? CachedNetworkImage(imageUrl: thumb, fit: BoxFit.cover)
+                                      : Icon(mix['icon'] as IconData, color: palette.accentColor, size: 42),
+                                ),
+                              ),
+                              Positioned(
+                                left: 8,
+                                bottom: 8,
+                                child: Container(
+                                  width: 30,
+                                  height: 30,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: palette.resolvedPrimaryButtonBg,
+                                  ),
+                                  child: Icon(
+                                    Icons.play_arrow_rounded,
+                                    color: ThemePalette.contrastTextOn(palette.resolvedPrimaryButtonBg),
+                                    size: 18,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            mix['title'] as String,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: palette.primaryText),
+                          ),
+                          Text(
+                            mix['sub'] as String,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 10.5, color: palette.secondaryText),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+
+            // 4. Trending Songs (Numbered 3-row horizontal paging grid)
+            _buildShelfHeader(context, 'Trending Songs', 'Top tracks playing right now'),
+            _buildSongColumnsCarousel(context, trending, numbered: true),
+
+            // 5. Popular Hindi Songs
+            _buildShelfHeader(context, 'Popular Hindi Songs', 'Soulful hits & romantic favorites'),
+            _buildSongColumnsCarousel(context, hindi),
+
+            // 6. Stations For You
+            _buildShelfHeader(context, 'Stations For You', 'Continuous music matched by mood'),
+            SizedBox(
+              height: 158,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                itemCount: stations.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 12),
+                itemBuilder: (ctx, i) {
+                  final st = stations[i];
+                  return EditorialCard(
+                    onTap: () {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('Tuning into ${st['title']} 📻'), duration: const Duration(seconds: 2)),
+                      );
+                      audioProvider.playVibeStation(st['query']!);
+                    },
+                    padding: const EdgeInsets.all(14),
+                    radius: 18,
+                    child: SizedBox(
+                      width: 130,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: palette.resolvedBadgeBg(isDark),
+                            ),
+                            child: Icon(Icons.radio_rounded, color: palette.resolvedBadgeText, size: 20),
+                          ),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                st['title']!,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontFamily: palette.useSerifHeadings ? 'Georgia' : null,
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: palette.primaryText,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                st['sub']!,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontSize: 10.5, color: palette.secondaryText),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+
+            // 7. Popular English Songs
+            _buildShelfHeader(context, 'Popular English Songs', 'Acoustic pop & global favorites'),
+            _buildSongColumnsCarousel(context, english),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildShelfHeader(BuildContext context, String title, String subtitle) {
+    final palette = context.read<ThemeProvider>().currentPalette;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: TextStyle(
+              fontFamily: palette.useSerifHeadings ? 'Georgia' : null,
+              fontSize: 18.5,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.3,
+              color: palette.primaryText,
+            ),
+          ),
+          const SizedBox(height: 1),
+          Text(
+            subtitle,
+            style: TextStyle(fontSize: 11.5, color: palette.secondaryText),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSongColumnsCarousel(
+    BuildContext context,
+    List<YoutubeTrack> tracks, {
+    bool numbered = false,
+  }) {
+    final audioProvider = context.read<AudioProvider>();
+    final themeProvider = context.watch<ThemeProvider>();
+    final isDark = themeProvider.isDark;
+    final palette = themeProvider.currentPalette;
+
+    if (tracks.isEmpty) {
+      return SizedBox(
+        height: 110,
+        child: Center(
+          child: audioProvider.isDiscoveryLoading
+              ? CircularProgressIndicator(color: palette.accentColor, strokeWidth: 2)
+              : Text('Pull down to load tracks', style: TextStyle(color: palette.secondaryText, fontSize: 12)),
+        ),
+      );
+    }
+
+    // Group into columns of 3 rows (Amazon Music 2-column x 3-row horizontal shelf)
+    final columnCount = (tracks.length / 3).ceil();
+    return SizedBox(
+      height: 204,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        itemCount: columnCount,
+        separatorBuilder: (_, __) => const SizedBox(width: 14),
+        itemBuilder: (ctx, colIdx) {
+          final start = colIdx * 3;
+          final end = (start + 3).clamp(0, tracks.length);
+          final colTracks = tracks.sublist(start, end);
+          return SizedBox(
+            width: 268,
+            child: Column(
+              children: List.generate(colTracks.length, (rowIdx) {
+                final track = colTracks[rowIdx];
+                final rank = start + rowIdx + 1;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: TactileTap(
+                    onTap: () => audioProvider.playYoutubeTrack(track),
+                    child: Row(
+                      children: [
+                        Stack(
+                          children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(10),
+                              child: Container(
+                                width: 56,
+                                height: 56,
+                                color: palette.flatSurfaceColor(isDark),
+                                child: track.thumbnailUrl.isNotEmpty
+                                    ? CachedNetworkImage(imageUrl: track.thumbnailUrl, fit: BoxFit.cover)
+                                    : Icon(Icons.music_note_rounded, color: palette.accentColor),
+                              ),
+                            ),
+                            Positioned(
+                              left: 4,
+                              bottom: 4,
+                              child: Container(
+                                width: 22,
+                                height: 22,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: Colors.black.withValues(alpha: 0.65),
+                                ),
+                                child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 14),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                numbered ? '$rank. ${track.title}' : track.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: palette.primaryText,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                track.artist,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontSize: 11.5, color: palette.secondaryText),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  // -------------------------------------------------------------
+  // TAB 1: EXPLORE VIBES & GENRES (Amazon Music Find Screen)
+  // -------------------------------------------------------------
+  Widget _buildExploreView(BuildContext context) {
+    final audioProvider = context.read<AudioProvider>();
+    final themeProvider = context.watch<ThemeProvider>();
+    final isDark = themeProvider.isDark;
+    final palette = themeProvider.currentPalette;
+
+    final moods = [
+      {'title': 'Romantic', 'icon': Icons.favorite_rounded, 'query': 'Romantic Hindi Love Acoustic Songs'},
+      {'title': 'Late Night', 'icon': Icons.nightlight_round, 'query': 'Late Night Lofi Chill Hindi'},
+      {'title': 'Feel Good', 'icon': Icons.wb_sunny_rounded, 'query': 'Feel Good Happy Acoustic Pop'},
+      {'title': 'Soulful', 'icon': Icons.spa_rounded, 'query': 'Soulful Sufi Acoustic Ballads'},
+      {'title': 'Workout', 'icon': Icons.fitness_center_rounded, 'query': 'Workout Energy Bollywood Hits'},
+      {'title': 'Party', 'icon': Icons.celebration_rounded, 'query': 'Bollywood Party Dance Hits'},
+    ];
+
+    final genres = [
+      {'title': 'Bollywood', 'query': 'Latest Bollywood Romantic Hits 2026'},
+      {'title': 'Indie Pop', 'query': 'Indian Indie Pop Anuv Jain Prateek Kuhad'},
+      {'title': 'English Hits', 'query': 'English Pop Acoustic Love Songs'},
+      {'title': 'Sufi & Ghazal', 'query': 'Nusrat Fateh Ali Khan Sufi Soulful'},
+      {'title': 'Punjabi', 'query': 'Punjabi Romantic Hits 2026'},
+      {'title': 'Lofi Focus', 'query': 'Study Chill Lofi Beats Instrumental'},
+    ];
+
+    return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Search Bar ("What do you want to listen to?")
+          TactileTap(
+            onTap: () => YoutubeMusicSearchSheet.show(context),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+              decoration: BoxDecoration(
+                color: palette.flatSurfaceColor(isDark),
+                borderRadius: BorderRadius.circular(28),
+                border: Border.all(color: palette.crispBorderColor(isDark)),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.search_rounded, color: palette.primaryText, size: 22),
+                  const SizedBox(width: 10),
+                  Text(
+                    'What do you want to listen to?',
+                    style: TextStyle(fontSize: 14.5, color: palette.secondaryText, fontWeight: FontWeight.w500),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
+
+          Text(
+            'Moods & Vibes',
+            style: TextStyle(
+              fontFamily: palette.useSerifHeadings ? 'Georgia' : null,
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+              color: palette.primaryText,
+            ),
+          ),
+          const SizedBox(height: 10),
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              crossAxisSpacing: 10,
+              mainAxisSpacing: 10,
+              childAspectRatio: 2.05,
+            ),
+            itemCount: moods.length,
+            itemBuilder: (ctx, i) {
+              final m = moods[i];
+              final isPrimary = i.isEven;
+              final tint = isPrimary ? palette.accentColor : palette.iconColor;
+              return EditorialCard(
+                onTap: () {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Playing ${m['title']} vibe ✨'), duration: const Duration(seconds: 2)),
+                  );
+                  audioProvider.playVibeStation(m['query'] as String);
+                },
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                radius: 16,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        m['title'] as String,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: palette.primaryText,
+                        ),
+                      ),
+                    ),
+                    Icon(m['icon'] as IconData, color: tint, size: 28),
+                  ],
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 22),
+
+          Text(
+            'Music By Genre',
+            style: TextStyle(
+              fontFamily: palette.useSerifHeadings ? 'Georgia' : null,
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+              color: palette.primaryText,
+            ),
+          ),
+          const SizedBox(height: 10),
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              crossAxisSpacing: 10,
+              mainAxisSpacing: 10,
+              childAspectRatio: 2.15,
+            ),
+            itemCount: genres.length,
+            itemBuilder: (ctx, i) {
+              final g = genres[i];
+              return EditorialCard(
+                onTap: () {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Playing ${g['title']} station 🎵'), duration: const Duration(seconds: 2)),
+                  );
+                  audioProvider.playVibeStation(g['query']!);
+                },
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                radius: 16,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        g['title']!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: palette.primaryText,
+                        ),
+                      ),
+                    ),
+                    Icon(Icons.play_circle_fill_rounded, color: palette.accentColor, size: 24),
+                  ],
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  // -------------------------------------------------------------
+  // TAB 2: LIBRARY HUB (Songs | Playlists | Offline)
+  // -------------------------------------------------------------
+  Widget _buildLibraryHubView(BuildContext context) {
+    final themeProvider = context.watch<ThemeProvider>();
+    final isDark = themeProvider.isDark;
+    final palette = themeProvider.currentPalette;
+    final subTabs = ['Songs', 'Playlists', 'Offline'];
+
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+          child: Row(
+            children: List.generate(subTabs.length, (i) {
+              final sel = _librarySubTab == i;
+              return Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: TactileTap(
+                  onTap: () => setState(() => _librarySubTab = i),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                    decoration: ShapeDecoration(
+                      color: sel ? palette.resolvedPrimaryButtonBg : palette.flatSurfaceColor(isDark),
+                      shape: StadiumBorder(
+                        side: BorderSide(color: sel ? Colors.transparent : palette.crispBorderColor(isDark)),
+                      ),
+                    ),
+                    child: Text(
+                      subTabs[i],
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: sel
+                            ? ThemePalette.contrastTextOn(palette.resolvedPrimaryButtonBg)
+                            : palette.primaryText,
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ),
+        ),
+        Expanded(
+          child: _librarySubTab == 0
+              ? _buildSongsView(context)
+              : (_librarySubTab == 1
+                  ? _buildPlaylistsView(context)
+                  : _buildDownloadedView(context)),
+        ),
+      ],
     );
   }
 
