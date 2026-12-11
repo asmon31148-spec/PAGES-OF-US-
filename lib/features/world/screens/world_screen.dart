@@ -1611,12 +1611,15 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
       context: context,
       backgroundColor: Colors.transparent,
       builder: (ctx) {
-        final isDark = ctx.watch<ThemeProvider>().isDark;
+        final themeProv = ctx.watch<ThemeProvider>();
+        final isDark = themeProv.isDark;
+        final pal = themeProv.currentPalette;
         return Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
+            color: pal.flatSurfaceColor(isDark),
             borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            border: Border.all(color: pal.crispBorderColor(isDark)),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -1627,7 +1630,7 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
-                  color: isDark ? AppColors.darkInk : AppColors.lightInk,
+                  color: pal.primaryText,
                 ),
               ),
               const SizedBox(height: 12),
@@ -1667,7 +1670,9 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) {
-        final isDark = ctx.watch<ThemeProvider>().isDark;
+        final themeProv = ctx.watch<ThemeProvider>();
+        final isDark = themeProv.isDark;
+        final pal = themeProv.currentPalette;
         return StatefulBuilder(
           builder: (context, setModalState) {
             return Padding(
@@ -1675,8 +1680,9 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
               child: Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
+                  color: pal.flatSurfaceColor(isDark),
                   borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+                  border: Border.all(color: pal.crispBorderColor(isDark)),
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -1686,7 +1692,7 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
-                        color: isDark ? AppColors.darkInk : AppColors.lightInk,
+                        color: pal.primaryText,
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -1778,27 +1784,33 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
               padding: EdgeInsets.only(
                 bottom: MediaQuery.of(context).viewInsets.bottom,
               ),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-                height: 480,
-                decoration: BoxDecoration(
-                  color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Drag Handle
-                    Center(
-                      child: Container(
-                        width: 40,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: isDark ? Colors.white24 : Colors.black12,
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
+              child: Builder(
+                builder: (bCtx) {
+                  final themeProv = bCtx.watch<ThemeProvider>();
+                  final pal = themeProv.currentPalette;
+                  final dark = themeProv.isDark;
+                  return Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                    height: 480,
+                    decoration: BoxDecoration(
+                      color: pal.flatSurfaceColor(dark),
+                      borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+                      border: Border.all(color: pal.crispBorderColor(dark)),
                     ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Drag Handle
+                        Center(
+                          child: Container(
+                            width: 40,
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: pal.crispBorderColor(dark),
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          ),
+                        ),
                     const SizedBox(height: 14),
                     Row(
                       children: [
@@ -1987,6 +1999,8 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
                       ),
                   ],
                 ),
+              );
+                },
               ),
             );
           },

@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:confetti/confetti.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/widgets/liquid_glass/liquid_glass_background.dart';
+import '../../../core/widgets/liquid_glass/shared_living_theme_background.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/stage_provider.dart';
@@ -54,7 +54,9 @@ class _GoalTrackerScreenState extends State<GoalTrackerScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = context.watch<ThemeProvider>().isDark;
+    final themeProv = context.watch<ThemeProvider>();
+    final isDark = themeProv.isDark;
+    final palette = themeProv.currentPalette;
     final stageProvider = context.watch<StageProvider>();
     final authProvider = context.watch<AuthProvider>();
     final spaceId = authProvider.effectiveSpaceId ?? '';
@@ -70,8 +72,8 @@ class _GoalTrackerScreenState extends State<GoalTrackerScreen> {
     final totalCount = stageProvider.goals.length;
 
     return Scaffold(
-      backgroundColor: Colors.transparent,
-      body: LiquidGlassBackground(
+      backgroundColor: palette.canvasBackground,
+      body: SharedLivingThemeBackground(
         child: SafeArea(
           child: Stack(
           alignment: Alignment.topCenter,
@@ -88,7 +90,7 @@ class _GoalTrackerScreenState extends State<GoalTrackerScreen> {
                         icon: Icon(
                           Icons.arrow_back_ios_new_rounded,
                           size: 20,
-                          color: isDark ? AppColors.darkInk : AppColors.lightInk,
+                          color: palette.primaryText,
                         ),
                         onPressed: () => Navigator.pop(context),
                       ),
@@ -100,23 +102,24 @@ class _GoalTrackerScreenState extends State<GoalTrackerScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Text(
+                            Text(
                               'RELATIONSHIP MILESTONES',
                               style: TextStyle(
                                 fontSize: 10,
                                 fontWeight: FontWeight.bold,
                                 letterSpacing: 1.2,
-                                color: AppColors.terra,
+                                color: palette.accentColor,
                               ),
                             ),
                             const SizedBox(height: 2),
                             Text(
                               'Milestones & Dreams',
                               style: TextStyle(
+                                fontFamily: palette.useSerifHeadings ? 'Georgia' : null,
                                 fontSize: 20,
                                 fontWeight: FontWeight.bold,
                                 letterSpacing: -0.3,
-                                color: isDark ? AppColors.darkInk : AppColors.lightInk,
+                                color: palette.primaryText,
                               ),
                             ),
                           ],
@@ -128,13 +131,13 @@ class _GoalTrackerScreenState extends State<GoalTrackerScreen> {
                         icon: Container(
                           padding: const EdgeInsets.all(6),
                           decoration: BoxDecoration(
-                            color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
+                            color: palette.flatSurfaceColor(isDark),
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+                              color: palette.crispBorderColor(isDark),
                             ),
                           ),
-                          child: const Icon(Icons.add, size: 18, color: AppColors.terra),
+                          child: Icon(Icons.add, size: 18, color: palette.accentColor),
                         ),
                         onPressed: () {
                           HapticFeedback.lightImpact();
@@ -150,10 +153,10 @@ class _GoalTrackerScreenState extends State<GoalTrackerScreen> {
                   margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: isDark ? Colors.white.withOpacity(0.08) : Colors.white.withOpacity(0.85),
+                    color: palette.flatSurfaceColor(isDark),
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(
-                      color: isDark ? Colors.white.withValues(alpha: 0.14) : Colors.black.withValues(alpha: 0.08),
+                      color: palette.crispBorderColor(isDark),
                     ),
                   ),
                   child: Row(
@@ -342,9 +345,9 @@ class _GoalTrackerScreenState extends State<GoalTrackerScreen> {
                       ? Container(
                           padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
-                            color: isDark ? AppColors.darkCard : AppColors.lightCard,
+                            color: palette.flatSurfaceColor(isDark),
                             borderRadius: BorderRadius.circular(18),
-                            border: Border.all(color: AppColors.sage.withOpacity(0.4)),
+                            border: Border.all(color: palette.accentColor.withValues(alpha: 0.45)),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -359,7 +362,7 @@ class _GoalTrackerScreenState extends State<GoalTrackerScreen> {
                                       textAlign: TextAlign.center,
                                       decoration: InputDecoration(
                                         filled: true,
-                                        fillColor: isDark ? AppColors.darkSurface : AppColors.lightSurface,
+                                        fillColor: palette.subtleFillColor(isDark),
                                         contentPadding: const EdgeInsets.all(8),
                                         border: OutlineInputBorder(
                                           borderRadius: BorderRadius.circular(12),
@@ -374,16 +377,16 @@ class _GoalTrackerScreenState extends State<GoalTrackerScreen> {
                                       controller: _titleController,
                                       style: TextStyle(
                                         fontSize: 13,
-                                        color: isDark ? AppColors.darkInk : AppColors.lightInk,
+                                        color: palette.primaryText,
                                       ),
                                       decoration: InputDecoration(
                                         hintText: 'e.g. Vacation to Japan, Cook dinner...',
                                         hintStyle: TextStyle(
                                           fontSize: 12,
-                                          color: isDark ? AppColors.darkSoft : AppColors.lightSoft,
+                                          color: palette.secondaryText,
                                         ),
                                         filled: true,
-                                        fillColor: isDark ? AppColors.darkSurface : AppColors.lightSurface,
+                                        fillColor: palette.subtleFillColor(isDark),
                                         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                                         border: OutlineInputBorder(
                                           borderRadius: BorderRadius.circular(12),
@@ -402,7 +405,7 @@ class _GoalTrackerScreenState extends State<GoalTrackerScreen> {
                                       value: _newCategory,
                                       decoration: InputDecoration(
                                         filled: true,
-                                        fillColor: isDark ? AppColors.darkSurface : AppColors.lightSurface,
+                                        fillColor: palette.subtleFillColor(isDark),
                                         contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                                         border: OutlineInputBorder(
                                           borderRadius: BorderRadius.circular(12),
@@ -501,6 +504,7 @@ class _GoalTrackerScreenState extends State<GoalTrackerScreen> {
 }
 
   Widget _buildTabButton(String tab, String label, bool isDark) {
+    final palette = context.read<ThemeProvider>().currentPalette;
     final isSelected = _activeTab == tab;
     return GestureDetector(
       onTap: () {
@@ -511,13 +515,13 @@ class _GoalTrackerScreenState extends State<GoalTrackerScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
         decoration: BoxDecoration(
           color: isSelected
-              ? AppColors.sage
-              : (isDark ? AppColors.darkCard : AppColors.lightCard),
+              ? palette.accentColor
+              : palette.flatSurfaceColor(isDark),
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
             color: isSelected
-                ? AppColors.sage
-                : (isDark ? AppColors.darkBorder : AppColors.lightBorder),
+                ? palette.accentColor
+                : palette.crispBorderColor(isDark),
           ),
         ),
         child: Text(

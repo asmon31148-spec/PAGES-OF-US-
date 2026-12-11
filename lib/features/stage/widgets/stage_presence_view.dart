@@ -137,7 +137,9 @@ class StagePresenceView extends StatelessWidget {
   static void showGentleModeSheet(BuildContext context) {
     final authProvider = context.read<AuthProvider>();
     final stageProvider = context.read<StageProvider>();
-    final isDark = context.read<ThemeProvider>().isDark;
+    final themeProv = context.read<ThemeProvider>();
+    final isDark = themeProv.isDark;
+    final palette = themeProv.currentPalette;
     final user = authProvider.user;
     final space = authProvider.space;
     if (user == null || space == null) return;
@@ -153,12 +155,10 @@ class StagePresenceView extends StatelessWidget {
           child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
               decoration: BoxDecoration(
-                color: isDark
-                    ? const Color(0xFF16181F).withValues(alpha: 0.96)
-                    : Colors.white.withValues(alpha: 0.96),
+                color: palette.flatSurfaceColor(isDark),
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
                 border: Border.all(
-                  color: isDark ? Colors.white12 : Colors.black12,
+                  color: palette.crispBorderColor(isDark),
                   width: 1.0,
                 ),
               ),
@@ -370,8 +370,7 @@ class StagePresenceView extends StatelessWidget {
                         // Avatar Image or Initial
                         CircleAvatar(
                           radius: 30,
-                          backgroundColor:
-                              isDark ? AppColors.darkCard : AppColors.lightCard,
+                          backgroundColor: palette.flatSurfaceColor(isDark),
                           backgroundImage: user?.avatarUrl != null
                               ? CachedNetworkImageProvider(user!.avatarUrl!)
                               : null,
@@ -383,9 +382,7 @@ class StagePresenceView extends StatelessWidget {
                                   style: TextStyle(
                                     fontSize: 20,
                                     fontWeight: FontWeight.bold,
-                                    color: isDark
-                                        ? AppColors.darkInk
-                                        : AppColors.lightInk,
+                                    color: palette.primaryText,
                                   ),
                                 )
                               : null,
@@ -398,9 +395,7 @@ class StagePresenceView extends StatelessWidget {
                             child: Container(
                               padding: const EdgeInsets.all(2),
                               decoration: BoxDecoration(
-                                color: isDark
-                                    ? AppColors.darkSurface
-                                    : AppColors.lightSurface,
+                                color: palette.flatSurfaceColor(isDark),
                                 shape: BoxShape.circle,
                               ),
                               child: Text(
@@ -519,9 +514,7 @@ class StagePresenceView extends StatelessWidget {
                             ),
                             CircleAvatar(
                               radius: 30,
-                              backgroundColor: isDark
-                                  ? AppColors.darkCard
-                                  : AppColors.lightCard,
+                              backgroundColor: palette.flatSurfaceColor(isDark),
                               backgroundImage: partner.avatarUrl != null
                                   ? CachedNetworkImageProvider(partner.avatarUrl!)
                                   : null,
@@ -535,9 +528,7 @@ class StagePresenceView extends StatelessWidget {
                                       style: TextStyle(
                                         fontSize: 20,
                                         fontWeight: FontWeight.bold,
-                                        color: isDark
-                                            ? AppColors.darkInk
-                                            : AppColors.lightInk,
+                                        color: palette.primaryText,
                                       ),
                                     )
                                   : null,
@@ -549,9 +540,7 @@ class StagePresenceView extends StatelessWidget {
                                 child: Container(
                                   padding: const EdgeInsets.all(2),
                                   decoration: BoxDecoration(
-                                    color: isDark
-                                        ? AppColors.darkSurface
-                                        : AppColors.lightSurface,
+                                    color: palette.flatSurfaceColor(isDark),
                                     shape: BoxShape.circle,
                                   ),
                                   child: Text(
