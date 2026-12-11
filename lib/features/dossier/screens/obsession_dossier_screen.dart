@@ -896,14 +896,22 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
           ),
           if (!_usageStatsPermitted)
             _permissionChip('Screen & Unlocks', pal.softBlue, pal, () async {
-              await DeviceStatusService.openUsageStatsSettings();
-              await Future.delayed(const Duration(milliseconds: 500));
+              await _showRestrictedPermissionGuide(
+                title: 'Enable Screen & Unlocks',
+                settingName: 'Usage access',
+                pal: pal,
+                onOpenTarget: DeviceStatusService.openUsageStatsSettings,
+              );
               await _loadPermissionsAndSnapTrail();
             }),
           if (!_mediaListenerPermitted)
             _permissionChip('Now Listening', pal.softViolet, pal, () async {
-              await DeviceStatusService.openMediaListenerSettings();
-              await Future.delayed(const Duration(milliseconds: 500));
+              await _showRestrictedPermissionGuide(
+                title: 'Enable Now Listening',
+                settingName: 'Device & app notifications',
+                pal: pal,
+                onOpenTarget: DeviceStatusService.openMediaListenerSettings,
+              );
               await _loadPermissionsAndSnapTrail();
             }),
           if (!_batteryOptExempt)
@@ -916,6 +924,51 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
               await DeviceStatusService.requestHealthConnectPermissions();
               await _loadPermissionsAndSnapTrail();
             }),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showRestrictedPermissionGuide({
+    required String title,
+    required String settingName,
+    required DossierPalette pal,
+    required Future<bool> Function() onOpenTarget,
+  }) async {
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: pal.card,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: pal.softBorder),
+        ),
+        title: Text(
+          title,
+          style: TextStyle(color: pal.primaryInk, fontSize: 16, fontWeight: FontWeight.w700),
+        ),
+        content: Text(
+          'On Android 13+, if "$settingName" says "For your security, this setting is currently unavailable":\n\n'
+          '1. Tap "Open App Info" below.\n'
+          '2. Tap the ⋮ menu (top right) → "Allow restricted settings".\n'
+          '3. Return and tap "Open $settingName" to toggle Pages of Us ON.',
+          style: TextStyle(color: pal.mutedInk, fontSize: 12.5, height: 1.45),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () async {
+              await DeviceStatusService.openAppDetailsSettings();
+            },
+            child: Text('1. Open App Info', style: TextStyle(color: pal.softAmber, fontWeight: FontWeight.w700)),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: pal.softBlue),
+            onPressed: () async {
+              Navigator.of(ctx).pop();
+              await onOpenTarget();
+            },
+            child: Text('2. Open $settingName', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+          ),
         ],
       ),
     );

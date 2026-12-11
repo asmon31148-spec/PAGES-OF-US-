@@ -619,4 +619,12 @@ class DeviceStatusService {
       return false;
     }
   }
+
+  static Future<bool> openAppDetailsSettings() async {
+    try {
+      return (await _channel.invokeMethod<bool>('openAppDetailsSettings')) == true;
+    } catch (_) {
+      return false;
+    }
+  }
 }

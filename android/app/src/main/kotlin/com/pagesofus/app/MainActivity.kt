@@ -392,6 +392,20 @@ class MainActivity : AudioServiceActivity() {
                         result.success(false)
                     }
                 }
+                "openAppDetailsSettings" -> {
+                    try {
+                        val i = Intent(
+                            android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            android.net.Uri.parse("package:$packageName")
+                        ).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        startActivity(i)
+                        result.success(true)
+                    } catch (_: Exception) {
+                        result.success(false)
+                    }
+                }
                 "installApk" -> {
                     val path = call.argument<String>("path") ?: ""
                     if (path.isEmpty()) {

@@ -110,6 +110,7 @@ class LivingThemeTextureLayer extends StatelessWidget {
     }
 
     final assetPath = 'assets/themes/${themeId}_${isDark ? 'dark' : 'light'}.jpg';
+    final topInset = MediaQuery.paddingOf(context).top;
 
     return DecoratedBox(
       decoration: SharedLivingThemeBackground.buildAtmosphereDecoration(palette, isDark),
@@ -118,19 +119,50 @@ class LivingThemeTextureLayer extends StatelessWidget {
           : Stack(
               fit: StackFit.expand,
               children: [
-                Image.asset(
-                  assetPath,
-                  fit: BoxFit.cover,
-                  width: double.infinity,
-                  height: double.infinity,
-                  gaplessPlayback: true,
-                  errorBuilder: (_, __, ___) => CustomPaint(
-                    painter: _LivingThemeTexturePainter(
-                      themeId: themeId,
-                      palette: palette,
-                      isDark: isDark,
-                      dense: performance == ThemePerformanceLevel.full,
-                    ),
+                // Keep the Android/iOS status bar clear above the top decorative artwork
+                Positioned(
+                  top: topInset,
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Image.asset(
+                        assetPath,
+                        fit: BoxFit.cover,
+                        width: double.infinity,
+                        height: double.infinity,
+                        gaplessPlayback: true,
+                        errorBuilder: (_, __, ___) => CustomPaint(
+                          painter: _LivingThemeTexturePainter(
+                            themeId: themeId,
+                            palette: palette,
+                            isDark: isDark,
+                            dense: performance == ThemePerformanceLevel.full,
+                          ),
+                        ),
+                      ),
+                      // Soft top edge blend into the clean status bar band
+                      Positioned(
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        height: 16,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                palette.canvasBackground,
+                                palette.canvasBackground.withValues(alpha: 0.0),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 // Gentle readability scrim so every card & text maintains crisp contrast

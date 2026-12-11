@@ -347,12 +347,12 @@ class _ScrapbookFolderTabsPainter extends CustomPainter {
     for (int i = 0; i < 3; i++) {
       final w = widths[i];
       final path = Path()
-        ..moveTo(x, 14)
-        ..lineTo(x + 4, 4)
-        ..quadraticBezierTo(x + 6, 0.5, x + 10, 0.5)
-        ..lineTo(x + w - 10, 0.5)
-        ..quadraticBezierTo(x + w - 6, 0.5, x + w - 4, 4)
-        ..lineTo(x + w, 14)
+        ..moveTo(x, 18)
+        ..lineTo(x + 5, 4)
+        ..quadraticBezierTo(x + 7, 0.5, x + 11, 0.5)
+        ..lineTo(x + w - 11, 0.5)
+        ..quadraticBezierTo(x + w - 7, 0.5, x + w - 5, 4)
+        ..lineTo(x + w, 18)
         ..close();
       canvas.drawShadow(
         path,
@@ -686,13 +686,13 @@ class EditorialCard extends StatelessWidget {
     }
 
     if (showFolderTabs && style == ThemeSurfaceStyle.scrapbook) {
-      content = Padding(
-        padding: const EdgeInsets.only(top: 11),
-        child: CustomPaint(
-          painter: _ScrapbookFolderTabsPainter(
-            isDark: isDark,
-            borderColor: border,
-          ),
+      content = CustomPaint(
+        painter: _ScrapbookFolderTabsPainter(
+          isDark: isDark,
+          borderColor: border,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.only(top: 15),
           child: content,
         ),
       );
