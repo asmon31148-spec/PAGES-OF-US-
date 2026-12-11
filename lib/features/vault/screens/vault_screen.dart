@@ -714,86 +714,50 @@ class _VaultScreenState extends State<VaultScreen> {
             else
               const AnimatedVaultCover(coverToken: 'preset:default_kitty'),
 
-            // 2. Clean Dark Contrast Scrim
+            // 2. Clean Compact Bottom Pill (Title, Date & Author only — keeps cover art crisp)
             Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              height: 110,
+              left: 8,
+              right: 8,
+              bottom: 8,
               child: Container(
-                color: Colors.black.withValues(alpha: 0.52),
-              ),
-            ),
-
-            // 3. Flat Glass Bottom Ribbon (Title & Metadata)
-            Positioned(
-              left: 10,
-              right: 10,
-              bottom: 10,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
                   color: Color.lerp(
                     const Color(0xFF1A1217),
                     accentColor,
                     0.18,
                   )!
-                      .withValues(alpha: 0.78),
-                  borderRadius: BorderRadius.circular(14),
+                      .withValues(alpha: 0.84),
+                  borderRadius: BorderRadius.circular(12),
                   border: Border.all(
                     color: (isLocked ? const Color(0xFFD4AF37) : accentColor)
                         .withValues(alpha: 0.36),
-                    width: 1.0,
+                    width: 0.9,
                   ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Container(
-                      margin: const EdgeInsets.only(bottom: 4),
-                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: (isLocked ? const Color(0xFFD4AF37) : accentColor)
-                            .withValues(alpha: 0.22),
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(
-                          color: (isLocked ? const Color(0xFFD4AF37) : accentColor)
-                              .withValues(alpha: 0.45),
-                          width: 0.75,
-                        ),
-                      ),
-                      child: Text(
-                        vault.memoriesCountLabel,
-                        style: TextStyle(
-                          color: isLocked
-                              ? const Color(0xFFFFE082)
-                              : Colors.white.withValues(alpha: 0.94),
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.2,
-                        ),
-                      ),
-                    ),
                     Text(
                       vault.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 13,
+                        fontSize: 12.5,
                         fontWeight: FontWeight.w700,
                         letterSpacing: -0.2,
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 1),
                     Text(
                       '${DateFormat("dd/MM/yyyy").format(vault.specialDate ?? vault.createdAt)} · $creatorLabel',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        color: Colors.white.withOpacity(0.75),
-                        fontSize: 10,
+                        color: Colors.white.withValues(alpha: 0.78),
+                        fontSize: 9.5,
                         fontWeight: FontWeight.w400,
                       ),
                     ),

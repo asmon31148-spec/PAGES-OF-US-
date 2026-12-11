@@ -1506,19 +1506,28 @@ class WorldProvider extends ChangeNotifier {
       final weather = await WeatherService.fetchWeather(lat, lng);
       _partnerWeather = weather;
       if (weather != null) {
-        if (weather.isUnnatural) {
-          NotificationService.showUnnaturalWeatherAlert(
-            partnerNickname: partnerLocation?.nickname ?? 'Your Partner',
-            condition: weather.condition,
-            tempC: weather.temperature,
-          );
-        } else if ((weather.weatherCode >= 51 && weather.weatherCode <= 67) ||
-            (weather.weatherCode >= 80 && weather.weatherCode <= 82)) {
-          // Romantic Rain & Showers Atmospheric Empathy Alert!
-          NotificationService.showPartnerRainEmpathyNotification(
-            partnerNickname: partnerLocation?.nickname ?? 'Your Partner',
-            condition: weather.condition,
-          );
+        final isRain = (weather.weatherCode >= 51 && weather.weatherCode <= 67) ||
+            (weather.weatherCode >= 80 && weather.weatherCode <= 82);
+        final category = weather.isUnnatural
+            ? 'unnatural_${weather.condition}'
+            : (isRain ? 'rain' : 'other');
+        final prefs = await SharedPreferences.getInstance();
+        final prevCategory = prefs.getString('last_partner_weather_category');
+        if (category != prevCategory) {
+          await prefs.setString('last_partner_weather_category', category);
+          if (weather.isUnnatural) {
+            NotificationService.showUnnaturalWeatherAlert(
+              partnerNickname: partnerLocation?.nickname ?? 'Your Partner',
+              condition: weather.condition,
+              tempC: weather.temperature,
+            );
+          } else if (isRain) {
+            // Romantic Rain & Showers Atmospheric Empathy Alert (only on weather shift)
+            NotificationService.showPartnerRainEmpathyNotification(
+              partnerNickname: partnerLocation?.nickname ?? 'Your Partner',
+              condition: weather.condition,
+            );
+          }
         }
       }
       notifyListeners();
