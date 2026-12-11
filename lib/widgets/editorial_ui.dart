@@ -332,33 +332,41 @@ class _ScrapbookFolderTabsPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final tabColors = isDark
         ? [
-            const Color(0xFF42393D),
-            const Color(0xFF33473B),
-            const Color(0xFF4F323E),
+            const Color(0xFF3E3538),
+            const Color(0xFF314438),
+            const Color(0xFF4A303B),
           ]
         : [
-            const Color(0xFFE7DDD0),
-            const Color(0xFFC5D5C7),
-            const Color(0xFFE6C5CF),
+            const Color(0xFFE7D9C6),
+            const Color(0xFFC8D7C9),
+            const Color(0xFFE8C8D2),
           ];
 
-    final widths = [size.width * 0.27, size.width * 0.25, size.width * 0.24];
-    double x = 14.0;
+    final widths = [size.width * 0.25, size.width * 0.24, size.width * 0.22];
+    double x = 16.0;
     for (int i = 0; i < 3; i++) {
       final w = widths[i];
       final path = Path()
-        ..moveTo(x, 12)
-        ..lineTo(x + 6, 1)
-        ..lineTo(x + w - 6, 1)
-        ..lineTo(x + w, 12)
+        ..moveTo(x, 14)
+        ..lineTo(x + 4, 4)
+        ..quadraticBezierTo(x + 6, 0.5, x + 10, 0.5)
+        ..lineTo(x + w - 10, 0.5)
+        ..quadraticBezierTo(x + w - 6, 0.5, x + w - 4, 4)
+        ..lineTo(x + w, 14)
         ..close();
+      canvas.drawShadow(
+        path,
+        Colors.black.withValues(alpha: isDark ? 0.45 : 0.14),
+        4.0,
+        false,
+      );
       canvas.drawPath(path, Paint()..color = tabColors[i]);
       canvas.drawPath(
         path,
         Paint()
-          ..color = borderColor.withValues(alpha: 0.65)
+          ..color = borderColor.withValues(alpha: isDark ? 0.55 : 0.45)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.0,
+          ..strokeWidth = 0.9,
       );
       x += w + 6.0;
     }
@@ -389,12 +397,12 @@ class ThemedDayBadge extends StatelessWidget {
 
     Widget badge;
     if (style == ThemeSurfaceStyle.scrapbook) {
-      final bg = isDark ? const Color(0xFF3B3236) : const Color(0xFFEFE5D5);
-      final fg = isDark ? const Color(0xFFEFE5D5) : const Color(0xFF3E322B);
+      final bg = isDark ? const Color(0xFF4B3C30) : const Color(0xFFE8CFA3);
+      final fg = isDark ? const Color(0xFFF6E7CE) : const Color(0xFF3D2E22);
       badge = CustomPaint(
         painter: _PostageStampPainter(
           fillColor: bg,
-          borderColor: palette.crispBorderColor(isDark),
+          borderColor: isDark ? const Color(0xFF7B634E) : const Color(0xFFC7A876),
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
@@ -402,8 +410,9 @@ class ThemedDayBadge extends StatelessWidget {
             label,
             style: TextStyle(
               fontSize: 11,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w800,
               color: fg,
+              letterSpacing: 0.2,
             ),
           ),
         ),
@@ -479,28 +488,25 @@ class _PostageStampPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final rect = Rect.fromLTWH(2, 2, size.width - 4, size.height - 4);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(rect, const Radius.circular(3)),
-      Paint()..color = fillColor,
+    final outer = RRect.fromRectAndRadius(
+      Rect.fromLTWH(0.5, 0.5, size.width - 1, size.height - 1),
+      const Radius.circular(6),
+    );
+    final shadowPath = Path()..addRRect(outer);
+    canvas.drawShadow(shadowPath, Colors.black.withValues(alpha: 0.16), 3.0, false);
+    canvas.drawRRect(outer, Paint()..color = fillColor);
+    // Subtle inner kraft stamp frame
+    final inner = RRect.fromRectAndRadius(
+      Rect.fromLTWH(3.5, 3.5, size.width - 7, size.height - 7),
+      const Radius.circular(3.5),
     );
     canvas.drawRRect(
-      RRect.fromRectAndRadius(rect, const Radius.circular(3)),
+      inner,
       Paint()
         ..color = borderColor.withValues(alpha: 0.65)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.0,
+        ..strokeWidth = 0.9,
     );
-    // Scalloped stamp perforations along top & bottom edges
-    final dotPaint = Paint()..color = borderColor.withValues(alpha: 0.55);
-    for (double x = 6; x < size.width - 5; x += 6) {
-      canvas.drawCircle(Offset(x, 2), 1.3, dotPaint);
-      canvas.drawCircle(Offset(x, size.height - 2), 1.3, dotPaint);
-    }
-    for (double y = 6; y < size.height - 5; y += 6) {
-      canvas.drawCircle(Offset(2, y), 1.3, dotPaint);
-      canvas.drawCircle(Offset(size.width - 2, y), 1.3, dotPaint);
-    }
   }
 
   @override
@@ -579,39 +585,41 @@ class EditorialCard extends StatelessWidget {
     final border = borderColor ?? palette.crispBorderColor(isDark);
     final stitched = palette.useStitchedBorder;
     final style = palette.surfaceStyle;
-    final isStarlit = style == ThemeSurfaceStyle.starlitSky;
+    final isClean = style == ThemeSurfaceStyle.clean;
+
+    final topTone = isDark
+        ? Color.alphaBlend(Colors.white.withValues(alpha: 0.055), bg)
+        : Color.alphaBlend(Colors.white.withValues(alpha: 0.52), bg);
+    final bottomTone = isDark
+        ? bg
+        : Color.alphaBlend(palette.specularBorderColor.withValues(alpha: 0.18), bg);
 
     Widget content = Container(
       padding: padding,
       decoration: BoxDecoration(
-        color: isStarlit ? null : bg,
-        gradient: isStarlit
-            ? LinearGradient(
+        color: isClean ? bg : null,
+        gradient: isClean
+            ? null
+            : LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [
-                  Color.alphaBlend(
-                    Colors.white.withValues(alpha: isDark ? 0.06 : 0.45),
-                    bg,
-                  ),
-                  bg,
-                ],
-              )
-            : null,
+                colors: [topTone, bg, bottomTone],
+                stops: const [0.0, 0.45, 1.0],
+              ),
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(
-          color: stitched ? border.withValues(alpha: 0.42) : border,
-          width: 1.0,
+          color: stitched ? border.withValues(alpha: 0.48) : border.withValues(alpha: isDark ? 0.85 : 0.92),
+          width: isClean ? 1.0 : 1.15,
         ),
         boxShadow: isDark
             ? [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.42),
-                  blurRadius: 20,
-                  offset: const Offset(0, 9),
+                  color: Colors.black.withValues(alpha: 0.48),
+                  blurRadius: 22,
+                  offset: const Offset(0, 10),
                 ),
                 BoxShadow(
-                  color: Colors.white.withValues(alpha: 0.04),
+                  color: Colors.white.withValues(alpha: 0.045),
                   blurRadius: 1,
                   offset: const Offset(0, -1),
                 ),
@@ -620,14 +628,14 @@ class EditorialCard extends StatelessWidget {
                 BoxShadow(
                   color: (style == ThemeSurfaceStyle.kawaiiBlush
                           ? const Color(0xFFD96B90)
-                          : Colors.black)
-                      .withValues(alpha: stitched ? 0.09 : 0.065),
+                          : const Color(0xFF3E3024))
+                      .withValues(alpha: isClean ? 0.06 : 0.11),
                   blurRadius: 22,
-                  offset: const Offset(0, 9),
+                  offset: const Offset(0, 10),
                 ),
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.025),
-                  blurRadius: 4,
+                  color: Colors.black.withValues(alpha: 0.035),
+                  blurRadius: 5,
                   offset: const Offset(0, 2),
                 ),
               ],

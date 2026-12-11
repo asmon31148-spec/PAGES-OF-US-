@@ -5,6 +5,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/full_screen_video_player.dart';
+import '../../../widgets/editorial_ui.dart';
 import '../../../data/models/user_profile.dart';
 import '../../../data/models/memory_item.dart';
 import '../../../data/models/vault_item.dart';
@@ -430,29 +431,13 @@ class _StageMemoryHeroCardState extends State<StageMemoryHeroCard> {
 
   Widget _buildSpotlightCard(SpotlightItem item, bool isDark) {
     final hasImage = item.imageUrl != null && item.imageUrl!.isNotEmpty;
-    final palette = context.read<ThemeProvider>().currentPalette;
 
     return GestureDetector(
       onTap: item.onTap,
-      child: Container(
+      child: EditorialCard(
         margin: const EdgeInsets.symmetric(horizontal: 2),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(24),
-          color: palette.flatSurfaceColor(isDark),
-          border: Border.all(
-            color: palette.crispBorderColor(isDark),
-            width: 1.0,
-          ),
-          boxShadow: isDark
-              ? null
-              : [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.06),
-                    blurRadius: 18,
-                    offset: const Offset(0, 8),
-                  ),
-                ],
-        ),
+        padding: EdgeInsets.zero,
+        radius: 24,
         child: Stack(
           fit: StackFit.expand,
           children: [

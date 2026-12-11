@@ -327,10 +327,10 @@ class StagePresenceView extends StatelessWidget {
           // Curved Dotted Tether Line connecting User and Partner through Center Orb
           if (isPaired && partner != null)
             Positioned(
-              left: 44,
-              right: 44,
-              top: 14,
-              height: 46,
+              left: 48,
+              right: 48,
+              top: 16,
+              height: 44,
               child: CustomPaint(
                 painter: _CurvedTetherPainter(
                   color: isPulsing
@@ -345,9 +345,11 @@ class StagePresenceView extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               // 1. User Avatar + Aura + Thought
-              GestureDetector(
-                onTap: onOpenMoodModal,
-                child: Column(
+              SizedBox(
+                width: 96,
+                child: GestureDetector(
+                  onTap: onOpenMoodModal,
+                  child: Column(
                   children: [
                     Stack(
                       alignment: Alignment.center,
@@ -438,6 +440,9 @@ class StagePresenceView extends StatelessWidget {
                         stageProvider.isGentleMode
                             ? '🌙 Quiet shell active'
                             : (user?.thought ?? (myMood?.label ?? 'Set mood aura ✨')),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 10,
                           color: stageProvider.isGentleMode
@@ -449,6 +454,7 @@ class StagePresenceView extends StatelessWidget {
                     ),
                   ],
                 ),
+              ),
               ),
 
               // 2. Central Live Celestial Pulse Beacon (Tap for Hello, Long Press for Heartbeat)
@@ -476,9 +482,11 @@ class StagePresenceView extends StatelessWidget {
               ),
 
               // 3. Partner Avatar or Connect Button (Tap for Hello, Long-press for Heartbeat)
-              isPaired && partner != null
-                  ? GestureDetector(
-                      onTap: () => _sendHello(
+              SizedBox(
+                width: 96,
+                child: isPaired && partner != null
+                    ? GestureDetector(
+                        onTap: () => _sendHello(
                         context,
                         authProvider,
                         stageProvider,
@@ -602,6 +610,9 @@ class StagePresenceView extends StatelessWidget {
                             }
                             return Text(
                               partner.thought ?? (partnerMood?.label ?? 'Together'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
                               style: TextStyle(
                                 fontSize: 10,
                                 color: isDark
@@ -658,6 +669,7 @@ class StagePresenceView extends StatelessWidget {
                         ],
                       ),
                     ),
+              ),
               ],
             ),
             ],

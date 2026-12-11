@@ -16,6 +16,7 @@ import '../widgets/vault_emblem.dart';
 import '../widgets/animated_vault_cover.dart';
 import 'new_vault_screen.dart';
 import '../../../widgets/editorial_header.dart';
+import '../../../widgets/editorial_ui.dart';
 import 'vault_detail_screen.dart';
 
 class VaultScreen extends StatefulWidget {
@@ -872,17 +873,10 @@ class _VaultScreenState extends State<VaultScreen> {
         HapticFeedback.lightImpact();
         _navigateToNewVault();
       },
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(22),
-          color: isDark
-              ? Colors.white.withValues(alpha: 0.08)
-              : Colors.white.withValues(alpha: 0.85),
-          border: Border.all(
-            color: accentColor.withValues(alpha: 0.45),
-            width: 1.0,
-          ),
-        ),
+      child: EditorialCard(
+        padding: const EdgeInsets.all(14),
+        radius: 22,
+        borderColor: accentColor.withValues(alpha: 0.45),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [

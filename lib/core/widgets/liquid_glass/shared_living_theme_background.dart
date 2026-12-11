@@ -109,17 +109,35 @@ class LivingThemeTextureLayer extends StatelessWidget {
       );
     }
 
+    final assetPath = 'assets/themes/${themeId}_${isDark ? 'dark' : 'light'}.jpg';
+
     return DecoratedBox(
       decoration: SharedLivingThemeBackground.buildAtmosphereDecoration(palette, isDark),
       child: performance == ThemePerformanceLevel.batterySaver
           ? const SizedBox.shrink()
-          : CustomPaint(
-              painter: _LivingThemeTexturePainter(
-                themeId: themeId,
-                palette: palette,
-                isDark: isDark,
-                dense: performance == ThemePerformanceLevel.full,
-              ),
+          : Stack(
+              fit: StackFit.expand,
+              children: [
+                Image.asset(
+                  assetPath,
+                  fit: BoxFit.cover,
+                  width: double.infinity,
+                  height: double.infinity,
+                  gaplessPlayback: true,
+                  errorBuilder: (_, __, ___) => CustomPaint(
+                    painter: _LivingThemeTexturePainter(
+                      themeId: themeId,
+                      palette: palette,
+                      isDark: isDark,
+                      dense: performance == ThemePerformanceLevel.full,
+                    ),
+                  ),
+                ),
+                // Gentle readability scrim so every card & text maintains crisp contrast
+                ColoredBox(
+                  color: palette.canvasBackground.withValues(alpha: isDark ? 0.14 : 0.10),
+                ),
+              ],
             ),
     );
   }

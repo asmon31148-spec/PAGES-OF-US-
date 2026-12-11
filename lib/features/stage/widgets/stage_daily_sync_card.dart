@@ -140,25 +140,25 @@ class _StageDailySyncCardState extends State<StageDailySyncCard> {
                       BlindPromptStudioModal.show(context, initialTab: 0);
                     },
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
                       decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(8),
+                        color: palette.flatSurfaceColor(isDark),
+                        borderRadius: BorderRadius.circular(10),
                         border: Border.all(
-                          color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.35),
+                          color: palette.crispBorderColor(isDark),
                         ),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.auto_awesome, size: 11, color: Theme.of(context).colorScheme.primary),
-                          const SizedBox(width: 3),
+                          Icon(Icons.auto_awesome_rounded, size: 11, color: palette.accentColor),
+                          const SizedBox(width: 4),
                           Text(
                             'Studio ✦',
                             style: TextStyle(
                               fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                              color: Theme.of(context).colorScheme.primary,
+                              fontWeight: FontWeight.w700,
+                              color: palette.primaryText,
                             ),
                           ),
                         ],
@@ -383,7 +383,7 @@ class _StageDailySyncCardState extends State<StageDailySyncCard> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('✨', style: TextStyle(fontSize: 14)),
+                  Icon(Icons.auto_awesome_rounded, size: 15, color: palette.accentColor),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Column(
@@ -392,8 +392,8 @@ class _StageDailySyncCardState extends State<StageDailySyncCard> {
                         Text(
                           'You answered:',
                           style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
                             color: palette.secondaryText,
                           ),
                         ),
@@ -401,8 +401,8 @@ class _StageDailySyncCardState extends State<StageDailySyncCard> {
                         Text(
                           myAnswer,
                           style: TextStyle(
-                            fontSize: 12,
-                            fontStyle: FontStyle.italic,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w500,
                             color: palette.primaryText,
                           ),
                         ),
@@ -421,7 +421,11 @@ class _StageDailySyncCardState extends State<StageDailySyncCard> {
               showRuledLines: palette.surfaceStyle == ThemeSurfaceStyle.scrapbook,
               child: Row(
                 children: [
-                  Text(bothAnswered ? '💌' : '🔒', style: const TextStyle(fontSize: 14)),
+                  Icon(
+                    bothAnswered ? Icons.mark_email_read_rounded : Icons.lock_outline_rounded,
+                    size: 15,
+                    color: bothAnswered ? palette.accentColor : palette.secondaryText,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Column(
@@ -431,8 +435,8 @@ class _StageDailySyncCardState extends State<StageDailySyncCard> {
                           Text(
                             '$partnerNickname answered:',
                             style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
                               color: palette.secondaryText,
                             ),
                           ),
@@ -443,11 +447,11 @@ class _StageDailySyncCardState extends State<StageDailySyncCard> {
                               ? partnerAnswer!
                               : 'Waiting for $partnerNickname\'s answer to unseal...',
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: 12.5,
                             color: bothAnswered
                                 ? palette.primaryText
                                 : palette.secondaryText,
-                            fontStyle: bothAnswered ? FontStyle.italic : FontStyle.normal,
+                            fontWeight: bothAnswered ? FontWeight.w500 : FontWeight.normal,
                           ),
                         ),
                       ],

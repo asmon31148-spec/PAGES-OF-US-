@@ -74,30 +74,35 @@ class AppTopBar extends StatelessWidget {
                       final style = (palette as ThemePalette).surfaceStyle;
                       final isOutlinedPlayful =
                           style == ThemeSurfaceStyle.scrapbook ||
-                              style == ThemeSurfaceStyle.kawaiiBlush;
+                              style == ThemeSurfaceStyle.kawaiiBlush ||
+                              style == ThemeSurfaceStyle.starlitSky;
                       final baseColor = forceDark
                           ? AppColors.romanceInk
                           : (isOutlinedPlayful
                               ? palette.accentColor
                               : palette.primaryText);
                       final strokeColor = isDark
-                          ? Colors.white.withValues(alpha: 0.72)
+                          ? Colors.white.withValues(alpha: 0.78)
                           : Colors.white;
+                      final depthColor = isDark
+                          ? Colors.black.withValues(alpha: 0.55)
+                          : palette.primaryText.withValues(alpha: 0.18);
                       return Text(
                         effectiveTitle,
                         maxLines: 1,
                         style: TextStyle(
                           fontFamily: palette.useSerifHeadings ? 'Georgia' : null,
-                          fontSize: isOutlinedPlayful ? 23 : 22,
+                          fontSize: isOutlinedPlayful ? 23.5 : 22,
                           fontWeight: FontWeight.w800,
                           letterSpacing: -0.4,
                           color: baseColor,
                           shadows: isOutlinedPlayful
                               ? [
-                                  Shadow(color: strokeColor, offset: const Offset(-1, -1)),
-                                  Shadow(color: strokeColor, offset: const Offset(1, -1)),
-                                  Shadow(color: strokeColor, offset: const Offset(-1, 1)),
-                                  Shadow(color: strokeColor, offset: const Offset(1, 1)),
+                                  Shadow(color: depthColor, offset: const Offset(0, 2.5), blurRadius: 5),
+                                  Shadow(color: strokeColor, offset: const Offset(-1.1, -1.1)),
+                                  Shadow(color: strokeColor, offset: const Offset(1.1, -1.1)),
+                                  Shadow(color: strokeColor, offset: const Offset(-1.1, 1.1)),
+                                  Shadow(color: strokeColor, offset: const Offset(1.1, 1.1)),
                                 ]
                               : null,
                         ),

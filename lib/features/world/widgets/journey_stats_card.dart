@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/telemetry_math.dart';
+import '../../../widgets/editorial_ui.dart';
 import '../../../providers/stage_provider.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../providers/world_provider.dart';
@@ -165,13 +166,10 @@ class _JourneyStatsCardState extends State<JourneyStatsCard>
             ? '$activeMinutes min'
             : '${(activeMinutes / 60).toStringAsFixed(1)}h';
 
-    return Container(
+    return EditorialCard(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      decoration: BoxDecoration(
-        color: surfaceColor,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: borderColor, width: 1.0),
-      ),
+      padding: EdgeInsets.zero,
+      radius: 24,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

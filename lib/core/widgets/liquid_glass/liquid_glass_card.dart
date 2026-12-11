@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../widgets/editorial_ui.dart';
-import 'liquid_glass_theme.dart';
 
-/// Clean, sharp flat-glass card: semi-transparent surface + crisp 1px border (no blur or shadows).
+/// Theme-aware tactile card sharing the active theme's full depth, gradient,
+/// shadows, and surface finish (stitched linen, kawaii corner frame, starlit sky, etc.).
 class LiquidGlassCard extends StatelessWidget {
   final Widget child;
   final double radius;
@@ -37,39 +37,27 @@ class LiquidGlassCard extends StatelessWidget {
     final isDark = themeProvider.isDark;
     final palette = themeProvider.currentPalette;
 
-    final stitched = palette.useStitchedBorder;
+    final resolvedColor = tint != null
+        ? Color.alphaBlend(
+            tint!.withValues(alpha: isDark ? 0.22 : 0.14),
+            palette.flatSurfaceColor(isDark),
+          )
+        : null;
 
-    Widget card = Container(
-      width: width,
-      height: height,
-      margin: margin,
+    Widget card = EditorialCard(
+      radius: radius,
       padding: padding ?? const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: LiquidGlassTheme.flatSurface(isDark, tint: tint, palette: palette),
-        borderRadius: BorderRadius.circular(radius),
-        border: stitched
-            ? Border.all(
-                color: palette.crispBorderColor(isDark).withValues(alpha: 0.35),
-                width: 1,
-              )
-            : LiquidGlassTheme.crispBorder(isDark, palette: palette),
-      ),
+      margin: (width != null || height != null) ? null : margin,
+      color: resolvedColor,
+      onTap: onTap,
       child: child,
     );
 
-    if (stitched) {
-      card = CustomPaint(
-        foregroundPainter: StitchedBorderPainter(
-          color: palette.crispBorderColor(isDark).withValues(alpha: isDark ? 0.72 : 0.78),
-          radius: radius,
-        ),
-        child: card,
-      );
-    }
-
-    if (onTap != null) {
-      return TactileTap(
-        onTap: onTap,
+    if (width != null || height != null) {
+      card = Container(
+        width: width,
+        height: height,
+        margin: margin,
         child: card,
       );
     }

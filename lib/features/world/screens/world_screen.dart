@@ -1114,18 +1114,10 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
       partnerIsDay = partnerDateTime.hour >= 6 && partnerDateTime.hour < 19;
     }
 
-    final palette = context.read<ThemeProvider>().currentPalette;
-    return Container(
+    return EditorialCard(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: palette.flatSurfaceColor(isDark),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(
-          color: palette.crispBorderColor(isDark),
-          width: 1.0,
-        ),
-      ),
+      radius: 22,
       child: Row(
         children: [
           // User Clock
@@ -1416,17 +1408,10 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
       }
     }
 
-    return Container(
+    return EditorialCard(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: context.read<ThemeProvider>().currentPalette.flatSurfaceColor(isDark),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: context.read<ThemeProvider>().currentPalette.crispBorderColor(isDark),
-          width: 1.0,
-        ),
-      ),
+      radius: 20,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -2069,17 +2054,10 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
     final items = worldProvider.bucketList;
     final visitedCount = items.where((b) => b.isVisited).length;
 
-    return Container(
+    return EditorialCard(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF141722).withOpacity(0.75) : Colors.white.withOpacity(0.65),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: isDark ? Colors.white.withOpacity(0.12) : Colors.white.withOpacity(0.75),
-          width: 1.0,
-        ),
-      ),
+      radius: 24,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

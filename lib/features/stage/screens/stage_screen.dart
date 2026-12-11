@@ -130,18 +130,9 @@ class _StageScreenState extends State<StageScreen> {
                         title: 'Today, with you',
                         padding: EdgeInsets.fromLTRB(20, 4, 20, 10),
                       ),
-                      // Greeting & Anniversary Glass Pill Header
-                      Container(
-                        margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                        decoration: BoxDecoration(
-                          color: palette.flatSurfaceColor(isDark),
-                          borderRadius: BorderRadius.circular(18),
-                          border: Border.all(
-                            color: palette.crispBorderColor(isDark),
-                            width: 1.0,
-                          ),
-                        ),
+                      // Greeting & Anniversary Open Header (no box)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 2, 20, 10),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
@@ -151,7 +142,7 @@ class _StageScreenState extends State<StageScreen> {
                                 Text(
                                   formattedDate,
                                   style: TextStyle(
-                                    fontSize: 10,
+                                    fontSize: 10.5,
                                     fontWeight: FontWeight.w700,
                                     letterSpacing: 1.0,
                                     color: palette.secondaryText,
@@ -163,7 +154,7 @@ class _StageScreenState extends State<StageScreen> {
                                       ? 'Since ${parsedAnniversary != null ? DateFormat('MMM d, yyyy').format(parsedAnniversary) : stageProvider.anniversaryDate!}'
                                       : 'Tap to set anniversary ✎',
                                   style: TextStyle(
-                                    fontSize: 12,
+                                    fontSize: 12.5,
                                     fontWeight: FontWeight.w600,
                                     color: palette.primaryText,
                                   ),

@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/models/theme_palette.dart';
+import '../../../widgets/editorial_ui.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/stage_provider.dart';
@@ -82,17 +84,18 @@ class _StagePinnedCorkboardState extends State<StagePinnedCorkboard> {
                     setState(() => _isEditing = true);
                   },
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                     decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.14),
+                      color: palette.flatSurfaceColor(isDark),
                       borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: palette.crispBorderColor(isDark)),
                     ),
                     child: Text(
                       'Write Note ✎',
                       style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: Theme.of(context).colorScheme.primary,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: palette.primaryText,
                       ),
                     ),
                   ),
@@ -187,25 +190,10 @@ class _StagePinnedCorkboardState extends State<StagePinnedCorkboard> {
                     }
                   },
                   behavior: HitTestBehavior.opaque,
-                  child: Container(
+                  child: EditorialCard(
                     padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: palette.flatSurfaceColor(isDark),
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(
-                        color: palette.crispBorderColor(isDark),
-                        width: 1.0,
-                      ),
-                      boxShadow: isDark
-                          ? null
-                          : [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.035),
-                                blurRadius: 12,
-                                offset: const Offset(0, 4),
-                              ),
-                            ],
-                    ),
+                    radius: 18,
+                    showRuledLines: palette.surfaceStyle == ThemeSurfaceStyle.scrapbook,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -317,25 +305,11 @@ class _StagePinnedCorkboardState extends State<StagePinnedCorkboard> {
                     );
                   },
                   behavior: HitTestBehavior.opaque,
-                  child: Container(
+                  child: EditorialCard(
                     padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: palette.flatSurfaceColor(isDark),
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(
-                        color: palette.accentColor.withValues(alpha: isDark ? 0.35 : 0.25),
-                        width: 1.0,
-                      ),
-                      boxShadow: isDark
-                          ? null
-                          : [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.035),
-                                blurRadius: 12,
-                                offset: const Offset(0, 4),
-                              ),
-                            ],
-                    ),
+                    radius: 18,
+                    showRuledLines: palette.surfaceStyle == ThemeSurfaceStyle.scrapbook,
+                    borderColor: palette.accentColor.withValues(alpha: isDark ? 0.35 : 0.25),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
