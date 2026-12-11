@@ -24,6 +24,13 @@ class VaultCoverPreset {
 /// Curated 16 animated default Vault cover picks.
 const List<VaultCoverPreset> kVaultCoverPresets = [
   VaultCoverPreset(
+    id: 'default_kitty',
+    label: 'Sleepy Kitty',
+    assetPath: 'assets/vault_covers/default_kitty.jpg',
+    glowColor: Color(0xFFF59E0B),
+    effect: VaultCoverEffect.hearts,
+  ),
+  VaultCoverPreset(
     id: 'couple_sky',
     label: 'Under One Sky',
     assetPath: 'assets/vault_covers/couple_sky.jpg',

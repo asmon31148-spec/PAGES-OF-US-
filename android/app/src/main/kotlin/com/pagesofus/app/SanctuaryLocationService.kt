@@ -710,7 +710,7 @@ class SanctuaryLocationService : Service(), LocationListener, SensorEventListene
                 val stepsToday = SanctuaryTelemetryStore.getEffectiveStepsToday(this@SanctuaryLocationService)
                 val altM = prefs.getFloat(KEY_LAST_ALTITUDE, -9999f).toDouble()
 
-                // 2. Update location_${spaceId}
+                // 2. Merge into location_${spaceId} so partner entry is never overwritten
                 val userLocationJson = JSONObject().apply {
                     put("userId", userId)
                     put("nickname", myName)
@@ -727,11 +727,17 @@ class SanctuaryLocationService : Service(), LocationListener, SensorEventListene
                     put("updatedAt", isoNow)
                 }
 
+                val mergedContent = SanctuaryTelemetryStore.fetchAppContentMap(
+                    urlBase,
+                    anonKey,
+                    bearer,
+                    "location_$spaceId"
+                )
+                mergedContent.put(userId, userLocationJson)
+
                 val locationRowPayload = JSONObject().apply {
                     put("id", "location_$spaceId")
-                    put("content", JSONObject().apply {
-                        put(userId, userLocationJson)
-                    })
+                    put("content", mergedContent)
                     put("updated_at", isoNow)
                 }
                 SanctuaryTelemetryStore.postSupabaseUpsert(urlBase, anonKey, bearer, locationRowPayload)

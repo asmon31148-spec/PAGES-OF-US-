@@ -1154,25 +1154,78 @@ object SanctuaryTelemetryStore {
         }
     }
 
+    fun fetchAppContentMap(urlBase: String, anonKey: String, bearer: String, rowId: String): JSONObject {
+        val cleanBase = urlBase.trimEnd('/')
+        val url = URL("$cleanBase/rest/v1/app_content?id=eq.$rowId&select=content")
+
+        fun getWithBearer(token: String): Pair<Int, String> {
+            val conn = (url.openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 6_000
+                readTimeout = 6_000
+                setRequestProperty("apikey", anonKey)
+                setRequestProperty("Authorization", "Bearer $token")
+            }
+            val code = conn.responseCode
+            val body = if (code in 200..299) {
+                conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            } else {
+                ""
+            }
+            conn.disconnect()
+            return Pair(code, body)
+        }
+
+        return try {
+            var (code, body) = getWithBearer(bearer)
+            if ((code == 401 || code == 403) && bearer != anonKey && anonKey.isNotEmpty()) {
+                val retry = getWithBearer(anonKey)
+                code = retry.first
+                body = retry.second
+            }
+            if (code in 200..299 && body.isNotEmpty()) {
+                val arr = JSONArray(body)
+                if (arr.length() > 0) {
+                    val content = arr.optJSONObject(0)?.optJSONObject("content")
+                    if (content != null) return content
+                }
+            }
+            JSONObject()
+        } catch (_: Exception) {
+            JSONObject()
+        }
+    }
+
     fun postSupabaseUpsert(urlBase: String, anonKey: String, bearer: String, rowPayload: JSONObject) {
         val cleanBase = urlBase.trimEnd('/')
         val url = URL("$cleanBase/rest/v1/app_content?on_conflict=id")
-        val conn = (url.openConnection() as HttpURLConnection).apply {
-            requestMethod = "POST"
-            connectTimeout = 10_000
-            readTimeout = 10_000
-            doOutput = true
-            setRequestProperty("apikey", anonKey)
-            setRequestProperty("Authorization", "Bearer $bearer")
-            setRequestProperty("Content-Type", "application/json")
-            setRequestProperty("Prefer", "resolution=merge-duplicates,return=minimal")
+        val payloadStr = rowPayload.toString()
+
+        fun sendWithBearer(token: String): Int {
+            val conn = (url.openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                connectTimeout = 10_000
+                readTimeout = 10_000
+                doOutput = true
+                setRequestProperty("apikey", anonKey)
+                setRequestProperty("Authorization", "Bearer $token")
+                setRequestProperty("Content-Type", "application/json")
+                setRequestProperty("Prefer", "resolution=merge-duplicates,return=minimal")
+            }
+            OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use { writer ->
+                writer.write(payloadStr)
+                writer.flush()
+            }
+            val code = conn.responseCode
+            conn.disconnect()
+            return code
         }
-        OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use { writer ->
-            writer.write(rowPayload.toString())
-            writer.flush()
+
+        var code = sendWithBearer(bearer)
+        // If cached user JWT expired (>1h in background), retry immediately with anonKey.
+        if ((code == 401 || code == 403) && bearer != anonKey && anonKey.isNotEmpty()) {
+            code = sendWithBearer(anonKey)
         }
-        val code = conn.responseCode
-        conn.disconnect()
         if (code !in 200..299) {
             throw RuntimeException("Supabase upsert HTTP $code")
         }

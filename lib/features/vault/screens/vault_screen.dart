@@ -712,7 +712,7 @@ class _VaultScreenState extends State<VaultScreen> {
                 errorWidget: (_, __, ___) => _buildEmblemFallback(vault),
               )
             else
-              const AnimatedVaultCover(coverToken: 'preset:couple_sky'),
+              const AnimatedVaultCover(coverToken: 'preset:default_kitty'),
 
             // 2. Clean Dark Contrast Scrim
             Positioned(

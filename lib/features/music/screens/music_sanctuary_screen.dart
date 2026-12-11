@@ -1901,28 +1901,51 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
                 separatorBuilder: (_, __) => const SizedBox(width: 12),
                 itemBuilder: (context, index) {
                   final pl = playlists[index];
+                  final plHue = HSLColor.fromColor(pl.coverColor);
+                  final plAccent2 = plHue
+                      .withHue((plHue.hue + 34) % 360)
+                      .withSaturation((plHue.saturation + 0.12).clamp(0.45, 0.92))
+                      .toColor();
+                  final playFg = ThemePalette.contrastTextOn(pl.coverColor);
                   return SizedBox(
-                    width: 175,
+                    width: 184,
                     child: GlassCard(
                       enableBlur: false,
                       padding: const EdgeInsets.all(12),
+                      tintColor: pl.coverColor.withValues(alpha: isDark ? 0.18 : 0.12),
+                      borderColor: pl.coverColor.withValues(alpha: isDark ? 0.48 : 0.38),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(
                             children: [
                               Container(
-                                width: 34,
-                                height: 34,
+                                width: 38,
+                                height: 38,
                                 decoration: BoxDecoration(
-                                  color: pl.coverColor.withValues(alpha: 0.28),
-                                  borderRadius: BorderRadius.circular(10),
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                    colors: [pl.coverColor, plAccent2],
+                                  ),
+                                  borderRadius: BorderRadius.circular(11),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: pl.coverColor.withValues(alpha: 0.35),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 3),
+                                    ),
+                                  ],
                                 ),
                                 child: Center(
-                                  child: Icon(Icons.music_note, color: pl.coverColor, size: 18),
+                                  child: Icon(
+                                    Icons.music_note_rounded,
+                                    color: ThemePalette.contrastTextOn(pl.coverColor),
+                                    size: 19,
+                                  ),
                                 ),
                               ),
-                              const SizedBox(width: 8),
+                              const SizedBox(width: 9),
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1939,7 +1962,11 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
                                     ),
                                     Text(
                                       '${pl.songCount} songs',
-                                      style: TextStyle(fontSize: 10.5, color: palette.secondaryText),
+                                      style: TextStyle(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: isDark ? plAccent2 : palette.secondaryText,
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -1950,17 +1977,28 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
                           Row(
                             children: [
                               Expanded(
-                                child: GlassButton(
-                                  onTap: () => audioProvider.playPlaylist(pl),
-                                  padding: const EdgeInsets.symmetric(vertical: 5),
-                                  child: Center(
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(Icons.play_arrow_rounded, size: 14, color: palette.primaryText),
-                                        const SizedBox(width: 2),
-                                        Text('Play', style: TextStyle(color: palette.primaryText, fontSize: 11, fontWeight: FontWeight.bold)),
-                                      ],
+                                child: GestureDetector(
+                                  onTap: () {
+                                    HapticFeedback.lightImpact();
+                                    audioProvider.playPlaylist(pl);
+                                  },
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(vertical: 6),
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        colors: [pl.coverColor, plAccent2],
+                                      ),
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                    child: Center(
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(Icons.play_arrow_rounded, size: 14, color: playFg),
+                                          const SizedBox(width: 2),
+                                          Text('Play', style: TextStyle(color: playFg, fontSize: 11, fontWeight: FontWeight.bold)),
+                                        ],
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -1968,6 +2006,8 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
                               const SizedBox(width: 6),
                               Expanded(
                                 child: GlassButton(
+                                  tintColor: pl.coverColor,
+                                  borderColor: pl.coverColor.withValues(alpha: 0.45),
                                   onTap: () {
                                     audioProvider.queuePlaylist(pl);
                                     ScaffoldMessenger.of(context).showSnackBar(
@@ -1983,7 +2023,7 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
                                     child: Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        Icon(Icons.playlist_add_rounded, size: 14, color: palette.accentColor),
+                                        Icon(Icons.playlist_add_rounded, size: 14, color: isDark ? Colors.white : pl.coverColor),
                                         const SizedBox(width: 2),
                                         Text('Queue', style: TextStyle(color: palette.primaryText, fontSize: 11, fontWeight: FontWeight.bold)),
                                       ],
@@ -2425,6 +2465,12 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
               itemBuilder: (ctx, i) {
                 final pl = playlists[i];
                 final songCount = pl.songIds.length;
+                final plHue = HSLColor.fromColor(pl.coverColor);
+                final plAccent2 = plHue
+                    .withHue((plHue.hue + 34) % 360)
+                    .withSaturation((plHue.saturation + 0.12).clamp(0.45, 0.92))
+                    .toColor();
+                final playFg = ThemePalette.contrastTextOn(pl.coverColor);
 
                 return GestureDetector(
                   onTap: () {
@@ -2438,18 +2484,30 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
                   child: GlassCard(
                     enableBlur: false,
                     padding: const EdgeInsets.all(14),
+                    tintColor: pl.coverColor.withValues(alpha: isDark ? 0.18 : 0.12),
+                    borderColor: pl.coverColor.withValues(alpha: isDark ? 0.45 : 0.35),
                     child: Row(
                       children: [
                         Container(
-                          width: 50,
-                          height: 50,
+                          width: 52,
+                          height: 52,
                           decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(14),
-                            color: pl.coverColor.withValues(alpha: 0.25),
-                            border: Border.all(color: pl.coverColor.withValues(alpha: 0.55), width: 1.2),
+                            borderRadius: BorderRadius.circular(15),
+                            gradient: LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [pl.coverColor, plAccent2],
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: pl.coverColor.withValues(alpha: 0.32),
+                                blurRadius: 10,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
                           ),
                           child: Center(
-                            child: Icon(Icons.music_note_rounded, color: pl.coverColor, size: 24),
+                            child: Icon(Icons.music_note_rounded, color: playFg, size: 24),
                           ),
                         ),
                         const SizedBox(width: 14),
@@ -2468,7 +2526,11 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
                               const SizedBox(height: 2),
                               Text(
                                 '$songCount ${songCount == 1 ? "song" : "songs"}',
-                                style: TextStyle(fontSize: 12, color: palette.secondaryText),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: isDark ? plAccent2 : palette.secondaryText,
+                                ),
                               ),
                             ],
                           ),
@@ -2476,20 +2538,31 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            GlassButton(
-                              onTap: () => audioProvider.playPlaylist(pl),
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(Icons.play_arrow_rounded, size: 15, color: palette.primaryText),
-                                  const SizedBox(width: 2),
-                                  Text('Play', style: TextStyle(color: palette.primaryText, fontSize: 11, fontWeight: FontWeight.bold)),
-                                ],
+                            GestureDetector(
+                              onTap: () {
+                                HapticFeedback.lightImpact();
+                                audioProvider.playPlaylist(pl);
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(colors: [pl.coverColor, plAccent2]),
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.play_arrow_rounded, size: 15, color: playFg),
+                                    const SizedBox(width: 2),
+                                    Text('Play', style: TextStyle(color: playFg, fontSize: 11, fontWeight: FontWeight.bold)),
+                                  ],
+                                ),
                               ),
                             ),
                             const SizedBox(width: 6),
                             GlassButton(
+                              tintColor: pl.coverColor,
+                              borderColor: pl.coverColor.withValues(alpha: 0.45),
                               onTap: () {
                                 audioProvider.queuePlaylist(pl);
                                 ScaffoldMessenger.of(context).showSnackBar(
@@ -2548,9 +2621,9 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
           ),
           const SizedBox(height: 14),
 
-          // Presets horizontal pills
+          // Presets horizontal pills (colorful per-mood pills)
           SizedBox(
-            height: 38,
+            height: 40,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: presets.length,
@@ -2559,20 +2632,35 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
                 final p = presets[i];
                 final isSelected = audioProvider.activePreset == p;
                 final isAutoMix = p == 'Auto mix';
+                const presetColors = <Color>[
+                  Color(0xFF8B5CF6),
+                  Color(0xFFF472B6),
+                  Color(0xFF38BDF8),
+                  Color(0xFF10B981),
+                  Color(0xFF6366F1),
+                ];
+                final pillColor = i == 0 ? palette.accentColor : presetColors[i % presetColors.length];
+                final selectedFg = ThemePalette.contrastTextOn(pillColor);
 
                 return GestureDetector(
                   onTap: () => audioProvider.applyPreset(p),
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                     decoration: BoxDecoration(
+                      gradient: isSelected
+                          ? LinearGradient(
+                              colors: [pillColor, pillColor.withValues(alpha: 0.78)],
+                            )
+                          : null,
                       color: isSelected
-                          ? palette.accentColor.withValues(alpha: isDark ? 0.22 : 0.14)
-                          : palette.flatSurfaceColor(isDark),
+                          ? null
+                          : pillColor.withValues(alpha: isDark ? 0.16 : 0.11),
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(
                         color: isSelected
-                            ? palette.accentColor
-                            : palette.crispBorderColor(isDark),
+                            ? pillColor
+                            : pillColor.withValues(alpha: isDark ? 0.42 : 0.35),
+                        width: isSelected ? 1.4 : 1.0,
                       ),
                     ),
                     child: Center(
@@ -2580,8 +2668,8 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
                         isAutoMix ? '✦ Auto mix' : p,
                         style: TextStyle(
                           fontSize: 11.5,
-                          fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                          color: isSelected ? palette.accentColor : palette.primaryText,
+                          fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
+                          color: isSelected ? selectedFg : (isDark ? Colors.white : pillColor),
                         ),
                       ),
                     ),
@@ -2592,11 +2680,13 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
           ),
           const SizedBox(height: 18),
 
-          // "Your mix" Master Card
+          // "Your mix" Master Card (theme-matched rich gradient)
           GlassCard(
             enableBlur: false,
             padding: const EdgeInsets.all(16),
             radius: 24,
+            tintColor: palette.accentColor.withValues(alpha: isDark ? 0.20 : 0.13),
+            borderColor: palette.accentColor.withValues(alpha: isDark ? 0.50 : 0.38),
             child: Column(
               children: [
                 Row(
@@ -2712,11 +2802,18 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
               final key = stems.keys.elementAt(i);
               final stem = stems[key]!;
               final isOff = stem.volume < 0.02;
+              final stemHue = HSLColor.fromColor(stem.iconColor);
+              final stemAccent2 = stemHue
+                  .withHue((stemHue.hue + 26) % 360)
+                  .withSaturation((stemHue.saturation + 0.1).clamp(0.45, 0.92))
+                  .toColor();
 
               return GlassCard(
                 enableBlur: false,
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                 radius: 20,
+                tintColor: stem.iconColor.withValues(alpha: isOff ? (isDark ? 0.08 : 0.06) : (isDark ? 0.20 : 0.14)),
+                borderColor: stem.iconColor.withValues(alpha: isOff ? (isDark ? 0.24 : 0.20) : (isDark ? 0.58 : 0.45)),
                 child: Row(
                   children: [
                     Container(
@@ -2724,12 +2821,23 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
                       height: 44,
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(14),
-                        color: isOff ? palette.subtleFillColor(isDark) : stem.iconColor,
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: isOff
+                              ? [
+                                  stem.iconColor.withValues(alpha: isDark ? 0.34 : 0.25),
+                                  stemAccent2.withValues(alpha: isDark ? 0.22 : 0.16),
+                                ]
+                              : [stem.iconColor, stemAccent2],
+                        ),
                       ),
                       child: Center(
                         child: Icon(
                           stem.icon,
-                          color: isOff ? palette.secondaryText : Colors.black87,
+                          color: isOff
+                              ? (isDark ? Colors.white70 : stem.iconColor)
+                              : ThemePalette.contrastTextOn(stem.iconColor),
                           size: 20,
                         ),
                       ),
@@ -2747,23 +2855,31 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
                                 style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.bold,
-                                  color: isOff ? palette.secondaryText : palette.primaryText,
+                                  color: palette.primaryText,
                                 ),
                               ),
-                              Text(
-                                isOff ? 'Off' : '${stem.percentage}%',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: palette.secondaryText,
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: stem.iconColor.withValues(alpha: isOff ? 0.10 : 0.22),
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Text(
+                                  isOff ? 'Off' : '${stem.percentage}%',
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: isDark ? Colors.white : (isOff ? palette.secondaryText : stem.iconColor),
+                                  ),
                                 ),
                               ),
                             ],
                           ),
                           SliderTheme(
                             data: SliderTheme.of(context).copyWith(
-                              activeTrackColor: palette.accentColor,
-                              inactiveTrackColor: palette.subtleFillColor(isDark),
-                              thumbColor: palette.accentColor,
+                              activeTrackColor: stem.iconColor,
+                              inactiveTrackColor: stem.iconColor.withValues(alpha: isDark ? 0.20 : 0.16),
+                              thumbColor: stem.iconColor,
                               trackHeight: 3.5,
                               thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
                             ),

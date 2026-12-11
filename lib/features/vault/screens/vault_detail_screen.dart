@@ -1137,7 +1137,7 @@ class _VaultDetailScreenState extends State<VaultDetailScreen> {
     }
 
     // 3. Default: High-resolution default cover
-    return const AnimatedVaultCover(coverToken: 'preset:couple_sky');
+    return const AnimatedVaultCover(coverToken: 'preset:default_kitty');
   }
 
   Widget _buildMomentsShowcase({

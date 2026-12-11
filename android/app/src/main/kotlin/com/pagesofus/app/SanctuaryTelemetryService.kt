@@ -36,6 +36,7 @@ class SanctuaryTelemetryService : Service() {
         fun start(context: Context) {
             val appCtx = context.applicationContext
             clearLegacyForegroundNotification(appCtx)
+            SanctuaryTelemetryJobService.schedule(appCtx)
             val intent = Intent(appCtx, SanctuaryTelemetryService::class.java)
             try {
                 // Run as a regular silent service (no foreground notification)

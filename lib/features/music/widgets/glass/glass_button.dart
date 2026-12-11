@@ -72,10 +72,44 @@ class _GlassButtonState extends State<GlassButton> with SingleTickerProviderStat
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final effectiveTint = widget.tintColor ?? widget.tint;
     final effectiveBorder = widget.borderColor != null
         ? Border.all(color: widget.borderColor!, width: GlassTokens.borderWidth)
-        : Border.all(color: GlassTokens.glassBorder, width: GlassTokens.borderWidth);
+        : Border.all(
+            color: isDark
+                ? GlassTokens.glassBorder
+                : Colors.black.withValues(alpha: 0.12),
+            width: GlassTokens.borderWidth,
+          );
+
+    final LinearGradient effectiveGradient;
+    if (effectiveTint != null) {
+      effectiveGradient = LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: isDark
+            ? [
+                effectiveTint.withValues(alpha: 0.35),
+                effectiveTint.withValues(alpha: 0.15),
+              ]
+            : [
+                effectiveTint.withValues(alpha: 0.20),
+                effectiveTint.withValues(alpha: 0.10),
+              ],
+      );
+    } else if (isDark) {
+      effectiveGradient = GlassTokens.glassGradient;
+    } else {
+      effectiveGradient = const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          Color(0xFFFFFFFF),
+          Color(0xFFF3EFE8),
+        ],
+      );
+    }
 
     return RepaintBoundary(
       child: GestureDetector(
@@ -97,22 +131,13 @@ class _GlassButtonState extends State<GlassButton> with SingleTickerProviderStat
                     ? EdgeInsets.zero
                     : const EdgeInsets.symmetric(horizontal: 16, vertical: 10)),
             decoration: BoxDecoration(
-              gradient: effectiveTint != null
-                  ? LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        effectiveTint.withOpacity(0.35),
-                        effectiveTint.withOpacity(0.15),
-                      ],
-                    )
-                  : GlassTokens.glassGradient,
+              gradient: effectiveGradient,
               borderRadius: widget.isCircle ? null : BorderRadius.circular(widget.radius),
               border: effectiveBorder,
               shape: widget.isCircle ? BoxShape.circle : BoxShape.rectangle,
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.15),
+                  color: Colors.black.withValues(alpha: isDark ? 0.18 : 0.06),
                   blurRadius: 8,
                   offset: const Offset(0, 2),
                 ),

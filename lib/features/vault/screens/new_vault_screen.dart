@@ -752,7 +752,7 @@ class _NewVaultScreenState extends State<NewVaultScreen> {
                         fit: BoxFit.cover,
                       )
               else
-                const AnimatedVaultCover(coverToken: 'preset:couple_sky'),
+                const AnimatedVaultCover(coverToken: 'preset:default_kitty'),
 
               // Bottom dark scrim for legible ribbon
               Positioned(
