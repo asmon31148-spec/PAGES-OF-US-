@@ -1169,8 +1169,23 @@ class MemoriesProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> fetchComments(String spaceId) async {
+  String? _lastCommentsSpaceId;
+  DateTime? _lastCommentsFetchedAt;
+  bool _isFetchingComments = false;
+
+  Future<void> fetchComments(String spaceId, {bool force = false}) async {
     if (spaceId.isEmpty) return;
+    final now = DateTime.now();
+    if (!force &&
+        (_isFetchingComments ||
+            (_lastCommentsSpaceId == spaceId &&
+                _lastCommentsFetchedAt != null &&
+                now.difference(_lastCommentsFetchedAt!).inSeconds < 10))) {
+      return;
+    }
+    _isFetchingComments = true;
+    _lastCommentsSpaceId = spaceId;
+    _lastCommentsFetchedAt = now;
     try {
       final res = await SupabaseService.getAppContent('comments_$spaceId');
       if (res != null && res['items'] is List) {
@@ -1194,7 +1209,10 @@ class MemoriesProvider extends ChangeNotifier {
           ..addAll(grouped);
         notifyListeners();
       }
-    } catch (_) {}
+    } catch (_) {
+    } finally {
+      _isFetchingComments = false;
+    }
   }
 
   Future<void> addComment({

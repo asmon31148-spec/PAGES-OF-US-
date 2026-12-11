@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart' as fb;
 import '../data/models/mood_aura.dart';
 import '../data/models/daily_prompt.dart';
 import '../data/models/pinned_note.dart';
@@ -424,14 +425,20 @@ class StageProvider extends ChangeNotifier {
 
     // Configure native Android foreground service for background telemetry & midnight summaries
     final cachedName = LocalCacheService.getCachedUser()?['name']?.toString() ?? '';
-    DeviceStatusService.configureTelemetryUpload(
-      supabaseUrl: AppConstants.supabaseUrl,
-      supabaseKey: AppConstants.supabaseAnonKey,
-      accessToken: SupabaseService.client?.auth.currentSession?.accessToken,
-      spaceId: spaceId,
-      myUserId: userId,
-      myName: cachedName,
-    );
+    unawaited(() async {
+      String? firebaseJwt;
+      try {
+        firebaseJwt = await fb.FirebaseAuth.instance.currentUser?.getIdToken();
+      } catch (_) {}
+      await DeviceStatusService.configureTelemetryUpload(
+        supabaseUrl: AppConstants.supabaseUrl,
+        supabaseKey: AppConstants.supabaseAnonKey,
+        accessToken: firebaseJwt,
+        spaceId: spaceId,
+        myUserId: userId,
+        myName: cachedName,
+      );
+    }());
 
     if (partnerId == null || partnerId.isEmpty) {
       // Disconnected/unpaired: hide partner data while preserving own items intact

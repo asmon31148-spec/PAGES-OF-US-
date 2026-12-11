@@ -1,15 +1,13 @@
 name: pages_of_us
 description: "Pages of Us — Sanctuary for Two"
 publish_to: "none"
-version: 1.0.224+225
+version: 1.0.225+226
 
 environment:
   sdk: ">=3.3.0 <4.0.0"
 
 dependencies:
   flutter:
-    sdk: flutter
-  flutter_localizations:
     sdk: flutter
 
   # Firebase Core & Cloud Services
@@ -56,6 +54,7 @@ dependencies:
   webview_flutter: ^4.10.0
   webview_flutter_android: ^4.3.0
   open_filex: ^4.5.0
+  path: ^1.9.0
   path_provider: ^2.1.5
   package_info_plus: ^8.1.0
   url_launcher: ^6.3.1

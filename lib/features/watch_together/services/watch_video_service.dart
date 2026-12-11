@@ -167,6 +167,10 @@ class WatchVideoService {
     }
   }
 
+  final HttpClient _proxyClient = HttpClient()
+    ..connectionTimeout = const Duration(seconds: 10)
+    ..maxConnectionsPerHost = 6;
+
   Future<void> _handleProxyRequest(HttpRequest req) async {
     final key = req.uri.queryParameters['key'];
     final target = key != null ? _proxyTargets[key] : null;
@@ -176,11 +180,10 @@ class WatchVideoService {
       return;
     }
 
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
     try {
       final upstreamReq = req.method == 'HEAD'
-          ? await client.headUrl(Uri.parse(target.url))
-          : await client.getUrl(Uri.parse(target.url));
+          ? await _proxyClient.headUrl(Uri.parse(target.url))
+          : await _proxyClient.getUrl(Uri.parse(target.url));
 
       upstreamReq.followRedirects = true;
       upstreamReq.maxRedirects = 5;
@@ -215,10 +218,6 @@ class WatchVideoService {
       try {
         req.response.statusCode = HttpStatus.badGateway;
         await req.response.close();
-      } catch (_) {}
-    } finally {
-      try {
-        client.close(force: false);
       } catch (_) {}
     }
   }

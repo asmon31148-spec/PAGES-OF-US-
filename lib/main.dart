@@ -103,42 +103,44 @@ void main() async {
     debugPrint = (String? message, {int? wrapWidth}) {};
   }
 
-  // 1. Instant local storage cache (0ms boot latency)
-  await LocalCacheService.init();
+  // 1. Instant local storage cache + Firebase Core in parallel
+  await Future.wait([
+    LocalCacheService.init(),
+    () async {
+      try {
+        await Firebase.initializeApp();
+        FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
+      } catch (_) {}
+    }(),
+  ]);
 
-  // 2. Initialize Firebase Core
-  try {
-    await Firebase.initializeApp();
-    FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
-  } catch (_) {
-    // Allows offline launch with cached state
-  }
-
-  // 3. Initialize Supabase Realtime client
-  await SupabaseService.init();
-
-  // 4. Initialize Background Audio Notification Handler
+  // 2. Initialize Supabase, AudioService & NotificationService in parallel
   SanctuaryAudioHandler? audioHandler;
-  try {
-    audioHandler = await AudioService.init(
-      builder: () => SanctuaryAudioHandler(),
-      config: const AudioServiceConfig(
-        androidNotificationChannelId: 'com.pagesofus.app.music',
-        androidNotificationChannelName: 'Sanctuary Music',
-        androidNotificationOngoing: true,
-        androidStopForegroundOnPause: true,
-      ),
-    );
-  } catch (e) {
-    debugPrint('AudioService init error: $e');
-  }
-
-  // 5. Initialize Exact Scheduled & Push Notification Service
-  try {
-    await NotificationService.init();
-  } catch (e) {
-    debugPrint('NotificationService init error: $e');
-  }
+  await Future.wait([
+    SupabaseService.init().catchError((_) {}),
+    () async {
+      try {
+        audioHandler = await AudioService.init(
+          builder: () => SanctuaryAudioHandler(),
+          config: const AudioServiceConfig(
+            androidNotificationChannelId: 'com.pagesofus.app.music',
+            androidNotificationChannelName: 'Sanctuary Music',
+            androidNotificationOngoing: true,
+            androidStopForegroundOnPause: true,
+          ),
+        );
+      } catch (e) {
+        debugPrint('AudioService init error: $e');
+      }
+    }(),
+    () async {
+      try {
+        await NotificationService.init();
+      } catch (e) {
+        debugPrint('NotificationService init error: $e');
+      }
+    }(),
+  ]);
 
   runApp(
     MultiProvider(

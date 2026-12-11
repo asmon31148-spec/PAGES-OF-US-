@@ -387,28 +387,23 @@ class YoutubeMusicService {
     return unique;
   }
 
-  /// High-speed global song search: JioSaavn 320kbps Primary + YouTube InnerTube Fallback
+  /// High-speed global song search: JioSaavn 320kbps Primary + YouTube InnerTube in parallel
   Future<List<YoutubeTrack>> search(String query) async {
     final cleanQuery = query.trim();
     if (cleanQuery.isEmpty) return [];
 
-    try {
-      // 1. Primary: JioSaavn High-Quality DRM-Free Music Network (320kbps MP4)
-      final saavnResults = await _searchSaavn(cleanQuery);
-      if (saavnResults.isNotEmpty) {
-        debugPrint('[YoutubeMusicService] Found ${saavnResults.length} tracks via Saavn network');
-        return _deduplicateTracks(saavnResults);
-      }
-    } catch (e) {
-      debugPrint('[YoutubeMusicService] Saavn search fallback: $e');
-    }
+    // Run Saavn and InnerTube in parallel to cut worst-case search latency in half
+    final parallelResults = await Future.wait<List<YoutubeTrack>>([
+      _searchSaavn(cleanQuery).catchError((_) => <YoutubeTrack>[]),
+      _searchInnerTube(cleanQuery).catchError((_) => <YoutubeTrack>[]),
+    ]);
 
-    try {
-      // 2. Secondary: InnerTube WEB_REMIX API
-      final innerTubeResults = await _searchInnerTube(cleanQuery);
-      if (innerTubeResults.isNotEmpty) return _deduplicateTracks(innerTubeResults);
-    } catch (e) {
-      debugPrint('[YoutubeMusicService] InnerTube search fallback: $e');
+    if (parallelResults[0].isNotEmpty) {
+      debugPrint('[YoutubeMusicService] Found ${parallelResults[0].length} tracks via Saavn network');
+      return _deduplicateTracks(parallelResults[0]);
+    }
+    if (parallelResults[1].isNotEmpty) {
+      return _deduplicateTracks(parallelResults[1]);
     }
 
     try {
@@ -615,10 +610,14 @@ class YoutubeMusicService {
     return tracks;
   }
 
+  final Map<String, Future<String?>> _inFlightStreams = {};
+
   /// Extracts direct audio stream URL (valid across entire session)
-  Future<String?> getAudioStreamUrl(String trackId) async {
-    // 1. Check in-memory cache
-    if (_streamCache.containsKey(trackId)) {
+  Future<String?> getAudioStreamUrl(String trackId, {bool forceRefresh = false}) async {
+    if (forceRefresh) {
+      _streamCache.remove(trackId);
+      _streamCacheTime.remove(trackId);
+    } else if (_streamCache.containsKey(trackId)) {
       final cachedUrl = _streamCache[trackId];
       final cacheTime = _streamCacheTime[trackId];
       if (cachedUrl != null &&
@@ -628,6 +627,22 @@ class YoutubeMusicService {
         return cachedUrl;
       }
     }
+
+    final existing = _inFlightStreams[trackId];
+    if (existing != null && !forceRefresh) return existing;
+
+    final future = _resolveAudioStreamUrl(trackId);
+    _inFlightStreams[trackId] = future;
+    try {
+      return await future;
+    } finally {
+      if (_inFlightStreams[trackId] == future) {
+        _inFlightStreams.remove(trackId);
+      }
+    }
+  }
+
+  Future<String?> _resolveAudioStreamUrl(String trackId) async {
 
     // 2. If it's a Saavn track ID, fetch song details directly
     if (trackId.startsWith('saavn_')) {

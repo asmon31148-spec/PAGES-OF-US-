@@ -500,12 +500,17 @@ class _WatchPlayerScreenState extends State<WatchPlayerScreen> with WidgetsBindi
         final durMs = (data['durMs'] as num?)?.toInt() ?? 0;
         final rate = (data['rate'] as num?)?.toDouble() ?? 1.0;
         final ended = data['ended'] == true;
-        setState(() {
-          _wvIsPlaying = playing;
-          if (posMs >= 0) _wvPosition = Duration(milliseconds: posMs);
-          if (durMs >= 0) _wvDuration = Duration(milliseconds: durMs);
-          _wvSpeed = rate;
-        });
+        if (posMs >= 0) _wvPosition = Duration(milliseconds: posMs);
+        final metaChanged = playing != _wvIsPlaying ||
+            (durMs >= 0 && durMs != _wvDuration.inMilliseconds) ||
+            rate != _wvSpeed;
+        if (metaChanged) {
+          setState(() {
+            _wvIsPlaying = playing;
+            if (durMs >= 0) _wvDuration = Duration(milliseconds: durMs);
+            _wvSpeed = rate;
+          });
+        }
 
         // As soon as a pre-roll ad finishes, immediately jump back in sync with partner
         if (wasAdActive && !adActive && _lastRemotePlayback != null) {

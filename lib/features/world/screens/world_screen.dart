@@ -45,6 +45,7 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
   bool _hasInitialMapCentered = false;
   String? _lastFittedCoordKey;
   bool _isFullScreenMap = false;
+  final GlobalKey _mapKey = GlobalKey();
   MapBasemapStyle _mapStyle = MapBasemapStyle.streets;
   LatLng? _selectedDatePlacePos;
   String? _selectedDatePlaceName;
@@ -475,6 +476,7 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
         children: [
           RepaintBoundary(
             child: FlutterMap(
+            key: _mapKey,
             mapController: _mapController,
             options: MapOptions(
               initialCenter: defaultCenter,

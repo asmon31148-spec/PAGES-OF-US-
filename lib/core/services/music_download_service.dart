@@ -72,6 +72,7 @@ class MusicDownloadService extends ChangeNotifier {
     if (isDownloaded(track.id)) return true;
 
     File? tempFile;
+    HttpClient? directClient;
     try {
       _downloadProgress[track.id] = 0.05;
       notifyListeners();
@@ -97,9 +98,8 @@ class MusicDownloadService extends ChangeNotifier {
 
       if (streamUrl != null && streamUrl.isNotEmpty) {
         try {
-          final client = HttpClient();
-          client.connectionTimeout = const Duration(seconds: 15);
-          final request = await client.getUrl(Uri.parse(streamUrl));
+          directClient = HttpClient()..connectionTimeout = const Duration(seconds: 15);
+          final request = await directClient.getUrl(Uri.parse(streamUrl));
           request.headers.set(
             'User-Agent',
             'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
@@ -186,6 +186,10 @@ class MusicDownloadService extends ChangeNotifier {
       _downloadProgress.remove(track.id);
       notifyListeners();
       return false;
+    } finally {
+      try {
+        directClient?.close(force: true);
+      } catch (_) {}
     }
   }
 

@@ -895,7 +895,10 @@ class AudioProvider extends ChangeNotifier {
       try {
         final song = currentSong;
         final trackId = song.youtubeId ?? song.id;
-        final freshUrl = await YoutubeMusicService.instance.getAudioStreamUrl(trackId);
+        final freshUrl = await YoutubeMusicService.instance.getAudioStreamUrl(
+          trackId,
+          forceRefresh: true,
+        );
 
         if (sessionId != _playSessionId) return;
 

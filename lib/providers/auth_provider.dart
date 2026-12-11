@@ -706,20 +706,6 @@ class AuthProvider extends ChangeNotifier {
     await LocalCacheService.setCachedUser(updated.toJson());
     await FirebaseService.saveUserProfile(updated);
 
-    // Update Supabase Auth metadata for seamless recovery across re-logins
-    try {
-      await SupabaseService.client?.auth.updateUser(
-        UserAttributes(
-          data: {
-            'nickname': updated.nickname,
-            'avatarUrl': updated.avatarUrl,
-            'avatar_url': updated.avatarUrl,
-            'thought': updated.thought,
-          },
-        ),
-      );
-    } catch (_) {}
-
     // Broadcast profile update across space channel so partner sees it immediately
     if (_space != null && _space!.id.isNotEmpty) {
       try {

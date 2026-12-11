@@ -18,7 +18,7 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   void _startTransitionTimer() {
-    Timer(const Duration(milliseconds: 1400), () {
+    Timer(const Duration(milliseconds: 350), () {
       if (mounted) {
         Navigator.of(context).pushReplacement(
           PageRouteBuilder(
@@ -26,7 +26,7 @@ class _SplashScreenState extends State<SplashScreen> {
             transitionsBuilder: (_, animation, __, child) {
               return FadeTransition(opacity: animation, child: child);
             },
-            transitionDuration: const Duration(milliseconds: 350),
+            transitionDuration: const Duration(milliseconds: 220),
           ),
         );
       }
