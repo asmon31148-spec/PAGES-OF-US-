@@ -2,8 +2,11 @@ import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 import 'package:video_player/video_player.dart';
-import '../theme/app_colors.dart';
+import '../../providers/theme_provider.dart';
+import '../../widgets/editorial_ui.dart';
+import 'liquid_glass/shared_living_theme_background.dart';
 
 class FullScreenVideoPlayer extends StatefulWidget {
   final String videoUrl;
@@ -386,164 +389,257 @@ class _FullScreenVideoPlayerState extends State<FullScreenVideoPlayer> {
 
     final durationMs = duration.inMilliseconds > 0 ? duration.inMilliseconds.toDouble() : 0.0;
     final positionMs = position.inMilliseconds.toDouble().clamp(0.0, durationMs > 0 ? durationMs : 1.0);
+    final caption = (widget.subtitle ?? '').trim();
 
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: GestureDetector(
-        onTap: _toggleControls,
-        behavior: HitTestBehavior.opaque,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            // 1. Clean Dark Cinema Canvas
-            Container(
-              color: const Color(0xFF0E1016),
-            ),
-
-            // Hidden pre-buffered next-part decoder for zero-delay part transitions
-            if (_nextController != null && _nextController!.value.isInitialized)
-              IgnorePointer(
-                child: Opacity(
-                  opacity: 0.0,
-                  child: Center(
-                    child: AspectRatio(
-                      aspectRatio: _nextController!.value.aspectRatio > 0
-                          ? _nextController!.value.aspectRatio
-                          : 16 / 9,
-                      child: VideoPlayer(_nextController!),
-                    ),
+    final videoStage = GestureDetector(
+      onTap: _toggleControls,
+      behavior: HitTestBehavior.opaque,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Container(
+            color: const Color(0xFF0E1016),
+          ),
+          // Hidden pre-buffered next-part decoder for zero-delay part transitions
+          if (_nextController != null && _nextController!.value.isInitialized)
+            IgnorePointer(
+              child: Opacity(
+                opacity: 0.0,
+                child: Center(
+                  child: AspectRatio(
+                    aspectRatio: _nextController!.value.aspectRatio > 0
+                        ? _nextController!.value.aspectRatio
+                        : 16 / 9,
+                    child: VideoPlayer(_nextController!),
                   ),
                 ),
               ),
-
-            // 2. Video Player Surface
-            Center(
-              child: _isInitialized && _controller != null
-                  ? AspectRatio(
-                      aspectRatio: _controller!.value.aspectRatio > 0
-                          ? _controller!.value.aspectRatio
-                          : 16 / 9,
-                      child: VideoPlayer(_controller!),
-                    )
-                  : _hasError
-                      ? Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(Icons.error_outline_rounded, color: Color(0xFFE57373), size: 48),
-                              const SizedBox(height: 12),
-                              Text(
-                                _errorMessage,
-                                style: const TextStyle(color: Colors.white70, fontSize: 13),
-                                textAlign: TextAlign.center,
-                              ),
-                            ],
-                          ),
-                        )
-                      : const Column(
+            ),
+          Center(
+            child: _isInitialized && _controller != null
+                ? AspectRatio(
+                    aspectRatio: _controller!.value.aspectRatio > 0
+                        ? _controller!.value.aspectRatio
+                        : 16 / 9,
+                    child: VideoPlayer(_controller!),
+                  )
+                : _hasError
+                    ? Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            CircularProgressIndicator(color: Color(0xFFD4AF37), strokeWidth: 2.5),
-                            SizedBox(height: 16),
+                            const Icon(Icons.error_outline_rounded, color: Color(0xFFE57373), size: 48),
+                            const SizedBox(height: 12),
                             Text(
-                              'Loading cinema...',
-                              style: TextStyle(color: Colors.white70, fontSize: 13),
+                              _errorMessage,
+                              style: const TextStyle(color: Colors.white70, fontSize: 13),
+                              textAlign: TextAlign.center,
                             ),
                           ],
                         ),
+                      )
+                    : const Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          CircularProgressIndicator(color: Color(0xFFD4AF37), strokeWidth: 2.5),
+                          SizedBox(height: 16),
+                          Text(
+                            'Loading cinema...',
+                            style: TextStyle(color: Colors.white70, fontSize: 13),
+                          ),
+                        ],
+                      ),
+          ),
+          // Double-tap gesture areas
+          Positioned.fill(
+            child: Row(
+              children: [
+                Expanded(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.translucent,
+                    onDoubleTap: () => _seekRelative(-10),
+                  ),
+                ),
+                Expanded(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.translucent,
+                    onDoubleTap: () => _seekRelative(10),
+                  ),
+                ),
+              ],
             ),
-
-            // 3. Double-tap gesture areas (left rewind 10s, right fast-forward 10s)
-            Positioned.fill(
-              child: Row(
-                children: [
-                  Expanded(
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.translucent,
-                      onDoubleTap: () => _seekRelative(-10),
-                    ),
-                  ),
-                  Expanded(
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.translucent,
-                      onDoubleTap: () => _seekRelative(10),
-                    ),
-                  ),
-                ],
+          ),
+          if (_showDoubleTapLeft)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Container(
+                margin: const EdgeInsets.only(left: 36),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                decoration: BoxDecoration(
+                  color: Colors.black54,
+                  borderRadius: BorderRadius.circular(24),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.fast_rewind_rounded, color: Colors.white, size: 28),
+                    SizedBox(width: 6),
+                    Text('-10s', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15)),
+                  ],
+                ),
               ),
             ),
+          if (_showDoubleTapRight)
+            Align(
+              alignment: Alignment.centerRight,
+              child: Container(
+                margin: const EdgeInsets.only(right: 36),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                decoration: BoxDecoration(
+                  color: Colors.black54,
+                  borderRadius: BorderRadius.circular(24),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('+10s', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15)),
+                    SizedBox(width: 6),
+                    Icon(Icons.fast_forward_rounded, color: Colors.white, size: 28),
+                  ],
+                ),
+              ),
+            ),
+          // Controls Overlay
+          AnimatedOpacity(
+            opacity: _showControls ? 1.0 : 0.0,
+            duration: const Duration(milliseconds: 200),
+            child: IgnorePointer(
+              ignoring: !_showControls,
+              child: Container(
+                color: Colors.black.withValues(alpha: 0.44),
+                child: Column(
+                  mainAxisAlignment: _isLandscape
+                      ? MainAxisAlignment.spaceBetween
+                      : MainAxisAlignment.end,
+                  children: [
+                    if (_isLandscape) _buildTopBar(),
+                    if (_isInitialized)
+                      Expanded(
+                        child: Center(child: _buildCenterControls()),
+                      ),
+                    if (_isInitialized)
+                      _buildTruePlayBar(position, duration, positionMs, durationMs),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
 
-            // Double tap feedback overlays
-            if (_showDoubleTapLeft)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Container(
-                  margin: const EdgeInsets.only(left: 36),
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  decoration: BoxDecoration(
-                    color: Colors.black54,
-                    borderRadius: BorderRadius.circular(24),
-                  ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.fast_rewind_rounded, color: Colors.white, size: 28),
-                      SizedBox(width: 6),
-                      Text('-10s', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15)),
-                    ],
+    if (_isLandscape) {
+      return Scaffold(
+        backgroundColor: Colors.black,
+        body: SafeArea(child: videoStage),
+      );
+    }
+
+    final theme = context.watch<ThemeProvider>();
+    final isDark = theme.isDark;
+    final palette = theme.currentPalette;
+
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: SharedLivingThemeBackground(
+        child: SafeArea(
+          child: Column(
+            children: [
+              // Theme-consistent top header bar
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 16, 8),
+                child: Row(
+                  children: [
+                    GestureDetector(
+                      onTap: () => Navigator.pop(context),
+                      child: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: palette.flatSurfaceColor(isDark),
+                          border: Border.all(color: palette.crispBorderColor(isDark)),
+                        ),
+                        child: Icon(
+                          Icons.arrow_back_ios_new_rounded,
+                          size: 18,
+                          color: palette.primaryText,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        widget.title.isNotEmpty ? widget.title : 'Video Moment',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: 'serif',
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: palette.primaryText,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      icon: Icon(Icons.fullscreen_rounded, color: palette.primaryText),
+                      onPressed: _toggleOrientation,
+                    ),
+                  ],
+                ),
+              ),
+
+              // Framed video stage
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(20),
+                    child: videoStage,
                   ),
                 ),
               ),
 
-            if (_showDoubleTapRight)
-              Align(
-                alignment: Alignment.centerRight,
-                child: Container(
-                  margin: const EdgeInsets.only(right: 36),
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  decoration: BoxDecoration(
-                    color: Colors.black54,
-                    borderRadius: BorderRadius.circular(24),
-                  ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text('+10s', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15)),
-                      SizedBox(width: 6),
-                      Icon(Icons.fast_forward_rounded, color: Colors.white, size: 28),
-                    ],
-                  ),
-                ),
-              ),
-
-            // 4. Controls Overlay
-            AnimatedOpacity(
-              opacity: _showControls ? 1.0 : 0.0,
-              duration: const Duration(milliseconds: 200),
-              child: IgnorePointer(
-                ignoring: !_showControls,
-                child: Container(
-                  color: Colors.black.withOpacity(0.48),
-                  child: SafeArea(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        // Top Bar: Back button, Title & Subtitle, Fullscreen toggle
-                        _buildTopBar(),
-
-                        // Center: 3-Button Cinema Controls (-10s, Play/Pause, +10s)
-                        if (_isInitialized) _buildCenterControls(),
-
-                        // Bottom: True Interactive Scrubber & Timestamps
-                        if (_isInitialized) _buildTruePlayBar(position, duration, positionMs, durationMs),
-                      ],
+              // Scrollable caption card below video (never overlaps video)
+              if (caption.isNotEmpty && caption != 'Preserved Moment')
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
+                  child: EditorialCard(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    radius: 18,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxHeight: 130),
+                      child: SingleChildScrollView(
+                        child: SizedBox(
+                          width: double.infinity,
+                          child: Text(
+                            caption,
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              height: 1.45,
+                              color: palette.primaryText,
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
-                ),
-              ),
-            ),
-          ],
+                )
+              else
+                const SizedBox(height: 12),
+            ],
+          ),
         ),
       ),
     );

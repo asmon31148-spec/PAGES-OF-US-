@@ -1126,43 +1126,65 @@ class MemoriesProvider extends ChangeNotifier {
         'caption': caption,
         if (resolvedCover != null) 'thumbnail_url': resolvedCover,
       };
-      final updatedRows = await supabase
-          .from('memories')
-          .update(patch)
-          .eq('id', memoryId)
-          .select('id, thumbnail_url')
-          .timeout(const Duration(seconds: 10));
+      final payload = updated.toJson(spaceId: spaceId);
+      bool saved = false;
 
-      if ((updatedRows as List).isEmpty) {
-        // Fallback: upsert full MemoryItem JSON if row wasn't yet in Supabase memories
-        final payload = updated.toJson(spaceId: spaceId);
-        await supabase.from('memories').upsert(payload).timeout(const Duration(seconds: 12));
+      try {
+        final updatedRows = await supabase
+            .from('memories')
+            .update(patch)
+            .eq('id', memoryId)
+            .select('id, thumbnail_url')
+            .timeout(const Duration(seconds: 10));
+        if ((updatedRows as List).isNotEmpty) {
+          saved = true;
+        }
+      } catch (_) {}
+
+      if (!saved) {
+        try {
+          await supabase
+              .from('memories')
+              .upsert(payload)
+              .timeout(const Duration(seconds: 12));
+          saved = true;
+        } catch (upsertErr) {
+          // If RLS allows DELETE + INSERT but lacks an UPDATE policy (42501),
+          // replace the row via delete -> insert.
+          final msg = upsertErr.toString();
+          if (msg.contains('42501') || msg.contains('row-level security')) {
+            final deletedRows = await supabase
+                .from('memories')
+                .delete()
+                .eq('id', memoryId)
+                .select('id')
+                .timeout(const Duration(seconds: 10));
+            if ((deletedRows as List).isNotEmpty) {
+              await supabase
+                  .from('memories')
+                  .insert(payload)
+                  .timeout(const Duration(seconds: 12));
+              saved = true;
+            } else {
+              rethrow;
+            }
+          } else {
+            rethrow;
+          }
+        }
       }
 
-      if (newCoverFile != null &&
+      if (saved &&
+          newCoverFile != null &&
           previousCover != null &&
           previousCover.isNotEmpty &&
           previousCover != resolvedCover) {
         unawaited(MediaUploadService.deleteRemoteFile(previousCover));
       }
       _uploadError = null;
-      return true;
+      return saved;
     } catch (e) {
-      // One automatic retry on transient network/Supabase error
-      try {
-        final supabase = SupabaseService.client;
-        if (supabase != null) {
-          await Future.delayed(const Duration(milliseconds: 450));
-          await supabase
-              .from('memories')
-              .upsert(updated.toJson(spaceId: spaceId))
-              .timeout(const Duration(seconds: 12));
-          _uploadError = null;
-          return true;
-        }
-      } catch (e2) {
-        _uploadError = e2.toString();
-      }
+      _uploadError = e.toString();
       _memories[idx] = existing;
       notifyListeners();
       return false;

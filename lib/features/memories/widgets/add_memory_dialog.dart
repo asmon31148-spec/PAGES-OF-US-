@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:record/record.dart';
 import 'package:path_provider/path_provider.dart';
 import '../../../core/theme/app_colors.dart';
@@ -106,6 +107,8 @@ class _AddMemoryDialogState extends State<AddMemoryDialog> {
     } catch (_) {}
   }
 
+  String? _pickedAudioFileName;
+
   Future<void> _pickCoverImage() async {
     try {
       final XFile? file = await _picker.pickImage(
@@ -115,6 +118,25 @@ class _AddMemoryDialogState extends State<AddMemoryDialog> {
       );
       if (file != null) {
         setState(() => _selectedCoverFile = File(file.path));
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _pickAudioFile() async {
+    try {
+      if (_isRecording) {
+        await _stopAudioRecording();
+      }
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.audio,
+      );
+      final pickedPath = result?.files.single.path;
+      if (pickedPath != null && pickedPath.isNotEmpty) {
+        setState(() {
+          _recordedAudioFile = File(pickedPath);
+          _pickedAudioFileName = result!.files.single.name;
+          _recordDurationSeconds = 0;
+        });
       }
     } catch (_) {}
   }
@@ -133,6 +155,7 @@ class _AddMemoryDialogState extends State<AddMemoryDialog> {
         setState(() {
           _isRecording = true;
           _recordDurationSeconds = 0;
+          _pickedAudioFileName = null;
         });
 
         _recordTimer = Timer.periodic(const Duration(seconds: 1), (timer) async {
@@ -626,7 +649,12 @@ class _AddMemoryDialogState extends State<AddMemoryDialog> {
                   Text(
                     _isRecording
                         ? 'Recording voice note... ($_recordDurationSeconds s)'
-                        : (_recordedAudioFile != null ? 'Voice Message Recorded ✦' : 'Tap to start recording'),
+                        : (_recordedAudioFile != null
+                            ? (_pickedAudioFileName != null
+                                ? 'Audio Selected: $_pickedAudioFileName ✦'
+                                : 'Voice Message Recorded ✦')
+                            : 'Tap mic to record live'),
+                    textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.bold,
@@ -637,6 +665,21 @@ class _AddMemoryDialogState extends State<AddMemoryDialog> {
                   Text(
                     'Plays in the upper sanctuary audio track',
                     style: TextStyle(fontSize: 11, color: isDark ? AppColors.darkSoft : AppColors.lightSoft),
+                  ),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: _pickAudioFile,
+                    icon: const Icon(Icons.audio_file_outlined, size: 17),
+                    label: const Text(
+                      'Upload Audio from Files or Drive',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.sage,
+                      side: BorderSide(color: AppColors.sage.withValues(alpha: 0.55)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                    ),
                   ),
                   if (_recordedAudioFile != null && !_isRecording) ...[
                     const SizedBox(height: 14),

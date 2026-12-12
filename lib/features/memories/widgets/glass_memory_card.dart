@@ -8,6 +8,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/models/theme_palette.dart';
 import '../../../core/services/voice_playback_service.dart';
 import '../../../core/widgets/full_screen_video_player.dart';
+import '../../../core/widgets/liquid_glass/shared_living_theme_background.dart';
 import '../../../data/models/memory_item.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../widgets/editorial_ui.dart';
@@ -53,36 +54,11 @@ class GlassMemoryCard extends StatelessWidget {
     return '';
   }
 
-  void _openLightbox(BuildContext context, String url, String title) {
+  void _openLightbox(BuildContext context, MemoryItem mem) {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => Scaffold(
-          backgroundColor: Colors.black,
-          appBar: AppBar(
-            backgroundColor: Colors.black,
-            foregroundColor: Colors.white,
-            elevation: 0,
-            title: Text(title.isNotEmpty ? title : 'Preserved Moment', style: const TextStyle(fontSize: 16)),
-          ),
-          body: Center(
-            child: InteractiveViewer(
-              panEnabled: true,
-              boundaryMargin: const EdgeInsets.all(20),
-              minScale: 0.5,
-              maxScale: 4.0,
-              child: CachedNetworkImage(
-                imageUrl: url,
-                memCacheWidth: 1200,
-                fit: BoxFit.contain,
-                placeholder: (_, __) => const Center(
-                  child: CircularProgressIndicator(color: AppColors.terra, strokeWidth: 2),
-                ),
-                errorWidget: (_, __, ___) => const Icon(Icons.broken_image, color: Colors.white54, size: 48),
-              ),
-            ),
-          ),
-        ),
+        builder: (_) => _ThemedPhotoPreviewScreen(memory: mem),
       ),
     );
   }
@@ -99,8 +75,25 @@ class GlassMemoryCard extends StatelessWidget {
     final palette = context.select<ThemeProvider, ThemePalette>((t) => t.currentPalette);
     final stitched = palette.useStitchedBorder;
 
+    final Color typeAccent = isPhoto
+        ? const Color(0xFFD49B54) // warm amber for photos
+        : isVideo
+            ? const Color(0xFF6B93C4) // muted blue for videos
+            : const Color(0xFF5FA876); // soft sage green for voice notes
+    final IconData typeIcon = isPhoto
+        ? Icons.photo_camera_rounded
+        : isVideo
+            ? Icons.videocam_rounded
+            : Icons.mic_rounded;
+    final Color typeTintOverlay = isPhoto
+        ? const Color(0xFF2B1F14).withValues(alpha: 0.20)
+        : isVideo
+            ? const Color(0xFF132238).withValues(alpha: 0.24)
+            : const Color(0xFF13281E).withValues(alpha: 0.18);
+
     Widget content = Container(
       decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF141722) : const Color(0xFF1E1B18),
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(
           color: palette.crispBorderColor(isDark).withValues(alpha: stitched ? 0.42 : 1.0),
@@ -119,62 +112,134 @@ class GlassMemoryCard extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            // 1. Full-Bleed Media Surface (zero frame, fills entire card)
+            // 1. Unified Media Surface
             if (isPhoto && memory.mediaUrl.isNotEmpty)
-              CachedNetworkImage(
-                imageUrl: memory.mediaUrl,
-                memCacheWidth: 600,
-                fit: BoxFit.cover,
-                placeholder: (_, __) => Container(
-                  color: isDark ? const Color(0xFF141722) : const Color(0xFFFAF7F2),
-                  child: const Center(child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.terra)),
-                ),
-                errorWidget: (_, __, ___) => Container(
-                  color: isDark ? const Color(0xFF141722) : const Color(0xFFFAF7F2),
-                  child: Icon(
-                    Icons.broken_image,
-                    size: 28,
-                    color: isDark ? Colors.white38 : Colors.black26,
+              Stack(
+                fit: StackFit.expand,
+                children: [
+                  // Blurred darkened copy filling the entire card
+                  ImageFiltered(
+                    imageFilter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                    child: CachedNetworkImage(
+                      imageUrl: memory.mediaUrl,
+                      memCacheWidth: 300,
+                      fit: BoxFit.cover,
+                      placeholder: (_, __) => Container(
+                        color: isDark ? const Color(0xFF141722) : const Color(0xFF26211C),
+                      ),
+                      errorWidget: (_, __, ___) => Container(
+                        color: isDark ? const Color(0xFF141722) : const Color(0xFF26211C),
+                      ),
+                    ),
                   ),
-                ),
+                  Container(color: Colors.black.withValues(alpha: 0.28)),
+                  Container(color: typeTintOverlay),
+                  // Full uncropped photo centered in BoxFit.contain
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(6, 6, 6, 42),
+                    child: Center(
+                      child: CachedNetworkImage(
+                        imageUrl: memory.mediaUrl,
+                        memCacheWidth: 600,
+                        fit: BoxFit.contain,
+                        placeholder: (_, __) => const Center(
+                          child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.terra),
+                        ),
+                        errorWidget: (_, __, ___) => Icon(
+                          Icons.broken_image,
+                          size: 28,
+                          color: Colors.white.withValues(alpha: 0.45),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               )
             else if (isVideo && memory.mediaUrl.isNotEmpty)
               Stack(
                 fit: StackFit.expand,
                 children: [
-                  if (videoThumb.isNotEmpty)
-                    CachedNetworkImage(
-                      imageUrl: videoThumb,
-                      memCacheWidth: 600,
-                      fit: BoxFit.cover,
-                      placeholder: (_, __) => Container(color: Colors.black26),
-                      errorWidget: (_, __, ___) => Container(color: Colors.black26),
-                    )
-                  else
+                  if (videoThumb.isNotEmpty) ...[
+                    ImageFiltered(
+                      imageFilter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                      child: CachedNetworkImage(
+                        imageUrl: videoThumb,
+                        memCacheWidth: 300,
+                        fit: BoxFit.cover,
+                        placeholder: (_, __) => Container(color: const Color(0xFF131B29)),
+                        errorWidget: (_, __, ___) => Container(color: const Color(0xFF131B29)),
+                      ),
+                    ),
+                    Container(color: Colors.black.withValues(alpha: 0.30)),
+                    Container(color: typeTintOverlay),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(6, 6, 6, 42),
+                      child: Center(
+                        child: CachedNetworkImage(
+                          imageUrl: videoThumb,
+                          memCacheWidth: 600,
+                          fit: BoxFit.contain,
+                          placeholder: (_, __) => const SizedBox.shrink(),
+                          errorWidget: (_, __, ___) => const SizedBox.shrink(),
+                        ),
+                      ),
+                    ),
+                  ] else ...[
                     Container(
-                      color: isDark ? const Color(0xFF1A1C24) : const Color(0xFFEDE8E0),
+                      color: isDark ? const Color(0xFF161C28) : const Color(0xFF232C3D),
                       alignment: Alignment.center,
                       child: Icon(
                         Icons.movie_filter_rounded,
                         size: 36,
-                        color: isDark ? Colors.white54 : Colors.black38,
+                        color: Colors.white.withValues(alpha: 0.45),
                       ),
                     ),
-                  // Ambient dark tint for video
-                  Container(color: Colors.black.withOpacity(0.25)),
-                  // Centered sleek play glass pip
+                    Container(color: typeTintOverlay),
+                  ],
+                  // Centered sleek play glass pip + small clip chip
                   Center(
-                    child: Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: Colors.black.withOpacity(0.52),
-                        border: Border.all(color: Colors.white.withOpacity(0.60), width: 1.0),
-                      ),
-                      child: const Center(
-                        child: Icon(Icons.play_arrow_rounded, color: Colors.white, size: 26),
-                      ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 46,
+                          height: 46,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Colors.black.withValues(alpha: 0.54),
+                            border: Border.all(
+                              color: typeAccent.withValues(alpha: 0.85),
+                              width: 1.4,
+                            ),
+                          ),
+                          child: const Center(
+                            child: Icon(Icons.play_arrow_rounded, color: Colors.white, size: 28),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.56),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color: typeAccent.withValues(alpha: 0.55),
+                              width: 0.8,
+                            ),
+                          ),
+                          child: Text(
+                            memory.mediaParts.length > 1
+                                ? '${memory.mediaParts.length} CLIPS'
+                                : 'VIDEO CLIP',
+                            style: const TextStyle(
+                              fontSize: 9,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                              letterSpacing: 0.4,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
@@ -240,7 +305,8 @@ class GlassMemoryCard extends StatelessWidget {
                           isPlaying: isThisPlaying,
                         ),
 
-                      // Subtle atmospheric vignette so Play control and bottom title strip stay crisp
+                      // Subtle atmospheric vignette + soft green voice tint
+                      Container(color: typeTintOverlay),
                       DecoratedBox(
                         decoration: BoxDecoration(
                           gradient: LinearGradient(
@@ -255,7 +321,7 @@ class GlassMemoryCard extends StatelessWidget {
                         ),
                       ),
 
-                      // Centered frosted play/pause medallion + status caption
+                      // Centered frosted play/pause medallion + waveform decoration
                       Center(
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
@@ -267,15 +333,15 @@ class GlassMemoryCard extends StatelessWidget {
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
                                 color: isThisPlaying
-                                    ? accent.withValues(alpha: 0.92)
-                                    : Colors.black.withValues(alpha: 0.46),
+                                    ? typeAccent.withValues(alpha: 0.92)
+                                    : Colors.black.withValues(alpha: 0.48),
                                 border: Border.all(
-                                  color: Colors.white.withValues(alpha: isThisPlaying ? 0.85 : 0.52),
+                                  color: typeAccent.withValues(alpha: isThisPlaying ? 0.95 : 0.72),
                                   width: 1.4,
                                 ),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: (isThisPlaying ? accent : Colors.black).withValues(alpha: 0.38),
+                                    color: (isThisPlaying ? typeAccent : Colors.black).withValues(alpha: 0.38),
                                     blurRadius: isThisPlaying ? 20 : 12,
                                     spreadRadius: isThisPlaying ? 2 : 0,
                                   ),
@@ -296,31 +362,37 @@ class GlassMemoryCard extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(height: 8),
+                            // Waveform-style decoration pill
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                               decoration: BoxDecoration(
-                                color: Colors.black.withValues(alpha: 0.42),
+                                color: Colors.black.withValues(alpha: 0.52),
                                 borderRadius: BorderRadius.circular(999),
                                 border: Border.all(
-                                  color: Colors.white.withValues(alpha: 0.22),
+                                  color: typeAccent.withValues(alpha: 0.55),
                                   width: 0.8,
                                 ),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(
-                                    isThisPlaying ? Icons.graphic_eq_rounded : Icons.headphones_rounded,
-                                    size: 11,
-                                    color: Colors.white.withValues(alpha: 0.92),
-                                  ),
-                                  const SizedBox(width: 4),
+                                  for (final h in const [6.0, 11.0, 8.0, 13.0, 7.0, 10.0])
+                                    Container(
+                                      width: 2.2,
+                                      height: isThisPlaying ? (h + 2.0) : h,
+                                      margin: const EdgeInsets.symmetric(horizontal: 1.1),
+                                      decoration: BoxDecoration(
+                                        color: typeAccent.withValues(alpha: 0.95),
+                                        borderRadius: BorderRadius.circular(2),
+                                      ),
+                                    ),
+                                  const SizedBox(width: 6),
                                   Text(
                                     isThisPlaying
                                         ? 'Playing'
                                         : (isThisPaused ? 'Paused' : 'Voice Note'),
                                     style: TextStyle(
-                                      fontSize: 10,
+                                      fontSize: 9.5,
                                       fontWeight: FontWeight.w700,
                                       letterSpacing: 0.3,
                                       color: Colors.white.withValues(alpha: 0.94),
@@ -337,7 +409,26 @@ class GlassMemoryCard extends StatelessWidget {
                 },
               ),
 
-            // 2. Top-Right Quick Actions (Comments + Edit/Delete menu)
+            // 2a. Top-Left Consistent Type Badge (Camera / Film / Mic)
+            Positioned(
+              top: 8,
+              left: 8,
+              child: Container(
+                width: 28,
+                height: 28,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.black.withValues(alpha: 0.58),
+                  border: Border.all(
+                    color: typeAccent.withValues(alpha: 0.78),
+                    width: 1.0,
+                  ),
+                ),
+                child: Icon(typeIcon, size: 14, color: typeAccent),
+              ),
+            ),
+
+            // 2b. Top-Right Quick Actions (Comments + Edit/Delete menu)
             if (onComment != null || (memory.isMine && (onEdit != null || onDelete != null)))
               Positioned(
                 top: 8,
@@ -462,12 +553,17 @@ class GlassMemoryCard extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(width: 6),
-                            // Clean pill media type badge
+                            // Clean pill media type badge with subtle type accent
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                               decoration: ShapeDecoration(
-                                color: Colors.white.withValues(alpha: 0.22),
-                                shape: const StadiumBorder(),
+                                color: typeAccent.withValues(alpha: 0.28),
+                                shape: StadiumBorder(
+                                  side: BorderSide(
+                                    color: typeAccent.withValues(alpha: 0.65),
+                                    width: 0.8,
+                                  ),
+                                ),
                               ),
                               child: Text(
                                 memory.mediaType.toUpperCase(),
@@ -529,7 +625,7 @@ class GlassMemoryCard extends StatelessWidget {
             );
           }
         } else if (isPhoto && memory.mediaUrl.isNotEmpty) {
-          _openLightbox(context, memory.mediaUrl, memory.title);
+          _openLightbox(context, memory);
         } else if (isVideo && memory.mediaUrl.isNotEmpty) {
           Navigator.push(
             context,
@@ -551,6 +647,146 @@ class GlassMemoryCard extends StatelessWidget {
 
 /// Bespoke illustrated vinyl-and-soundwave cover artwork rendered for voice memories
 /// when no custom cover photo was attached.
+class _ThemedPhotoPreviewScreen extends StatelessWidget {
+  final MemoryItem memory;
+
+  const _ThemedPhotoPreviewScreen({required this.memory});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.watch<ThemeProvider>();
+    final isDark = theme.isDark;
+    final palette = theme.currentPalette;
+    final title = memory.title.trim().isNotEmpty ? memory.title.trim() : 'Preserved Moment';
+    final caption = memory.caption.trim();
+    final dateStr = memory.createdAt.split('T').first;
+
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: SharedLivingThemeBackground(
+        child: SafeArea(
+          child: Column(
+            children: [
+              // Theme-consistent top header bar
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 16, 8),
+                child: Row(
+                  children: [
+                    GestureDetector(
+                      onTap: () => Navigator.pop(context),
+                      child: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: palette.flatSurfaceColor(isDark),
+                          border: Border.all(color: palette.crispBorderColor(isDark)),
+                        ),
+                        child: Icon(
+                          Icons.arrow_back_ios_new_rounded,
+                          size: 18,
+                          color: palette.primaryText,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontFamily: 'serif',
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: palette.primaryText,
+                            ),
+                          ),
+                          if (dateStr.isNotEmpty)
+                            Text(
+                              dateStr,
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: palette.secondaryText,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // Clean unobstructed photo viewer
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(20),
+                    child: InteractiveViewer(
+                      panEnabled: true,
+                      boundaryMargin: const EdgeInsets.all(20),
+                      minScale: 0.5,
+                      maxScale: 4.0,
+                      child: Center(
+                        child: CachedNetworkImage(
+                          imageUrl: memory.mediaUrl,
+                          memCacheWidth: 1200,
+                          fit: BoxFit.contain,
+                          placeholder: (_, __) => Center(
+                            child: CircularProgressIndicator(
+                              color: palette.accentColor,
+                              strokeWidth: 2,
+                            ),
+                          ),
+                          errorWidget: (_, __, ___) => Icon(
+                            Icons.broken_image,
+                            color: palette.secondaryText,
+                            size: 48,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+
+              // Scrollable editorial caption card (never overlaps the image)
+              if (caption.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+                  child: EditorialCard(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    radius: 18,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxHeight: 140),
+                      child: SingleChildScrollView(
+                        child: SizedBox(
+                          width: double.infinity,
+                          child: Text(
+                            caption,
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              height: 1.45,
+                              color: palette.primaryText,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _AudioCoverArtwork extends StatelessWidget {
   final int seed;
   final Color primaryColor;

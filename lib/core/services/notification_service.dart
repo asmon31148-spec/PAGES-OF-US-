@@ -1518,6 +1518,35 @@ class NotificationService {
     }
   }
 
+  /// Instant notification when partner completes a daily care checkup
+  static Future<void> showInstantDailyCareCompletedNotification({
+    required String? partnerName,
+    required String careTitle,
+  }) async {
+    try {
+      final name = (partnerName != null && partnerName.trim().isNotEmpty)
+          ? partnerName.trim()
+          : 'Your partner';
+      final androidDetails = _buildDetails(
+        channelId: careChannelId,
+        channelName: careChannelName,
+        importance: Importance.high,
+        priority: Priority.high,
+        actions: _quickLoveActions,
+        allowDuringQuietHours: true,
+      );
+      await _localNotifications.show(
+        80012,
+        '💚 Care Checkup Completed',
+        '$name finished: $careTitle',
+        NotificationDetails(android: androidDetails),
+        payload: 'daily_care',
+      );
+    } catch (e) {
+      debugPrint('[NotificationService] Error showing daily care completed notification: $e');
+    }
+  }
+
   /// Cancel a single daily care notification if item is deleted
   static Future<void> cancelDailyCareNotification(String itemId) async {
     try {

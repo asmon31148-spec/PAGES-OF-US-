@@ -187,13 +187,15 @@ class MemoryItem {
   }
 
   Map<String, dynamic> toJson({required String spaceId}) {
+    final resolvedMedia =
+        rawMediaField.isNotEmpty ? rawMediaField : (voiceUrl ?? '');
     return {
       'id': id,
       'space_id': spaceId,
       'title': title,
       'caption': caption,
-      'media_url': rawMediaField,
-      'thumbnail_url': coverUrl ?? voiceUrl,
+      'media_url': resolvedMedia,
+      'thumbnail_url': coverUrl ?? (mediaType == 'audio' ? null : voiceUrl),
       'author': author,
       'created_at': createdAt,
     };

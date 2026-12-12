@@ -627,6 +627,11 @@ class StageProvider extends ChangeNotifier {
                   partnerName: partnerNickname,
                   careTitle: itemTitle,
                 );
+              } else if (action == 'care_completed' && itemTitle != null) {
+                NotificationService.showInstantDailyCareCompletedNotification(
+                  partnerName: partnerNickname,
+                  careTitle: itemTitle,
+                );
               }
             }
           }
@@ -2017,14 +2022,30 @@ class StageProvider extends ChangeNotifier {
     final idx = _dailyCareItems.indexWhere((c) => c.id == careId);
     if (idx != -1) {
       final todayKey = DateTime.now().toIso8601String().split('T')[0];
-      _dailyCareItems[idx] = _dailyCareItems[idx].copyWith(
+      final updated = _dailyCareItems[idx].copyWith(
         isCompletedToday: completed,
         completedDateKey: completed ? todayKey : null,
         completedAt: completed ? DateTime.now().toIso8601String() : null,
         completedByName: completed ? completedByName : null,
       );
+      _dailyCareItems[idx] = updated;
       notifyListeners();
-      _syncDailyCareToCloud(spaceId);
+
+      final cachedPartner = LocalCacheService.getCachedPartner();
+      final partnerNickname = cachedPartner?['nickname']?.toString();
+      NotificationService.scheduleDailyCareNotifications(
+        items: _dailyCareItems,
+        currentUserId: _activeUserId,
+        partnerName: partnerNickname,
+      );
+
+      _syncDailyCareToCloud(
+        spaceId,
+        senderId: _activeUserId,
+        lastAction: completed ? 'care_completed' : 'care_uncompleted',
+        lastItemTitle: updated.title,
+        targetUserId: '',
+      );
     }
   }
 

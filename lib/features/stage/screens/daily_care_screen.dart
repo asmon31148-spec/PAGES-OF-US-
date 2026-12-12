@@ -9,6 +9,8 @@ import '../../../providers/auth_provider.dart';
 import '../../../providers/stage_provider.dart';
 import '../../../data/models/daily_care_item.dart';
 import '../../../core/services/notification_service.dart';
+import '../../../core/services/device_status_service.dart';
+import '../../../core/theme/models/theme_palette.dart';
 
 /// Full-Screen Daily Care Schedule & Partner Checkup Screen
 class DailyCareScreen extends StatefulWidget {
@@ -32,12 +34,21 @@ class _DailyCareScreenState extends State<DailyCareScreen> with SingleTickerProv
   late TabController _tabController;
   late ConfettiController _confettiController;
   final String _todayKey = DateTime.now().toIso8601String().split('T')[0];
+  bool _needsBatteryExemption = false;
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 3, vsync: this);
     _confettiController = ConfettiController(duration: const Duration(milliseconds: 1500));
+    _checkBatteryOptimization();
+  }
+
+  Future<void> _checkBatteryOptimization() async {
+    final ignoring = await DeviceStatusService.isIgnoringBatteryOptimizations();
+    if (mounted) {
+      setState(() => _needsBatteryExemption = !ignoring);
+    }
   }
 
   @override
@@ -92,6 +103,10 @@ class _DailyCareScreenState extends State<DailyCareScreen> with SingleTickerProv
 
                 // 2. Today's Care Summary Card
                 _buildSummaryBanner(isDark, completedCount, totalCount, hasPartner, partnerName, forMeItems),
+
+                // 2.5 Battery Optimization Exemption Prompt (when OS restricts alarms)
+                if (_needsBatteryExemption)
+                  _buildBatteryExemptionBanner(isDark),
 
                 // 3. Segmented Tab Selector
                 _buildTabBar(isDark, partnerName, hasPartner),
@@ -183,6 +198,42 @@ class _DailyCareScreenState extends State<DailyCareScreen> with SingleTickerProv
     );
   }
 
+  ({Color accent, Color circleBg, Color chipText}) _timeSlotColors(
+    String timeSlot,
+    bool isDark,
+  ) {
+    switch (timeSlot.toLowerCase()) {
+      case 'morning':
+        return (
+          accent: isDark ? const Color(0xFFE5AD4E) : const Color(0xFFB5740E),
+          circleBg: isDark ? const Color(0xFF362A15) : const Color(0xFFFCF0D4),
+          chipText: isDark ? const Color(0xFFF6CB7B) : const Color(0xFF7A4B04),
+        );
+      case 'afternoon':
+        return (
+          accent: isDark ? const Color(0xFF63B37C) : const Color(0xFF2E7548),
+          circleBg: isDark ? const Color(0xFF172D20) : const Color(0xFFE0F1E5),
+          chipText: isDark ? const Color(0xFF8CD6A2) : const Color(0xFF1D5432),
+        );
+      case 'evening':
+      case 'night':
+      default:
+        return (
+          accent: isDark ? const Color(0xFF8196DB) : const Color(0xFF334785),
+          circleBg: isDark ? const Color(0xFF1A2138) : const Color(0xFFE2E8F8),
+          chipText: isDark ? const Color(0xFFAABAF0) : const Color(0xFF24356B),
+        );
+    }
+  }
+
+  Color _solidCardSurface(ThemePalette palette, bool isDark) {
+    final base = isDark ? const Color(0xFF1B1D26) : const Color(0xFFFFFCF7);
+    return Color.alphaBlend(
+      palette.cardBackground.withValues(alpha: isDark ? 0.55 : 0.65),
+      base,
+    );
+  }
+
   Widget _buildTopBar(
     BuildContext context,
     bool isDark,
@@ -213,12 +264,13 @@ class _DailyCareScreenState extends State<DailyCareScreen> with SingleTickerProv
                 children: [
                   Row(
                     children: [
-                      const Text(
+                      Text(
                         'Daily Care Routine',
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
                           letterSpacing: -0.2,
+                          color: isDark ? const Color(0xFFF5F3EE) : const Color(0xFF1E1B18),
                         ),
                       ),
                       const SizedBox(width: 6),
@@ -272,16 +324,27 @@ class _DailyCareScreenState extends State<DailyCareScreen> with SingleTickerProv
         : 'Next up: ${pendingForMe.first.icon} ${pendingForMe.first.title} • ${pendingForMe.first.scheduledTime}';
 
     final palette = context.read<ThemeProvider>().currentPalette;
+    final progressColor = isDark ? const Color(0xFF56B881) : const Color(0xFF277349);
+    final surfaceColor = _solidCardSurface(palette, isDark);
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 12, 16, 8),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: palette.flatSurfaceColor(isDark),
+        color: surfaceColor,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: palette.crispBorderColor(isDark),
-          width: 1.0,
+          color: isDark
+              ? Colors.white.withValues(alpha: 0.14)
+              : Colors.black.withValues(alpha: 0.11),
+          width: 1.1,
         ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.32 : 0.08),
+            blurRadius: 14,
+            offset: const Offset(0, 5),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -292,14 +355,18 @@ class _DailyCareScreenState extends State<DailyCareScreen> with SingleTickerProv
               Row(
                 children: [
                   Container(
-                    width: 32,
-                    height: 32,
+                    width: 36,
+                    height: 36,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: AppColors.sage.withOpacity(0.18),
+                      color: progressColor.withValues(alpha: isDark ? 0.24 : 0.16),
+                      border: Border.all(
+                        color: progressColor.withValues(alpha: 0.55),
+                        width: 1.2,
+                      ),
                     ),
                     alignment: Alignment.center,
-                    child: const Text('🌿', style: TextStyle(fontSize: 16)),
+                    child: const Text('🌿', style: TextStyle(fontSize: 17)),
                   ),
                   const SizedBox(width: 10),
                   Column(
@@ -308,9 +375,9 @@ class _DailyCareScreenState extends State<DailyCareScreen> with SingleTickerProv
                       Text(
                         'Mutual Care Progress',
                         style: TextStyle(
-                          fontSize: 13,
+                          fontSize: 13.5,
                           fontWeight: FontWeight.bold,
-                          color: isDark ? Colors.white : AppColors.lightInk,
+                          color: isDark ? const Color(0xFFF5F3EE) : const Color(0xFF1E1B18),
                         ),
                       ),
                       Text(
@@ -318,8 +385,8 @@ class _DailyCareScreenState extends State<DailyCareScreen> with SingleTickerProv
                             ? '$completed of $total caring checkups done today'
                             : '$completed of $total personal care checkups done',
                         style: TextStyle(
-                          fontSize: 11,
-                          color: isDark ? Colors.white70 : AppColors.lightSoft,
+                          fontSize: 11.2,
+                          color: isDark ? const Color(0xFFC2BFB8) : const Color(0xFF5A554E),
                         ),
                       ),
                     ],
@@ -327,18 +394,18 @@ class _DailyCareScreenState extends State<DailyCareScreen> with SingleTickerProv
                 ],
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
-                  color: AppColors.sage.withOpacity(0.16),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.sage.withOpacity(0.4)),
+                  color: progressColor.withValues(alpha: isDark ? 0.24 : 0.15),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: progressColor.withValues(alpha: 0.65), width: 1.2),
                 ),
                 child: Text(
                   '$percent%',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.sage,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: isDark ? const Color(0xFF7BE0A4) : const Color(0xFF1B5E39),
                   ),
                 ),
               ),
@@ -346,35 +413,124 @@ class _DailyCareScreenState extends State<DailyCareScreen> with SingleTickerProv
           ),
           const SizedBox(height: 12),
           ClipRRect(
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: BorderRadius.circular(8),
             child: LinearProgressIndicator(
               value: progress,
-              minHeight: 6,
-              backgroundColor: isDark ? Colors.white12 : Colors.black12,
-              valueColor: const AlwaysStoppedAnimation<Color>(AppColors.sage),
+              minHeight: 10,
+              backgroundColor: isDark
+                  ? Colors.white.withValues(alpha: 0.14)
+                  : const Color(0xFFE3DDD2),
+              valueColor: AlwaysStoppedAnimation<Color>(progressColor),
             ),
           ),
           if (nextReminderText != null) ...[
             const SizedBox(height: 10),
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
               decoration: BoxDecoration(
-                color: isDark ? Colors.white.withOpacity(0.06) : Colors.white.withOpacity(0.72),
+                color: isDark
+                    ? Colors.white.withValues(alpha: 0.08)
+                    : const Color(0xFFF3EFE6),
                 borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: isDark
+                      ? Colors.white.withValues(alpha: 0.10)
+                      : Colors.black.withValues(alpha: 0.06),
+                ),
               ),
               child: Text(
                 nextReminderText,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 11.2,
+                  fontSize: 11.5,
                   fontWeight: FontWeight.w600,
-                  color: isDark ? Colors.white.withOpacity(0.88) : AppColors.lightInk,
+                  color: isDark ? const Color(0xFFF0EDE7) : const Color(0xFF231F1B),
                 ),
               ),
             ),
           ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBatteryExemptionBanner(bool isDark) {
+    final palette = context.read<ThemeProvider>().currentPalette;
+    final accent = isDark ? const Color(0xFFE5AD4E) : const Color(0xFFB5740E);
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: _solidCardSurface(palette, isDark),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: accent.withValues(alpha: 0.55), width: 1.1),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.24 : 0.05),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: accent.withValues(alpha: 0.16),
+            ),
+            child: Icon(Icons.battery_saver_rounded, size: 17, color: accent),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Keep Daily Care Reminders On Time',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: isDark ? const Color(0xFFF5F3EE) : const Color(0xFF1E1B18),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Android battery saver can delay reminders when the app is closed. Allow unrestricted battery so checkups always ring on time.',
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    height: 1.3,
+                    color: isDark ? const Color(0xFFC2BFB8) : const Color(0xFF5A554E),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: accent,
+              foregroundColor: Colors.white,
+              elevation: 0,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+            onPressed: () async {
+              await DeviceStatusService.requestIgnoreBatteryOptimizations();
+              await Future<void>.delayed(const Duration(milliseconds: 400));
+              await _checkBatteryOptimization();
+            },
+            child: const Text(
+              'Allow',
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+            ),
+          ),
         ],
       ),
     );
@@ -386,11 +542,20 @@ class _DailyCareScreenState extends State<DailyCareScreen> with SingleTickerProv
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: palette.flatSurfaceColor(isDark),
+        color: _solidCardSurface(palette, isDark),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: palette.crispBorderColor(isDark),
+          color: isDark
+              ? Colors.white.withValues(alpha: 0.14)
+              : Colors.black.withValues(alpha: 0.11),
         ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.24 : 0.05),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
       child: TabBar(
         controller: _tabController,
@@ -523,289 +688,333 @@ class _DailyCareScreenState extends State<DailyCareScreen> with SingleTickerProv
   }) {
     final isDone = item.isCompletedForDate(_todayKey);
     final palette = context.read<ThemeProvider>().currentPalette;
+    final slot = _timeSlotColors(item.timeSlot, isDark);
+    final doneGreen = isDark ? const Color(0xFF47B875) : const Color(0xFF216E42);
 
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 6),
       decoration: BoxDecoration(
-        color: palette.cardBackground,
+        color: _solidCardSurface(palette, isDark),
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: isDone
-              ? palette.accentColor.withValues(alpha: 0.48)
+              ? doneGreen.withValues(alpha: 0.55)
               : (isDark
-                  ? Colors.white.withValues(alpha: 0.10)
-                  : Colors.black.withValues(alpha: 0.08)),
-          width: 1.0,
+                  ? Colors.white.withValues(alpha: 0.14)
+                  : Colors.black.withValues(alpha: 0.11)),
+          width: 1.1,
         ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.30 : 0.07),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Top Row: Icon + Title + TimeSlot Pill + Checkbox/Action
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Icon Container
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: isDone
-                        ? palette.accentColor.withValues(alpha: 0.16)
-                        : palette.subtleFillColor(isDark),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: isDone
-                          ? palette.accentColor.withValues(alpha: 0.45)
-                          : palette.crispBorderColor(isDark),
-                    ),
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(item.icon, style: const TextStyle(fontSize: 22)),
-                ),
-                const SizedBox(width: 12),
-
-                // Title & Time info
-                Expanded(
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(17),
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                width: 5,
+                color: isDone ? doneGreen : slot.accent,
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      // Top Row: Icon + Title + TimeSlot Pill + Checkbox/Action
                       Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(
-                            child: Text(
-                              item.title,
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.bold,
-                                decoration: isDone ? TextDecoration.lineThrough : null,
-                                color: isDone
-                                    ? (isDark ? Colors.white54 : Colors.black45)
-                                    : (isDark ? AppColors.darkInk : AppColors.lightInk),
+                          // Colored Circle Icon Container
+                          Container(
+                            width: 44,
+                            height: 44,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: isDone
+                                  ? doneGreen.withValues(alpha: isDark ? 0.24 : 0.16)
+                                  : slot.circleBg,
+                              border: Border.all(
+                                color: (isDone ? doneGreen : slot.accent).withValues(alpha: 0.65),
+                                width: 1.5,
                               ),
                             ),
+                            alignment: Alignment.center,
+                            child: Text(item.icon, style: const TextStyle(fontSize: 21)),
                           ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
-                            decoration: BoxDecoration(
-                              color: isDark ? Colors.white10 : Colors.black.withOpacity(0.05),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
+                          const SizedBox(width: 12),
+
+                          // Title & Time info
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Icon(
-                                  Icons.access_time_rounded,
-                                  size: 11,
-                                  color: isDark ? AppColors.darkSoft : AppColors.slate,
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  NotificationService.formatWithAmPm(item.scheduledTime),
-                                  style: TextStyle(
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.bold,
-                                    color: isDark ? AppColors.darkInk : AppColors.slate,
-                                  ),
-                                ),
-                                const SizedBox(width: 4),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                                  decoration: BoxDecoration(
-                                    color: item.scheduledTime.toUpperCase().contains('PM')
-                                        ? Colors.purple.withOpacity(0.18)
-                                        : Colors.amber.withOpacity(0.20),
-                                    borderRadius: BorderRadius.circular(4),
-                                  ),
-                                  child: Text(
-                                    item.scheduledTime.toUpperCase().contains('PM') ? 'PM' : 'AM',
-                                    style: TextStyle(
-                                      fontSize: 9,
-                                      fontWeight: FontWeight.w800,
-                                      color: item.scheduledTime.toUpperCase().contains('PM')
-                                          ? (isDark ? Colors.purpleAccent : Colors.purple[700])
-                                          : (isDark ? Colors.amberAccent : Colors.orange[900]),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        item.title,
+                                        style: TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.bold,
+                                          decoration: isDone ? TextDecoration.lineThrough : null,
+                                          color: isDone
+                                              ? (isDark ? const Color(0xFFA0A4AD) : const Color(0xFF6B655D))
+                                              : (isDark ? const Color(0xFFF5F3EE) : const Color(0xFF1E1B18)),
+                                        ),
+                                      ),
                                     ),
-                                  ),
+                                  ],
                                 ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  '· ${_capitalize(item.timeSlot)}',
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    color: isDark ? AppColors.darkSoft : AppColors.slate,
-                                  ),
+                                const SizedBox(height: 5),
+                                Row(
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                      decoration: BoxDecoration(
+                                        color: slot.circleBg,
+                                        borderRadius: BorderRadius.circular(8),
+                                        border: Border.all(
+                                          color: slot.accent.withValues(alpha: 0.35),
+                                        ),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            Icons.access_time_rounded,
+                                            size: 11.5,
+                                            color: slot.accent,
+                                          ),
+                                          const SizedBox(width: 4),
+                                          Text(
+                                            NotificationService.formatWithAmPm(item.scheduledTime),
+                                            style: TextStyle(
+                                              fontSize: 10.5,
+                                              fontWeight: FontWeight.bold,
+                                              color: isDark ? const Color(0xFFF5F3EE) : const Color(0xFF1E1B18),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 4),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                                            decoration: BoxDecoration(
+                                              color: slot.accent.withValues(alpha: isDark ? 0.25 : 0.16),
+                                              borderRadius: BorderRadius.circular(4),
+                                            ),
+                                            child: Text(
+                                              item.scheduledTime.toUpperCase().contains('PM') ? 'PM' : 'AM',
+                                              style: TextStyle(
+                                                fontSize: 9,
+                                                fontWeight: FontWeight.w800,
+                                                color: slot.chipText,
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 4),
+                                          Text(
+                                            '· ${_capitalize(item.timeSlot)}',
+                                            style: TextStyle(
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.w600,
+                                              color: slot.chipText,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ],
                             ),
+                          ),
+
+                          // Interactive Checkbox / Status
+                          if (!isManagingForPartner) ...[
+                            // For You: Can check off!
+                            GestureDetector(
+                              onTap: () {
+                                HapticFeedback.mediumImpact();
+                                final stage = context.read<StageProvider>();
+                                stage.toggleCareItemCompleted(spaceId, item.id, !isDone, currentUserName);
+                                if (!isDone) {
+                                  _confettiController.play();
+                                  ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text('Completed "${item.title}" for today! 💖'),
+                                      duration: const Duration(seconds: 2),
+                                      behavior: SnackBarBehavior.floating,
+                                    ),
+                                  );
+                                }
+                              },
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 250),
+                                width: 34,
+                                height: 34,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: isDone ? doneGreen : Colors.transparent,
+                                  border: Border.all(
+                                    color: isDone
+                                        ? doneGreen
+                                        : (isDark ? Colors.white38 : Colors.black38),
+                                    width: 2,
+                                  ),
+                                ),
+                                child: isDone
+                                    ? const Icon(Icons.check_rounded, color: Colors.white, size: 20)
+                                    : null,
+                              ),
+                            ),
+                          ] else ...[
+                            // For Partner: Clear high-contrast Pending / Done status badge
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                              decoration: BoxDecoration(
+                                color: isDone
+                                    ? (isDark ? const Color(0xFF1D4D33) : const Color(0xFF216E42))
+                                    : (isDark ? const Color(0xFF3E2C12) : const Color(0xFFF3DEC0)),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: isDone
+                                      ? const Color(0xFF3FA066)
+                                      : (isDark
+                                          ? const Color(0xFFE5AD4E).withValues(alpha: 0.60)
+                                          : const Color(0xFFB5740E).withValues(alpha: 0.55)),
+                                ),
+                              ),
+                              child: Text(
+                                isDone ? 'Done ✓' : 'Pending',
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: isDone
+                                      ? Colors.white
+                                      : (isDark ? const Color(0xFFF9CF7C) : const Color(0xFF704200)),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+
+                      // Caring Note from Partner
+                      if (item.caringNote.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: isDark ? const Color(0xFF241E1C) : const Color(0xFFF8F3EB),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: isDark
+                                  ? Colors.white.withValues(alpha: 0.10)
+                                  : Colors.black.withValues(alpha: 0.08),
+                            ),
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('“', style: TextStyle(color: slot.accent, fontSize: 16, height: 1.1)),
+                              const SizedBox(width: 4),
+                              Expanded(
+                                child: Text(
+                                  item.caringNote,
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontStyle: FontStyle.italic,
+                                    color: isDark ? const Color(0xFFE6E1D8) : const Color(0xFF2E2924),
+                                    height: 1.3,
+                                  ),
+                                ),
+                              ),
+                              Text('”', style: TextStyle(color: slot.accent, fontSize: 16, height: 1.1)),
+                            ],
+                          ),
+                        ),
+                      ],
+
+                      // Action footer (Care Nudge for partner + Delete for any care item)
+                      const SizedBox(height: 10),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          if (isManagingForPartner)
+                            // Gentle Care Nudge Button
+                            ElevatedButton.icon(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: isDark
+                                    ? AppColors.terra.withValues(alpha: 0.22)
+                                    : const Color(0xFFF8E5DF),
+                                foregroundColor: isDark ? const Color(0xFFF2A48E) : const Color(0xFF9E422B),
+                                elevation: 0,
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                minimumSize: Size.zero,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                  side: BorderSide(
+                                    color: AppColors.terra.withValues(alpha: 0.35),
+                                  ),
+                                ),
+                              ),
+                              icon: const Icon(Icons.favorite_rounded, size: 13),
+                              label: Text(
+                                item.reminderNudgeCount > 0
+                                    ? 'Send Nudge (${item.reminderNudgeCount})'
+                                    : 'Send Care Nudge 💌',
+                                style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold),
+                              ),
+                              onPressed: () {
+                                HapticFeedback.lightImpact();
+                                final stage = context.read<StageProvider>();
+                                stage.sendCareNudge(
+                                  spaceId,
+                                  item.id,
+                                  currentUserName,
+                                  partnerName,
+                                  currentUserId: currentUserId,
+                                );
+                                ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text('Sent gentle care nudge to $partnerName! 💌'),
+                                    duration: const Duration(seconds: 2),
+                                    behavior: SnackBarBehavior.floating,
+                                  ),
+                                );
+                              },
+                            )
+                          else
+                            const SizedBox.shrink(),
+
+                          // Delete / remove option (available for every care item)
+                          IconButton(
+                            icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                            color: isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626),
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(),
+                            tooltip: 'Delete Checkup',
+                            onPressed: () => _confirmDelete(context, spaceId, item),
                           ),
                         ],
                       ),
                     ],
                   ),
                 ),
-
-                // Interactive Checkbox / Status
-                if (!isManagingForPartner) ...[
-                  // For You: Can check off!
-                  GestureDetector(
-                    onTap: () {
-                      HapticFeedback.mediumImpact();
-                      final stage = context.read<StageProvider>();
-                      stage.toggleCareItemCompleted(spaceId, item.id, !isDone, currentUserName);
-                      if (!isDone) {
-                        _confettiController.play();
-                        ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text('Completed "${item.title}" for today! 💖'),
-                            duration: const Duration(seconds: 2),
-                            behavior: SnackBarBehavior.floating,
-                          ),
-                        );
-                      }
-                    },
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 250),
-                      width: 34,
-                      height: 34,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: isDone ? AppColors.sage : Colors.transparent,
-                        border: Border.all(
-                          color: isDone ? AppColors.sage : (isDark ? Colors.white24 : Colors.black26),
-                          width: 2,
-                        ),
-                      ),
-                      child: isDone
-                          ? const Icon(Icons.check_rounded, color: Colors.white, size: 20)
-                          : null,
-                    ),
-                  ),
-                ] else ...[
-                  // For Partner: View their live completion status & Nudge option!
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: isDone
-                          ? AppColors.sage.withOpacity(0.15)
-                          : Colors.orange.withOpacity(0.12),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      isDone ? 'Completed ✨' : 'Pending',
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                        color: isDone ? AppColors.sage : Colors.orangeAccent,
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-
-            // Caring Note from Partner
-            if (item.caringNote.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
-                decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF1E1714) : const Color(0xFFFFF9F5),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: AppColors.terra.withOpacity(0.18),
-                  ),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('“', style: TextStyle(color: AppColors.terra, fontSize: 16, height: 1.1)),
-                    const SizedBox(width: 4),
-                    Expanded(
-                      child: Text(
-                        item.caringNote,
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontStyle: FontStyle.italic,
-                          color: isDark ? Colors.white70 : Colors.black87,
-                          height: 1.3,
-                        ),
-                      ),
-                    ),
-                    const Text('”', style: TextStyle(color: AppColors.terra, fontSize: 16, height: 1.1)),
-                  ],
-                ),
               ),
             ],
-
-            // Action footer (Care Nudge for partner + Delete for any care item)
-            const SizedBox(height: 10),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                if (isManagingForPartner)
-                  // Gentle Care Nudge Button
-                  ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.terra.withOpacity(0.14),
-                      foregroundColor: AppColors.terra,
-                      elevation: 0,
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                      minimumSize: Size.zero,
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                    ),
-                    icon: const Icon(Icons.favorite_rounded, size: 13),
-                    label: Text(
-                      item.reminderNudgeCount > 0
-                          ? 'Send Nudge (${item.reminderNudgeCount})'
-                          : 'Send Care Nudge 💌',
-                      style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold),
-                    ),
-                    onPressed: () {
-                      HapticFeedback.lightImpact();
-                      final stage = context.read<StageProvider>();
-                      stage.sendCareNudge(
-                        spaceId,
-                        item.id,
-                        currentUserName,
-                        partnerName,
-                        currentUserId: currentUserId,
-                      );
-                      ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('Sent gentle care nudge to $partnerName! 💌'),
-                          duration: const Duration(seconds: 2),
-                          behavior: SnackBarBehavior.floating,
-                        ),
-                      );
-                    },
-                  )
-                else
-                  const SizedBox.shrink(),
-
-                // Delete / remove option (available for every care item)
-                IconButton(
-                  icon: const Icon(Icons.delete_outline_rounded, size: 17),
-                  color: isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626),
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
-                  tooltip: 'Delete Checkup',
-                  onPressed: () => _confirmDelete(context, spaceId, item),
-                ),
-              ],
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -866,9 +1075,12 @@ class _DailyCareScreenState extends State<DailyCareScreen> with SingleTickerProv
           child: Text(
             title,
             style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.bold,
-              color: isDark ? AppColors.sageLight : AppColors.sage,
+              fontSize: 13.5,
+              fontWeight: FontWeight.w800,
+              color: _timeSlotColors(
+                slotItems.isNotEmpty ? slotItems.first.timeSlot : 'morning',
+                isDark,
+              ).chipText,
             ),
           ),
         ),

@@ -423,7 +423,7 @@ class _EditMemorySheetBodyState extends State<_EditMemorySheetBody> {
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
               ),
             ),
-            if (widget.memory.mediaType == 'video') ...[
+            if (widget.memory.mediaType == 'video' || widget.memory.mediaType == 'audio') ...[
               const SizedBox(height: 12),
               GestureDetector(
                 onTap: _pickCover,
@@ -448,7 +448,9 @@ class _EditMemorySheetBodyState extends State<_EditMemorySheetBody> {
                         child: Text(
                           _newCoverFile != null
                               ? 'New Cover Image Selected ✨'
-                              : 'Change Video Cover Thumbnail',
+                              : (widget.memory.mediaType == 'audio'
+                                  ? 'Change Audio Cover Image'
+                                  : 'Change Video Cover Thumbnail'),
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
