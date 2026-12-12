@@ -664,7 +664,6 @@ class GlassMemoryCard extends StatelessWidget {
     ),
     ),
     ),
-    ),
     ],
     ),
     ),
