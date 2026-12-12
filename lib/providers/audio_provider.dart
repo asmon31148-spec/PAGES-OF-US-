@@ -72,7 +72,7 @@ class AudioProvider extends ChangeNotifier {
   Duration _songDuration = const Duration(minutes: 3, seconds: 42);
   bool _isShuffle = false;
   bool _isRepeatOne = false;
-  bool _allowBackgroundPlayback = false;
+  bool _allowBackgroundPlayback = true;
   bool _autoPlaySimilarVibes = true;
   final List<SongItem> _recentlyPlayed = [];
   List<YoutubeTrack> _upNextRecommendations = [];
@@ -711,6 +711,79 @@ class AudioProvider extends ChangeNotifier {
     }
   }
 
+  final Map<String, List<YoutubeTrack>> _categoryCache = {};
+
+  /// Filters out 1-hour compilations/jukeboxes and deduplicates repeated album covers
+  /// so shelves and category lists always show varied, single-track songs.
+  List<YoutubeTrack> _curateDiverseTracks(List<YoutubeTrack> raw, {int limit = 12}) {
+    final seenIds = <String>{};
+    final seenThumbs = <String>{};
+    final out = <YoutubeTrack>[];
+    final overflow = <YoutubeTrack>[];
+
+    for (final t in raw) {
+      if (t.id.isEmpty || !seenIds.add(t.id)) continue;
+      if (t.durationSeconds > 600) continue; // skip >10m mixes/1-hour videos
+      final lower = t.title.toLowerCase();
+      if (lower.contains('1 hour') ||
+          lower.contains('non stop') ||
+          lower.contains('non-stop') ||
+          lower.contains('jukebox')) {
+        continue;
+      }
+      final thumbKey = t.thumbnailUrl.trim();
+      if (thumbKey.isEmpty || seenThumbs.add(thumbKey)) {
+        out.add(t);
+        if (out.length >= limit) return out;
+      } else {
+        overflow.add(t);
+      }
+    }
+    for (final t in overflow) {
+      if (out.length >= limit) break;
+      out.add(t);
+    }
+    return out;
+  }
+
+  /// Fetches diverse, curated tracks for any Discover/Explore station or mood category.
+  Future<List<YoutubeTrack>> fetchCategoryTracks(String query, {bool forceRefresh = false}) async {
+    final key = query.trim().toLowerCase();
+    if (!forceRefresh && _categoryCache.containsKey(key) && _categoryCache[key]!.isNotEmpty) {
+      return _categoryCache[key]!;
+    }
+    final raw = await YoutubeMusicService.instance.search(query).catchError((_) => <YoutubeTrack>[]);
+    final curated = _curateDiverseTracks(raw, limit: 15);
+    if (curated.isNotEmpty) {
+      _categoryCache[key] = curated;
+    }
+    return curated;
+  }
+
+  /// Plays a track from a category list and queues the rest of the category into Auto-Up-Next.
+  Future<void> playCategoryTrack(List<YoutubeTrack> categoryTracks, int startIndex) async {
+    if (categoryTracks.isEmpty) return;
+    final idx = startIndex.clamp(0, categoryTracks.length - 1);
+    final remaining = <YoutubeTrack>[
+      ...categoryTracks.sublist(idx + 1),
+      ...categoryTracks.sublist(0, idx),
+    ];
+    _upNextRecommendations = remaining.take(14).toList();
+    await playYoutubeTrack(categoryTracks[idx]);
+  }
+
+  /// Appends a category's tracks into the Up Next queue.
+  void queueCategoryTracks(List<YoutubeTrack> categoryTracks) {
+    if (categoryTracks.isEmpty) return;
+    final existingIds = _upNextRecommendations.map((t) => t.id).toSet();
+    for (final t in categoryTracks) {
+      if (existingIds.add(t.id)) {
+        _upNextRecommendations.add(t);
+      }
+    }
+    notifyListeners();
+  }
+
   Future<void> loadDiscoveryFeed({bool forceRefresh = false}) async {
     unawaited(loadRecentlyPlayed());
     if (_isDiscoveryLoading) return;
@@ -726,15 +799,17 @@ class AudioProvider extends ChangeNotifier {
     try {
       final yt = YoutubeMusicService.instance;
       final results = await Future.wait([
-        yt.search('Trending Hindi Romantic Bollywood Songs 2026').catchError((_) => <YoutubeTrack>[]),
-        yt.search('Arijit Singh Shreya Ghoshal Greatest Hits').catchError((_) => <YoutubeTrack>[]),
-        yt.search('Popular English Acoustic Pop Love Songs').catchError((_) => <YoutubeTrack>[]),
-        yt.search('Indie Lofi Chill Acoustic Hindi Mix').catchError((_) => <YoutubeTrack>[]),
+        yt.search('Trending Hindi Romantic Songs 2026').catchError((_) => <YoutubeTrack>[]),
+        yt.search('Arijit Singh Atif Aslam Jubin Nautiyal Hits').catchError((_) => <YoutubeTrack>[]),
+        yt.search('Darshan Raval Vishal Mishra Armaan Malik').catchError((_) => <YoutubeTrack>[]),
+        yt.search('Ed Sheeran Taylor Swift Shawn Mendes Love').catchError((_) => <YoutubeTrack>[]),
+        yt.search('Billie Eilish Coldplay Bruno Mars Acoustic').catchError((_) => <YoutubeTrack>[]),
+        yt.search('Indie Lofi Chill Acoustic Hindi').catchError((_) => <YoutubeTrack>[]),
       ]);
-      _trendingTracks = results[0].take(12).toList();
-      _popularHindiTracks = results[1].take(12).toList();
-      _popularEnglishTracks = results[2].take(12).toList();
-      _discoverMixTracks = results[3].take(12).toList();
+      _trendingTracks = _curateDiverseTracks(results[0], limit: 12);
+      _popularHindiTracks = _curateDiverseTracks([...results[1], ...results[2]], limit: 12);
+      _popularEnglishTracks = _curateDiverseTracks([...results[3], ...results[4]], limit: 12);
+      _discoverMixTracks = _curateDiverseTracks(results[5], limit: 12);
       _lastDiscoveryFetchedAt = DateTime.now();
     } catch (_) {}
     _isDiscoveryLoading = false;
@@ -744,10 +819,9 @@ class AudioProvider extends ChangeNotifier {
   /// Plays a vibe/genre/station query immediately and pre-populates Auto-Up-Next with matching tracks.
   Future<void> playVibeStation(String query) async {
     try {
-      final results = await YoutubeMusicService.instance.search(query);
+      final results = await fetchCategoryTracks(query);
       if (results.isEmpty) return;
-      _upNextRecommendations = results.skip(1).take(12).toList();
-      await playYoutubeTrack(results.first);
+      await playCategoryTrack(results, 0);
     } catch (_) {}
   }
 

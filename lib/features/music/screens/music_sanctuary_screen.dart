@@ -525,12 +525,12 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
                   final mix = vibeMixes[i];
                   final thumb = i < discoverMix.length ? discoverMix[i].thumbnailUrl : '';
                   return TactileTap(
-                    onTap: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Starting ${mix['title']} ✨'), duration: const Duration(seconds: 2)),
-                      );
-                      audioProvider.playVibeStation(mix['query'] as String);
-                    },
+                    onTap: () => _openVibeCategorySheet(
+                      context,
+                      title: mix['title'] as String,
+                      subtitle: mix['sub'] as String,
+                      query: mix['query'] as String,
+                    ),
                     child: SizedBox(
                       width: 126,
                       child: Column(
@@ -621,12 +621,12 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
                         : (i == 1 ? english : (i == 2 ? discoverMix : trending)),
                   );
                   return TactileTap(
-                    onTap: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Tuning into ${st['title']} 📻'), duration: const Duration(seconds: 2)),
-                      );
-                      audioProvider.playVibeStation(st['query'] as String);
-                    },
+                    onTap: () => _openVibeCategorySheet(
+                      context,
+                      title: st['title'] as String,
+                      subtitle: st['sub'] as String,
+                      query: st['query'] as String,
+                    ),
                     child: Container(
                       width: 146,
                       decoration: BoxDecoration(
@@ -784,6 +784,182 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
             _buildSongColumnsCarousel(context, english),
           ],
         ),
+      ),
+    );
+  }
+
+  void _openVibeCategorySheet(
+    BuildContext context, {
+    required String title,
+    required String subtitle,
+    required String query,
+  }) {
+    final audioProvider = context.read<AudioProvider>();
+    final themeProv = context.read<ThemeProvider>();
+    final palette = themeProv.currentPalette;
+    final isDark = themeProv.isDark;
+
+    GlassSheet.show(
+      context,
+      title: title,
+      maxHeight: 0.78,
+      child: FutureBuilder<List<YoutubeTrack>>(
+        future: audioProvider.fetchCategoryTracks(query),
+        builder: (ctx, snap) {
+          if (snap.connectionState == ConnectionState.waiting) {
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 48),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CircularProgressIndicator(color: palette.accentColor, strokeWidth: 2.5),
+                  const SizedBox(height: 14),
+                  Text(
+                    'Curating $title...',
+                    style: TextStyle(color: palette.secondaryText, fontSize: 13),
+                  ),
+                ],
+              ),
+            );
+          }
+
+          final tracks = snap.data ?? const <YoutubeTrack>[];
+          if (tracks.isEmpty) {
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 24),
+              child: Text(
+                'No tracks found for "$title". Please try again in a moment.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: palette.secondaryText, fontSize: 13.5),
+              ),
+            );
+          }
+
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 8, 18, 10),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '$subtitle · ${tracks.length} songs',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: palette.secondaryText, fontSize: 12),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: palette.accentColor,
+                        foregroundColor: palette.onAccentText,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        audioProvider.playCategoryTrack(tracks, 0);
+                      },
+                      icon: const Icon(Icons.play_arrow_rounded, size: 17),
+                      label: const Text('Play All', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                    ),
+                    const SizedBox(width: 6),
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: palette.primaryText,
+                        side: BorderSide(color: palette.crispBorderColor(isDark)),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                      onPressed: () {
+                        audioProvider.queueCategoryTracks(tracks);
+                        Navigator.pop(ctx);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('Queued ${tracks.length} songs from $title ✨'),
+                            duration: const Duration(seconds: 2),
+                            behavior: SnackBarBehavior.floating,
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.queue_music_rounded, size: 16),
+                      label: const Text('Queue', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                    ),
+                  ],
+                ),
+              ),
+              Divider(color: palette.crispBorderColor(isDark), height: 1),
+              Flexible(
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  itemCount: tracks.length,
+                  separatorBuilder: (_, __) => Divider(
+                    color: palette.crispBorderColor(isDark).withValues(alpha: 0.45),
+                    height: 1,
+                    indent: 72,
+                  ),
+                  itemBuilder: (_, idx) {
+                    final t = tracks[idx];
+                    return ListTile(
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+                      leading: ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: t.thumbnailUrl.isNotEmpty
+                            ? CachedNetworkImage(
+                                imageUrl: t.thumbnailUrl,
+                                width: 46,
+                                height: 46,
+                                fit: BoxFit.cover,
+                                errorWidget: (_, __, ___) => Container(
+                                  width: 46,
+                                  height: 46,
+                                  color: palette.subtleFillColor(isDark),
+                                  child: Icon(Icons.music_note_rounded, color: palette.accentColor),
+                                ),
+                              )
+                            : Container(
+                                width: 46,
+                                height: 46,
+                                color: palette.subtleFillColor(isDark),
+                                child: Icon(Icons.music_note_rounded, color: palette.accentColor),
+                              ),
+                      ),
+                      title: Text(
+                        t.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: palette.primaryText,
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      subtitle: Text(
+                        '${t.artist} · ${t.durationFormatted}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: palette.secondaryText, fontSize: 11.5),
+                      ),
+                      trailing: Icon(Icons.play_circle_fill_rounded, color: palette.accentColor, size: 28),
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        audioProvider.playCategoryTrack(tracks, idx);
+                      },
+                    );
+                  },
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -1122,12 +1298,12 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
                 preferred: m['pool'] as List<YoutubeTrack>,
               );
               return TactileTap(
-                onTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Playing ${m['title']} vibe ✨'), duration: const Duration(seconds: 2)),
-                  );
-                  audioProvider.playVibeStation(m['query'] as String);
-                },
+                onTap: () => _openVibeCategorySheet(
+                  context,
+                  title: m['title'] as String,
+                  subtitle: m['sub'] as String,
+                  query: m['query'] as String,
+                ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(18),
                   child: Container(
