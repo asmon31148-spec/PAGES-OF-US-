@@ -703,8 +703,14 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
     final isScreenActiveNow = !isStale5m &&
         telemetry != null &&
         (telemetry.isDeviceUnlocked || telemetry.isScreenOn);
+    final inAppTs = telemetry?.lastActivityAt ?? telemetry?.appSessionStartAt;
+    final isInAppNow = !isStale5m &&
+        telemetry != null &&
+        telemetry.appInForeground &&
+        inAppTs != null &&
+        DateTime.now().difference(inAppTs.toLocal()).inMinutes < 3;
 
-    final statusColor = isScreenActiveNow
+    final statusColor = (isInAppNow || isScreenActiveNow)
         ? pal.softGreen
         : (isOfflineNet || isOffline10m
             ? pal.mutedInk
@@ -715,9 +721,11 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
             ? 'OFFLINE'
             : isStale5m
                 ? 'PHONE IDLE'
-                : (isScreenActiveNow
-                    ? (isLive2m ? 'LIVE • ACTIVE' : 'ACTIVE NOW')
-                    : 'SCREEN OFF');
+                : isInAppNow
+                    ? 'IN APP NOW'
+                    : (isScreenActiveNow
+                        ? (isLive2m ? 'PHONE ACTIVE' : 'SCREEN ON')
+                        : 'SCREEN OFF');
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -1239,27 +1247,48 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
               Expanded(
                 child: Builder(
                   builder: (context) {
-                    final appSec = isTelemetryToday ? (telemetry?.appTimeSecondsToday ?? 0) : 0;
+                    final world = context.read<WorldProvider>();
+                    final stage = context.read<StageProvider>();
+                    final resolved = world.resolvePartnerMetrics(
+                      telemetry: telemetry,
+                      savedSummaries: stage.partnerDailySummaries,
+                    );
+                    final telSec = isTelemetryToday ? (telemetry?.appTimeSecondsToday ?? 0) : 0;
+                    final summarySec = resolved.appMinutesToday * 60;
+                    final appSec = telSec > summarySec ? telSec : summarySec;
                     final appMins = appSec ~/ 60;
-                    final appTodayStr = appMins >= 60 ? '${appMins ~/ 60}h ${appMins % 60}m' : '${appMins}m';
+                    final appTodayStr = appMins >= 60
+                        ? '${appMins ~/ 60}h ${appMins % 60}m'
+                        : (appMins > 0
+                            ? '${appMins}m'
+                            : (appSec > 0 ? '${appSec}s' : '0m'));
+                    final lastInAppAt = telemetry?.lastActivityAt ?? telemetry?.appSessionStartAt;
                     final isInAppNow = isTelemetryToday &&
                         (telemetry?.appInForeground == true) &&
-                        telemetry?.lastActivityAt != null &&
-                        DateTime.now().difference(telemetry!.lastActivityAt!.toLocal()).inMinutes < 3;
+                        lastInAppAt != null &&
+                        DateTime.now().difference(lastInAppAt.toLocal()).inMinutes < 3;
                     final appVal = telemetry == null
                         ? 'Awaiting signal'
-                        : (isInAppNow ? 'In App Now' : 'Away');
+                        : (isInAppNow
+                            ? 'In App Now'
+                            : (appSec > 0 ? 'Used Today' : 'Not Opened'));
                     final appSub = telemetry == null
                         ? 'Awaiting status'
-                        : (telemetry.lastActivityAt != null
-                            ? 'Active ${_formatRelativeTime(telemetry.lastActivityAt)} · $appTodayStr today'
-                            : '$appTodayStr in app today');
+                        : (isInAppNow
+                            ? 'Active now · $appTodayStr in app today'
+                            : (lastInAppAt != null
+                                ? 'Last in app ${_formatRelativeTime(lastInAppAt)} · $appTodayStr today'
+                                : (appSec > 0
+                                    ? '$appTodayStr in app today'
+                                    : 'No app session today')));
                     return _metricTile(
                       icon: isInAppNow ? Icons.visibility_rounded : Icons.phone_android_rounded,
                       title: 'APP ACTIVITY',
                       value: appVal,
                       subtitle: appSub,
-                      accent: isInAppNow ? pal.softGreen : pal.mutedInk,
+                      accent: isInAppNow
+                          ? pal.softGreen
+                          : (appSec > 0 ? pal.softBlue : pal.mutedInk),
                       pal: pal,
                     );
                   },

@@ -73,65 +73,80 @@ class _ListenTogetherScreenState extends State<ListenTogetherScreen> {
             )
           : ListView.separated(
               shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
+              padding: const EdgeInsets.symmetric(vertical: 8),
               itemCount: playlists.length,
               separatorBuilder: (_, __) => Divider(color: palette.crispBorderColor(isDark), height: 1),
               itemBuilder: (context, index) {
                 final pl = playlists[index];
-                return ListTile(
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                  leading: Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: pl.coverColor.withValues(alpha: 0.25),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: pl.coverColor.withValues(alpha: 0.55), width: 1.2),
-                    ),
-                    child: Center(
-                      child: Icon(Icons.music_note_rounded, color: pl.coverColor, size: 22),
-                    ),
-                  ),
-                  title: Text(
-                    pl.title,
-                    style: TextStyle(
-                      color: palette.primaryText,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  subtitle: Text(
-                    '${pl.songCount} ${pl.songCount == 1 ? "track" : "tracks"}',
-                    style: TextStyle(color: palette.secondaryText, fontSize: 12),
-                  ),
-                  trailing: GlassButton(
-                    onTap: () {
-                      audioProvider.queuePlaylist(pl);
-                      Navigator.pop(context);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('Queued "${pl.title}" (${pl.songCount} songs) to shared queue ✦'),
-                          duration: const Duration(seconds: 2),
-                          behavior: SnackBarBehavior.floating,
+                return Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: pl.coverColor.withValues(alpha: 0.20),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: pl.coverColor.withValues(alpha: 0.55), width: 1.2),
                         ),
-                      );
-                    },
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.queue_music_rounded, color: palette.accentColor, size: 16),
-                        const SizedBox(width: 6),
-                        Text(
+                        child: Center(
+                          child: Icon(Icons.music_note_rounded, color: pl.coverColor, size: 22),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              pl.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: palette.primaryText,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              '${pl.songCount} ${pl.songCount == 1 ? "track" : "tracks"}',
+                              style: TextStyle(color: palette.secondaryText, fontSize: 12),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: palette.accentColor,
+                          foregroundColor: palette.onAccentText,
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                        onPressed: () {
+                          audioProvider.queuePlaylist(pl);
+                          Navigator.pop(context);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('Queued "${pl.title}" (${pl.songCount} songs) to shared queue ✦'),
+                              duration: const Duration(seconds: 2),
+                              behavior: SnackBarBehavior.floating,
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.queue_music_rounded, size: 16),
+                        label: const Text(
                           'Queue All',
-                          style: TextStyle(
-                            color: palette.primaryText,
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                          ),
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 );
               },

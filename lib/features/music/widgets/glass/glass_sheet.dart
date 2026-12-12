@@ -1,5 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../../../providers/theme_provider.dart';
 import '../../theme/glass_tokens.dart';
 
 /// Reusable Apple iOS 26 Liquid Glass Modal Bottom Sheet
@@ -42,6 +44,9 @@ class GlassSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final mediaQuery = MediaQuery.of(context);
     final sheetHeight = mediaQuery.size.height * maxHeight;
+    final theme = context.watch<ThemeProvider>();
+    final isDark = theme.isDark;
+    final palette = theme.currentPalette;
 
     return Container(
       constraints: BoxConstraints(maxHeight: sheetHeight),
@@ -49,7 +54,7 @@ class GlassSheet extends StatelessWidget {
         borderRadius: const BorderRadius.vertical(top: Radius.circular(GlassTokens.radiusSheet)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.4),
+            color: Colors.black.withValues(alpha: isDark ? 0.45 : 0.14),
             blurRadius: 32,
             offset: const Offset(0, -8),
           ),
@@ -61,12 +66,12 @@ class GlassSheet extends StatelessWidget {
           filter: ImageFilter.blur(sigmaX: GlassTokens.blurStrong, sigmaY: GlassTokens.blurStrong),
           child: Container(
             decoration: BoxDecoration(
-              color: const Color(0xFF121417).withOpacity(0.85),
+              color: palette.cardBackground.withValues(alpha: isDark ? 0.94 : 0.97),
               borderRadius: const BorderRadius.vertical(top: Radius.circular(GlassTokens.radiusSheet)),
               border: Border(
-                top: BorderSide(color: Colors.white.withOpacity(0.35), width: 1.2),
-                left: BorderSide(color: Colors.white.withOpacity(0.15), width: 1),
-                right: BorderSide(color: Colors.white.withOpacity(0.15), width: 1),
+                top: BorderSide(color: palette.crispBorderColor(isDark), width: 1.2),
+                left: BorderSide(color: palette.crispBorderColor(isDark).withValues(alpha: 0.5), width: 1),
+                right: BorderSide(color: palette.crispBorderColor(isDark).withValues(alpha: 0.5), width: 1),
               ),
             ),
             child: SafeArea(
@@ -81,32 +86,36 @@ class GlassSheet extends StatelessWidget {
                       width: 36,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: Colors.white38,
+                        color: palette.secondaryText.withValues(alpha: 0.38),
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
                   ),
 
                   // Optional Header Title
-                  if (title != null)
+                  if (title != null || trailing != null)
                     Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
                       child: Row(
                         children: [
-                          Expanded(
-                            child: Text(
-                              title!,
-                              style: const TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
+                          if (title != null)
+                            Expanded(
+                              child: Text(
+                                title!,
+                                style: TextStyle(
+                                  fontFamily: 'serif',
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.bold,
+                                  color: palette.primaryText,
+                                ),
                               ),
                             ),
-                          ),
                           if (trailing != null) trailing!,
                         ],
                       ),
                     ),
+                  if (title != null || trailing != null)
+                    Divider(color: palette.crispBorderColor(isDark), height: 1),
 
                   Flexible(child: child),
                 ],

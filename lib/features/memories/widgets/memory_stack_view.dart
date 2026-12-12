@@ -385,7 +385,7 @@ class _MemoryStackViewState extends State<MemoryStackView> {
           crossAxisCount: 2,
           crossAxisSpacing: 16,
           mainAxisSpacing: 16,
-          childAspectRatio: 0.80,
+          childAspectRatio: 0.72,
         ),
         itemCount: memories.length,
         itemBuilder: (context, index) {

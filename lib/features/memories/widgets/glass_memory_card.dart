@@ -91,70 +91,137 @@ class GlassMemoryCard extends StatelessWidget {
             ? const Color(0xFF132238).withValues(alpha: 0.24)
             : const Color(0xFF13281E).withValues(alpha: 0.18);
 
+    final photoCover = (memory.coverUrl != null && memory.coverUrl!.isNotEmpty)
+        ? memory.coverUrl!
+        : memory.mediaUrl;
+    final bookRadius = BorderRadius.only(
+      topLeft: const Radius.circular(6),
+      bottomLeft: const Radius.circular(6),
+      topRight: Radius.circular(radius.clamp(14.0, 22.0)),
+      bottomRight: Radius.circular(radius.clamp(14.0, 22.0)),
+    );
+    final innerCoverRadius = BorderRadius.only(
+      topLeft: const Radius.circular(3),
+      bottomLeft: const Radius.circular(3),
+      topRight: Radius.circular((radius.clamp(14.0, 22.0) - 5.0).clamp(6.0, 18.0)),
+      bottomRight: Radius.circular((radius.clamp(14.0, 22.0) - 5.0).clamp(6.0, 18.0)),
+    );
+    final spineColor = Color.lerp(
+      palette.cardBackground,
+      palette.accentColor,
+      isDark ? 0.30 : 0.24,
+    )!;
+
     Widget content = Container(
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF141722) : const Color(0xFF1E1B18),
-        borderRadius: BorderRadius.circular(radius),
+        color: palette.cardBackground,
+        borderRadius: bookRadius,
         border: Border.all(
-          color: palette.crispBorderColor(isDark).withValues(alpha: stitched ? 0.42 : 1.0),
-          width: 1.0,
+          color: palette.crispBorderColor(isDark).withValues(alpha: stitched ? 0.45 : 1.0),
+          width: 1.2,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.34 : 0.08),
-            blurRadius: 18,
-            offset: const Offset(0, 7),
+            color: Colors.black.withValues(alpha: isDark ? 0.36 : 0.12),
+            blurRadius: 16,
+            offset: const Offset(2, 6),
           ),
         ],
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular((radius - 1.0).clamp(0.0, 999.0)),
-        child: Stack(
-          fit: StackFit.expand,
+        borderRadius: bookRadius,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // 1. Unified Media Surface
-            if (isPhoto && memory.mediaUrl.isNotEmpty)
-              Stack(
-                fit: StackFit.expand,
-                children: [
-                  // Blurred darkened copy filling the entire card
-                  ImageFiltered(
-                    imageFilter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-                    child: CachedNetworkImage(
-                      imageUrl: memory.mediaUrl,
-                      memCacheWidth: 300,
-                      fit: BoxFit.cover,
-                      placeholder: (_, __) => Container(
-                        color: isDark ? const Color(0xFF141722) : const Color(0xFF26211C),
-                      ),
-                      errorWidget: (_, __, ___) => Container(
-                        color: isDark ? const Color(0xFF141722) : const Color(0xFF26211C),
-                      ),
-                    ),
+            // Bound Book Spine Edge (themed)
+            Container(
+              width: 10,
+              decoration: BoxDecoration(
+                color: spineColor,
+                border: Border(
+                  right: BorderSide(
+                    color: palette.crispBorderColor(isDark).withValues(alpha: 0.55),
+                    width: 1.0,
                   ),
-                  Container(color: Colors.black.withValues(alpha: 0.28)),
-                  Container(color: typeTintOverlay),
-                  // Full uncropped photo centered in BoxFit.contain
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(6, 6, 6, 42),
-                    child: Center(
-                      child: CachedNetworkImage(
-                        imageUrl: memory.mediaUrl,
-                        memCacheWidth: 600,
-                        fit: BoxFit.contain,
-                        placeholder: (_, __) => const Center(
-                          child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.terra),
-                        ),
-                        errorWidget: (_, __, ___) => Icon(
-                          Icons.broken_image,
-                          size: 28,
-                          color: Colors.white.withValues(alpha: 0.45),
-                        ),
-                      ),
-                    ),
+                ),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  Container(
+                    width: 4,
+                    height: 1.5,
+                    color: palette.accentColor.withValues(alpha: 0.55),
+                  ),
+                  Container(
+                    width: 4,
+                    height: 1.5,
+                    color: palette.accentColor.withValues(alpha: 0.55),
                   ),
                 ],
-              )
+              ),
+            ),
+            // Book Cover Page Frame (partial theme border around cover art)
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(5, 6, 6, 6),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: isDark ? const Color(0xFF141722) : const Color(0xFF1E1B18),
+                    borderRadius: innerCoverRadius,
+                    border: Border.all(
+                      color: palette.accentColor.withValues(alpha: 0.38),
+                      width: 1.0,
+                    ),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: innerCoverRadius,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        // 1. Unified Media Surface
+                        if (isPhoto && photoCover.isNotEmpty)
+                          Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              // Blurred darkened copy filling the entire cover
+                              ImageFiltered(
+                                imageFilter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                                child: CachedNetworkImage(
+                                  imageUrl: photoCover,
+                                  memCacheWidth: 300,
+                                  fit: BoxFit.cover,
+                                  placeholder: (_, __) => Container(
+                                    color: isDark ? const Color(0xFF141722) : const Color(0xFF26211C),
+                                  ),
+                                  errorWidget: (_, __, ___) => Container(
+                                    color: isDark ? const Color(0xFF141722) : const Color(0xFF26211C),
+                                  ),
+                                ),
+                              ),
+                              Container(color: Colors.black.withValues(alpha: 0.28)),
+                              Container(color: typeTintOverlay),
+                              // Full uncropped photo/cover centered in BoxFit.contain
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(6, 6, 6, 44),
+                                child: Center(
+                                  child: CachedNetworkImage(
+                                    imageUrl: photoCover,
+                                    memCacheWidth: 600,
+                                    fit: BoxFit.contain,
+                                    placeholder: (_, __) => const Center(
+                                      child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.terra),
+                                    ),
+                                    errorWidget: (_, __, ___) => Icon(
+                                      Icons.broken_image,
+                                      size: 28,
+                                      color: Colors.white.withValues(alpha: 0.45),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          )
             else if (isVideo && memory.mediaUrl.isNotEmpty)
               Stack(
                 fit: StackFit.expand,
@@ -594,6 +661,13 @@ class GlassMemoryCard extends StatelessWidget {
           ],
         ),
       ),
+    ),
+    ),
+    ),
+    ),
+    ],
+    ),
+    ),
     );
 
     if (stitched) {

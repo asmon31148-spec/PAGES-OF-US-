@@ -695,7 +695,7 @@ class _AddMemoryDialogState extends State<AddMemoryDialog> {
             ),
           ],
 
-          if (_selectedType == AddMemoryType.video || _selectedType == AddMemoryType.voice) ...[
+          if (_selectedType != AddMemoryType.none) ...[
             const SizedBox(height: 10),
             GestureDetector(
               onTap: _pickCoverImage,

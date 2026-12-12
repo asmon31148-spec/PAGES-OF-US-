@@ -423,47 +423,43 @@ class _EditMemorySheetBodyState extends State<_EditMemorySheetBody> {
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
               ),
             ),
-            if (widget.memory.mediaType == 'video' || widget.memory.mediaType == 'audio') ...[
-              const SizedBox(height: 12),
-              GestureDetector(
-                onTap: _pickCover,
-                child: Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: palette.subtleFillColor(isDark),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: palette.crispBorderColor(isDark)),
-                  ),
-                  child: Row(
-                    children: [
-                      if (_newCoverFile != null)
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(8),
-                          child: Image.file(_newCoverFile!, width: 42, height: 42, fit: BoxFit.cover),
-                        )
-                      else
-                        Icon(Icons.image_outlined, color: palette.accentColor, size: 24),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          _newCoverFile != null
-                              ? 'New Cover Image Selected ✨'
-                              : (widget.memory.mediaType == 'audio'
-                                  ? 'Change Audio Cover Image'
-                                  : 'Change Video Cover Thumbnail'),
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: palette.primaryText,
-                          ),
+            const SizedBox(height: 12),
+            GestureDetector(
+              onTap: _pickCover,
+              child: Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: palette.subtleFillColor(isDark),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: palette.crispBorderColor(isDark)),
+                ),
+                child: Row(
+                  children: [
+                    if (_newCoverFile != null)
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: Image.file(_newCoverFile!, width: 42, height: 42, fit: BoxFit.cover),
+                      )
+                    else
+                      Icon(Icons.image_outlined, color: palette.accentColor, size: 24),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        _newCoverFile != null
+                            ? 'New Book Cover Selected ✨'
+                            : 'Change Book Cover Image',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: palette.primaryText,
                         ),
                       ),
-                      Icon(Icons.chevron_right_rounded, color: palette.secondaryText),
-                    ],
-                  ),
+                    ),
+                    Icon(Icons.chevron_right_rounded, color: palette.secondaryText),
+                  ],
                 ),
               ),
-            ],
+            ),
             const SizedBox(height: 16),
             SizedBox(
               width: double.infinity,
