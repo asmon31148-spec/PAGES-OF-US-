@@ -288,6 +288,7 @@ class WatchCallService {
   /// Start a video call (Offer creation)
   Future<void> startCall({required String roomCode, required String myUid, required String myName}) async {
     try {
+      _cleanUpLocalCall();
       _currentRoomCode = roomCode.trim().toUpperCase();
       _myUid = myUid;
       _myName = myName;
@@ -383,11 +384,17 @@ class WatchCallService {
 
       // 1. Fetch Offer from RTDB
       final snapshot = await _rtdb.ref('watchRooms/$_currentRoomCode/call').get();
-      if (!snapshot.exists || snapshot.value == null) return;
+      if (!_isAnsweringCall || !snapshot.exists || snapshot.value == null) {
+        _cleanUpLocalCall();
+        return;
+      }
 
       final data = snapshot.value as Map<dynamic, dynamic>;
       final offerMap = data['offer'] as Map<dynamic, dynamic>?;
-      if (offerMap == null) return;
+      if (data['state'] != 'calling' || offerMap == null) {
+        _cleanUpLocalCall();
+        return;
+      }
 
       // 2. Create Peer Connection
       _peerConnection = await createPeerConnection(_iceConfig);

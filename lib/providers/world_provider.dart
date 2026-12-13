@@ -2387,7 +2387,10 @@ class WorldProvider extends ChangeNotifier {
           .doc(spaceId)
           .collection('features')
           .doc('locations')
-          .delete();
+          .set({
+            'locations': FieldValue.delete(),
+            'updatedAt': DateTime.now().toIso8601String(),
+          }, SetOptions(merge: true));
     } catch (_) {}
   }
 

@@ -431,14 +431,12 @@ class NotificationService {
         actions: _careActions,
         allowDuringQuietHours: true,
       );
-      await _localNotifications.zonedSchedule(
-        60000 + (careNotificationIdFor(careId) - 70000).abs(),
-        title,
-        body,
-        when,
-        NotificationDetails(android: details),
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-        uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+      await _zonedScheduleWithFallback(
+        id: 60000 + (careNotificationIdFor(careId) - 70000).abs(),
+        title: title,
+        body: body,
+        scheduledDate: when,
+        notificationDetails: NotificationDetails(android: details),
         payload: 'daily_care:$careId',
       );
     } catch (_) {}
@@ -513,14 +511,12 @@ class NotificationService {
       var morning = tz.TZDateTime(tz.local, now.year, now.month, now.day, 9, 0);
       if (morning.isBefore(now)) morning = morning.add(const Duration(days: 1));
 
-      await _localNotifications.zonedSchedule(
-        80001,
-        morningCopy.title,
-        morningCopy.body,
-        morning,
-        NotificationDetails(android: calmDetails),
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-        uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+      await _zonedScheduleWithFallback(
+        id: 80001,
+        title: morningCopy.title,
+        body: morningCopy.body,
+        scheduledDate: morning,
+        notificationDetails: NotificationDetails(android: calmDetails),
         matchDateTimeComponents: DateTimeComponents.time,
         payload: 'tab_0',
       );
@@ -532,14 +528,12 @@ class NotificationService {
           .add(Duration(minutes: randomMinutesOffset));
       if (catchUp.isBefore(now)) catchUp = catchUp.add(const Duration(days: 1));
 
-      await _localNotifications.zonedSchedule(
-        80005,
-        afternoonCopy.title,
-        afternoonCopy.body,
-        catchUp,
-        NotificationDetails(android: calmDetails),
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-        uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+      await _zonedScheduleWithFallback(
+        id: 80005,
+        title: afternoonCopy.title,
+        body: afternoonCopy.body,
+        scheduledDate: catchUp,
+        notificationDetails: NotificationDetails(android: calmDetails),
         matchDateTimeComponents: DateTimeComponents.time,
         payload: 'touch',
       );
@@ -548,14 +542,12 @@ class NotificationService {
       var evening = tz.TZDateTime(tz.local, now.year, now.month, now.day, 21, 15);
       if (evening.isBefore(now)) evening = evening.add(const Duration(days: 1));
 
-      await _localNotifications.zonedSchedule(
-        80003,
-        eveningCopy.title,
-        eveningCopy.body,
-        evening,
-        NotificationDetails(android: calmDetails),
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-        uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+      await _zonedScheduleWithFallback(
+        id: 80003,
+        title: eveningCopy.title,
+        body: eveningCopy.body,
+        scheduledDate: evening,
+        notificationDetails: NotificationDetails(android: calmDetails),
         matchDateTimeComponents: DateTimeComponents.time,
         payload: 'daily_sync',
       );
@@ -683,14 +675,12 @@ class NotificationService {
           ? ' — "$memoryCaption"'
           : '';
 
-      await _localNotifications.zonedSchedule(
-        90002,
-        '📖 A Page from Our Story...',
-        'Remember this moment? "$memoryTitle"$cleanCaption ✨ Tap to relive it together.',
-        scheduled,
-        const NotificationDetails(android: androidDetails),
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-        uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+      await _zonedScheduleWithFallback(
+        id: 90002,
+        title: '📖 A Page from Our Story...',
+        body: 'Remember this moment? "$memoryTitle"$cleanCaption ✨ Tap to relive it together.',
+        scheduledDate: scheduled,
+        notificationDetails: const NotificationDetails(android: androidDetails),
         matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
         payload: 'memory_$memoryId',
       );
@@ -999,38 +989,38 @@ class NotificationService {
   }) async {
     if (unlockDateTime.isBefore(DateTime.now())) return;
 
-    _configureLocalTimeZone();
-    final id = 100000 + (capsuleId.hashCode.abs() % 100000);
-    final scheduledDate = tz.TZDateTime.from(unlockDateTime, tz.local);
-
-    final lower = title.toLowerCase();
-    String notifTitle;
-    String notifBody;
-
-    if (lower.contains('birthday') || lower.contains('bday')) {
-      notifTitle = '🎂 Happy Birthday, my love! ✨';
-      notifBody = 'Your secret birthday vault "$title" is now waiting for you! Open it to reveal your surprise 🎁💖';
-    } else if (lower.contains('meet') || lower.contains('anniversary') || lower.contains('first date')) {
-      notifTitle = '🥂 Happy Meet Day & Anniversary! 💫';
-      notifBody = 'Our special celebration vault "$title" is finally unlocked! Step inside to relive our magic ✨';
-    } else if (lower.contains('valentine') || lower.contains('vday')) {
-      notifTitle = '🌹 Happy Valentine’s Day, sweetheart! ❤️';
-      notifBody = 'A treasure box of love "$title" has unlocked for you! Enter your 6-digit key to see your surprise 💌';
-    } else if (lower.contains('christmas') || lower.contains('new year')) {
-      notifTitle = '🎄 Warm Holiday Wishes, my heart! ✨';
-      notifBody = 'Your holiday vault "$title" has unlocked. Open it to celebrate together ❄️💖';
-    } else {
-      notifTitle = '🗝️ Your Secret Vault is Ready!';
-      notifBody = 'The countdown for "$title" has ended. It\'s patiently waiting for you — open the vault to reveal it ✨';
-    }
-
     try {
-      await _localNotifications.zonedSchedule(
-        id,
-        notifTitle,
-        notifBody,
-        scheduledDate,
-        const NotificationDetails(
+      _configureLocalTimeZone();
+      final id = _vaultNotificationIdFor(capsuleId);
+      final scheduledDate = tz.TZDateTime.from(unlockDateTime, tz.local);
+
+      final lower = title.toLowerCase();
+      String notifTitle;
+      String notifBody;
+
+      if (lower.contains('birthday') || lower.contains('bday')) {
+        notifTitle = '🎂 Happy Birthday, my love! ✨';
+        notifBody = 'Your secret birthday vault "$title" is now waiting for you! Open it to reveal your surprise 🎁💖';
+      } else if (lower.contains('meet') || lower.contains('anniversary') || lower.contains('first date')) {
+        notifTitle = '🥂 Happy Meet Day & Anniversary! 💫';
+        notifBody = 'Our special celebration vault "$title" is finally unlocked! Step inside to relive our magic ✨';
+      } else if (lower.contains('valentine') || lower.contains('vday')) {
+        notifTitle = '🌹 Happy Valentine’s Day, sweetheart! ❤️';
+        notifBody = 'A treasure box of love "$title" has unlocked for you! Enter your 6-digit key to see your surprise 💌';
+      } else if (lower.contains('christmas') || lower.contains('new year')) {
+        notifTitle = '🎄 Warm Holiday Wishes, my heart! ✨';
+        notifBody = 'Your holiday vault "$title" has unlocked. Open it to celebrate together ❄️💖';
+      } else {
+        notifTitle = '🗝️ Your Secret Vault is Ready!';
+        notifBody = 'The countdown for "$title" has ended. It\'s patiently waiting for you — open the vault to reveal it ✨';
+      }
+
+      await _zonedScheduleWithFallback(
+        id: id,
+        title: notifTitle,
+        body: notifBody,
+        scheduledDate: scheduledDate,
+        notificationDetails: const NotificationDetails(
           android: AndroidNotificationDetails(
             vaultChannelId,
             vaultChannelName,
@@ -1044,9 +1034,6 @@ class NotificationService {
             styleInformation: BigTextStyleInformation(''),
           ),
         ),
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-        uiLocalNotificationDateInterpretation:
-            UILocalNotificationDateInterpretation.absoluteTime,
         payload: 'vault_$capsuleId',
       );
       debugPrint('Scheduled smart vault unlock notification for $scheduledDate (ID: $id)');
@@ -1056,8 +1043,9 @@ class NotificationService {
   }
 
   static Future<void> cancelScheduledVaultNotification(String capsuleId) async {
-    final id = capsuleId.hashCode.abs() % 100000;
-    await _localNotifications.cancel(id);
+    await _localNotifications.cancel(_vaultNotificationIdFor(capsuleId));
+    await _localNotifications.cancel(100000 + (capsuleId.hashCode.abs() % 100000));
+    await _localNotifications.cancel(capsuleId.hashCode.abs() % 100000);
   }
 
   // =========================================================================
@@ -1096,14 +1084,12 @@ class NotificationService {
         styleInformation: BigTextStyleInformation(''),
       );
 
-      await _localNotifications.zonedSchedule(
-        notifId,
-        'Don\'t leave $partnerNickname hanging! 🙈',
-        'Tonight\'s question is still locked without your answer. Go break the wax seal together before midnight 🕯️🔥',
-        scheduled,
-        const NotificationDetails(android: androidDetails),
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-        uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+      await _zonedScheduleWithFallback(
+        id: notifId,
+        title: 'Don\'t leave $partnerNickname hanging! 🙈',
+        body: 'Tonight\'s question is still locked without your answer. Go break the wax seal together before midnight 🕯️🔥',
+        scheduledDate: scheduled,
+        notificationDetails: const NotificationDetails(android: androidDetails),
         matchDateTimeComponents: DateTimeComponents.time,
         payload: 'daily_sync',
       );
@@ -1199,14 +1185,12 @@ class NotificationService {
           ? 'You and your partner have $pendingGoalsCount milestones in progress! Take one cute little step together today 💫'
           : 'All shared goals conquered! Dream up your next big romantic adventure together today 🥂✨';
 
-      await _localNotifications.zonedSchedule(
-        90009,
-        '🎯 Weekly Dream Check-In',
-        notifBody,
-        scheduled,
-        const NotificationDetails(android: androidDetails),
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-        uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+      await _zonedScheduleWithFallback(
+        id: 90009,
+        title: '🎯 Weekly Dream Check-In',
+        body: notifBody,
+        scheduledDate: scheduled,
+        notificationDetails: const NotificationDetails(android: androidDetails),
         matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
         payload: 'couple_goals',
       );
@@ -1263,16 +1247,14 @@ class NotificationService {
         color: _brandColor,
       );
 
-      await _localNotifications.zonedSchedule(
-        777777,
-        'Weekly Touch Recap ❤️',
-        'You and $partnerNickname shared $weeklyTouches touches this week! Send a quick poke to say you miss them ⚡💛',
-        scheduled,
-        const NotificationDetails(android: androidDetails),
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-        uiLocalNotificationDateInterpretation:
-            UILocalNotificationDateInterpretation.absoluteTime,
+      await _zonedScheduleWithFallback(
+        id: 777777,
+        title: 'Weekly Touch Recap ❤️',
+        body: 'You and $partnerNickname shared $weeklyTouches touches this week! Send a quick poke to say you miss them ⚡💛',
+        scheduledDate: scheduled,
+        notificationDetails: const NotificationDetails(android: androidDetails),
         matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
+        payload: 'touch',
       );
     } catch (_) {}
   }
@@ -1322,15 +1304,59 @@ class NotificationService {
     return '${hour.toString().padLeft(2, '0')}:$minute $period';
   }
 
+  static int _stableFnv1a(String value) {
+    int hash = 0x811c9dc5;
+    for (int i = 0; i < value.length; i++) {
+      hash ^= value.codeUnitAt(i);
+      hash = (hash * 0x01000193) & 0x7fffffff;
+    }
+    return hash;
+  }
+
+  static int _vaultNotificationIdFor(String capsuleId) {
+    return 100000 + (_stableFnv1a(capsuleId) % 100000);
+  }
+
+  static Future<void> _zonedScheduleWithFallback({
+    required int id,
+    required String title,
+    required String body,
+    required tz.TZDateTime scheduledDate,
+    required NotificationDetails notificationDetails,
+    DateTimeComponents? matchDateTimeComponents,
+    String? payload,
+  }) async {
+    try {
+      await _localNotifications.zonedSchedule(
+        id,
+        title,
+        body,
+        scheduledDate,
+        notificationDetails,
+        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+        matchDateTimeComponents: matchDateTimeComponents,
+        payload: payload,
+      );
+    } catch (_) {
+      await _localNotifications.zonedSchedule(
+        id,
+        title,
+        body,
+        scheduledDate,
+        notificationDetails,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+        matchDateTimeComponents: matchDateTimeComponents,
+        payload: payload,
+      );
+    }
+  }
+
   /// Deterministic 32-bit FNV-1a notification ID in range 70000 - 79999
   /// so care reminders keep the same ID across isolates and restarts.
   static int careNotificationIdFor(String itemId) {
-    int hash = 0x811c9dc5;
-    for (int i = 0; i < itemId.length; i++) {
-      hash ^= itemId.codeUnitAt(i);
-      hash = (hash * 0x01000193) & 0x7fffffff;
-    }
-    return 70000 + (hash % 9999);
+    return 70000 + (_stableFnv1a(itemId) % 9999);
   }
 
   /// Schedules local exact repeating alarms on the device for daily care items,

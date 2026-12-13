@@ -1787,6 +1787,7 @@ class StageProvider extends ChangeNotifier {
   }
 
   Future<bool> _syncGoalsToCloud(String spaceId) async {
+    if (spaceId.isEmpty) return false;
     final supabase = SupabaseService.client;
     final tombstones = DeletedIdsStore.getIds('goals');
     if (supabase != null) {
@@ -2489,6 +2490,8 @@ class StageProvider extends ChangeNotifier {
     _heartbeatSub?.cancel();
     _touchStatsSub?.cancel();
     _gentleModeSub?.cancel();
+    heartbeatPulseNotifier.dispose();
+    isHeartbeatActiveNotifier.dispose();
     super.dispose();
   }
 }

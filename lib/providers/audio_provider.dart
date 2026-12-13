@@ -247,6 +247,8 @@ class AudioProvider extends ChangeNotifier {
     _songs = [];
     _deletedSongIds.clear();
     _favoriteSongIds.clear();
+    _categoryCache.clear();
+    _upNextRecommendations.clear();
     _playlists.clear();
     _playlists.addAll([
       PlaylistItem(id: 'pl_1', title: 'Calm evenings', coverColor: const Color(0xFF2DD4BF), songIds: []),
@@ -2126,6 +2128,7 @@ class AudioProvider extends ChangeNotifier {
       p.dispose();
     }
     _syncChannel?.unsubscribe();
+    songPositionNotifier.dispose();
     super.dispose();
   }
 }

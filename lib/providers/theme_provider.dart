@@ -6,6 +6,7 @@ import '../data/services/supabase_service.dart';
 import '../core/theme/theme_registry.dart';
 import '../core/theme/models/app_theme_data.dart';
 import '../core/theme/models/theme_palette.dart';
+import 'auth_provider.dart';
 
 /// Central state manager for the Shared Live Couple Theme System.
 /// Features:
@@ -52,6 +53,19 @@ class ThemeProvider extends ChangeNotifier {
 
   ThemeProvider() {
     _loadFromLocalCache();
+    AuthProvider.registerSignOutHook(resetState);
+  }
+
+  void resetState() {
+    SupabaseService.setThemeUpdateListener(null);
+    _realtimeChannel?.unsubscribe();
+    _realtimeChannel = null;
+    _activeSpaceId = null;
+    _activeUserId = null;
+    _lastUpdatedAt = null;
+    _lastUpdatedByName = null;
+    _loadFromLocalCache();
+    notifyListeners();
   }
 
   void _loadFromLocalCache() {

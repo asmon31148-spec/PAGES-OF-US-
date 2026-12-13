@@ -113,10 +113,11 @@ service cloud.firestore {
     // ===============================================================
 
     // 1. User Profiles (/users/{userId})
-    // Readable by authenticated partners to discover nicknames and avatars;
-    // Writable ONLY by the document owner (request.auth.uid == userId).
+    // Single-doc get allowed for authenticated partners to read partner nickname/avatar;
+    // list queries are blocked to prevent scraping all users.
     match /users/{userId} {
-      allow read: if isAuthenticated();
+      allow get: if isAuthenticated();
+      allow list: if false;
 
       allow create: if isOwner(userId) &&
         (!('id' in request.resource.data) || request.resource.data.id == userId);
@@ -184,26 +185,29 @@ service cloud.firestore {
       }
     }
 
-    // 3. Application Content (/app_content/{contentId})
-    // Pinned notes, mood aura, blind thoughts, and shared feature fallbacks
+    // 3. Legacy top-level /app_content and /memories are unused by the app;
+    // lock them down so no client can read or write arbitrary documents.
     match /app_content/{contentId} {
-      allow read, write: if isAuthenticated();
+      allow read, write: if false;
     }
 
-    // 4. Shared Memories Collection (/memories/{memoryId})
+    // 4. Legacy Shared Memories Collection (/memories/{memoryId})
     match /memories/{memoryId} {
-      allow read, write: if isAuthenticated();
+      allow read, write: if false;
     }
 
     // 5. Pair Codes Registry (/pair_codes/{pairCode})
-    // Maps 6-digit codes to space IDs during partner connection
+    // Maps 6-digit codes to space IDs during partner connection.
+    // Only exact document get is allowed (no list scraping).
     match /pair_codes/{pairCode} {
-      allow read: if isAuthenticated();
+      allow get: if isAuthenticated();
+      allow list: if false;
 
       allow create: if isAuthenticated() &&
         (!('creatorId' in request.resource.data) || request.resource.data.creatorId == request.auth.uid);
 
-      allow update: if isAuthenticated();
+      allow update: if isAuthenticated() &&
+        ('creatorId' in resource.data && resource.data.creatorId == request.auth.uid);
 
       allow delete: if isAuthenticated() &&
         ('creatorId' in resource.data && resource.data.creatorId == request.auth.uid);

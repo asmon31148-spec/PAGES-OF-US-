@@ -171,7 +171,7 @@ class SanctuaryLocationService : Service(), LocationListener, SensorEventListene
         registerLocationListeners()
         registerStateReceiver()
         registerStepSensor()
-        return START_STICKY
+        return START_NOT_STICKY
     }
 
     override fun onDestroy() {

@@ -328,16 +328,21 @@ class WatchVideoService {
               .toList()
             ..sort((a, b) =>
                 ((b['height'] as num?)?.toInt() ?? 0).compareTo((a['height'] as num?)?.toInt() ?? 0));
-          for (int i = 0; i < sortedFormats.length && i < 3; i++) {
-            final f = sortedFormats[i];
+          final topFormats = sortedFormats.take(3).toList();
+          final probed = await Future.wait(topFormats.map((f) async {
             final url = f['url']?.toString();
-            if (url == null || url.isEmpty) continue;
+            if (url == null || url.isEmpty) return null;
+            return await _probePlayableHeaders(url, headers);
+          }));
+          for (int i = 0; i < topFormats.length; i++) {
+            final workingHeaders = probed[i];
+            if (workingHeaders == null) continue;
+            final f = topFormats[i];
+            final url = f['url']!.toString();
             final h = (f['height'] as num?)?.toInt() ?? 360;
             final qLabel = f['qualityLabel']?.toString().isNotEmpty == true
                 ? f['qualityLabel'].toString()
                 : '${h}p';
-            final workingHeaders = await _probePlayableHeaders(url, headers);
-            if (workingHeaders == null) continue;
             results.add(WatchStreamSource(
               url: url,
               headers: workingHeaders,
@@ -405,14 +410,14 @@ class WatchVideoService {
       'https://pipedapi.adminforge.de',
       'https://api.piped.private.coffee',
     ];
-    for (final host in pipedHosts) {
+    final hostResults = await Future.wait(pipedHosts.map((host) async {
       try {
         final res = await http
             .get(Uri.parse('$host/streams/$videoId'))
             .timeout(const Duration(seconds: 4));
-        if (res.statusCode != 200) continue;
+        if (res.statusCode != 200) return <WatchStreamSource>[];
         final data = jsonDecode(res.body);
-        if (data is! Map) continue;
+        if (data is! Map) return <WatchStreamSource>[];
 
         final out = <WatchStreamSource>[];
         final hls = data['hls']?.toString();
@@ -445,8 +450,13 @@ class WatchVideoService {
             ));
           }
         }
-        if (out.isNotEmpty) return out;
-      } catch (_) {}
+        return out;
+      } catch (_) {
+        return <WatchStreamSource>[];
+      }
+    }));
+    for (final list in hostResults) {
+      if (list.isNotEmpty) return list;
     }
     return [];
   }
