@@ -27,8 +27,24 @@ class _PlayroomHubScreenState extends State<PlayroomHubScreen> {
   final _rtdb = PlayroomRtdbService.instance;
   bool _weeklyLeaderboard = true;
   Timer? _presenceTicker;
+  final ValueNotifier<int> _clockTick = ValueNotifier<int>(0);
   String? _myUid;
   String? _partnerUid;
+  String? _boundPartnerUid;
+  Stream<PlayroomPresence>? _partnerPresStream;
+  Stream<Map<String, dynamic>>? _lobbiesStream;
+  Stream<Map<String, dynamic>>? _statsStream;
+
+  void _ensureStreams(String partnerUid) {
+    if (_lobbiesStream == null) {
+      _lobbiesStream = _rtdb.streamAllLobbies().asBroadcastStream();
+      _statsStream = _rtdb.streamStats().asBroadcastStream();
+    }
+    if (_boundPartnerUid != partnerUid || _partnerPresStream == null) {
+      _boundPartnerUid = partnerUid;
+      _partnerPresStream = _rtdb.streamPresence(partnerUid).asBroadcastStream();
+    }
+  }
 
   @override
   void initState() {
@@ -44,13 +60,14 @@ class _PlayroomHubScreenState extends State<PlayroomHubScreen> {
       }
     });
     _presenceTicker = Timer.periodic(const Duration(seconds: 5), (_) {
-      if (mounted) setState(() {});
+      if (mounted) _clockTick.value++;
     });
   }
 
   @override
   void dispose() {
     _presenceTicker?.cancel();
+    _clockTick.dispose();
     _rtdb.leavePlayroomPresence();
     super.dispose();
   }
@@ -70,6 +87,7 @@ class _PlayroomHubScreenState extends State<PlayroomHubScreen> {
     final partnerName =
         partner?.nickname.isNotEmpty == true ? partner!.nickname : 'Partner';
     final spaceId = auth.space?.id ?? '';
+    _ensureStreams(partnerUid);
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -134,7 +152,7 @@ class _PlayroomHubScreenState extends State<PlayroomHubScreen> {
 
               Expanded(
                 child: StreamBuilder<PlayroomPresence>(
-                  stream: _rtdb.streamPresence(partnerUid),
+                  stream: _partnerPresStream,
                   builder: (context, partnerPresSnap) {
                     final partnerPres = partnerPresSnap.data ??
                         PlayroomPresence(
@@ -147,13 +165,14 @@ class _PlayroomHubScreenState extends State<PlayroomHubScreen> {
                     final partnerLive = partnerPres.isLiveInPlayroom(serverNow);
 
                     return StreamBuilder<Map<String, dynamic>>(
-                      stream: _rtdb.streamAllLobbies(),
+                      stream: _lobbiesStream,
                       builder: (context, lobbiesSnap) {
                         final lobbies = lobbiesSnap.data ?? const {};
                         return StreamBuilder<Map<String, dynamic>>(
-                          stream: _rtdb.streamStats(),
+                          stream: _statsStream,
                           builder: (context, statsSnap) {
-                            final statsLoading =
+                            final statsLoading = !statsSnap.hasData &&
+                                !statsSnap.hasError &&
                                 statsSnap.connectionState == ConnectionState.waiting;
                             final stats = statsSnap.data ?? const {};
 
@@ -163,16 +182,22 @@ class _PlayroomHubScreenState extends State<PlayroomHubScreen> {
                               ),
                               padding: const EdgeInsets.fromLTRB(16, 6, 16, 28),
                               children: [
-                                // 2. Presence Strip
-                                _buildPresenceStrip(
-                                  palette: palette,
-                                  isDark: isDark,
-                                  myName: myName,
-                                  myAvatar: myUser?.avatarUrl,
-                                  partnerName: partnerName,
-                                  partnerAvatar: partner?.avatarUrl,
-                                  partnerPresence: partnerPres,
-                                  serverNow: serverNow,
+                                // 2. Presence Strip (updates independently via _clockTick)
+                                ValueListenableBuilder<int>(
+                                  valueListenable: _clockTick,
+                                  builder: (_, __, ___) {
+                                    final now = _rtdb.serverNowMs;
+                                    return _buildPresenceStrip(
+                                      palette: palette,
+                                      isDark: isDark,
+                                      myName: myName,
+                                      myAvatar: myUser?.avatarUrl,
+                                      partnerName: partnerName,
+                                      partnerAvatar: partner?.avatarUrl,
+                                      partnerPresence: partnerPres,
+                                      serverNow: now,
+                                    );
+                                  },
                                 ),
                                 const SizedBox(height: 16),
 
@@ -622,13 +647,69 @@ class _PlayroomHubScreenState extends State<PlayroomHubScreen> {
     }
 
     if (lobby == null) {
-      await _rtdb.openLobby(
-        gameId: gameId,
-        hostUid: myUid,
-        hostName: myName,
-        spaceId: spaceId,
-        partnerIsLiveInPlayroom: partnerLive,
-      );
+      try {
+        await _rtdb
+            .openLobby(
+              gameId: gameId,
+              hostUid: myUid,
+              hostName: myName,
+              spaceId: spaceId,
+              partnerIsLiveInPlayroom: partnerLive,
+            )
+            .timeout(const Duration(seconds: 6));
+      } catch (e) {
+        if (!mounted) return;
+        final theme = context.read<ThemeProvider>();
+        final palette = theme.currentPalette;
+        final isDark = theme.isDark;
+        showDialog<void>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            backgroundColor: palette.cardBackground,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+              side: BorderSide(color: palette.crispBorderColor(isDark)),
+            ),
+            title: Text(
+              gameTitle,
+              style: TextStyle(fontFamily: 'serif', color: palette.primaryText),
+            ),
+            content: Text(
+              'Live Firebase RTDB lobby could not connect ($e).\n\n'
+              'An invite notification was still sent to $partnerName. '
+              'Make sure firebase_rtdb.rules.json is deployed and both UIDs are added under games/config/players in Firebase Console.\n\n'
+              'You can also open Practice / Tutorial mode right now!',
+              style: TextStyle(fontSize: 12.5, color: palette.secondaryText),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text('Close', style: TextStyle(color: palette.secondaryText)),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: palette.accentColor,
+                  foregroundColor: palette.onAccentText,
+                ),
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  _openGameScreen(
+                    gameId: gameId,
+                    matchId: 'tutorial',
+                    myUid: myUid,
+                    myName: myName,
+                    partnerUid: partnerUid,
+                    partnerName: partnerName,
+                    startTutorial: true,
+                  );
+                },
+                child: const Text('Play Tutorial'),
+              ),
+            ],
+          ),
+        );
+        return;
+      }
     }
 
     if (!mounted) return;

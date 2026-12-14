@@ -70,6 +70,7 @@ class SupabaseService {
   static Function(Map<String, dynamic> data)? _onDailyPrompt;
   static Function(Map<String, dynamic> data)? _onPinnedNote;
   static Function(Map<String, dynamic> data)? _onListenInvite;
+  static Function(Map<String, dynamic> data)? _onPlayroomInvite;
   static Function(Map<String, dynamic> data)? _onThemeUpdate;
   static Function(Map<String, dynamic> data)? _onGentleMode;
   static Function(Map<String, dynamic> data)? _onPlaylistsUpdate;
@@ -82,6 +83,10 @@ class SupabaseService {
   static Function(Map<String, dynamic> data)? _onRequestTelemetry;
   static Function(Map<String, dynamic> data)? _onSecretWhisper;
   static Function(Map<String, dynamic> data)? _onGeofenceEvent;
+
+  static void setPlayroomInviteListener(Function(Map<String, dynamic> data)? callback) {
+    _onPlayroomInvite = callback;
+  }
 
   static void setThemeUpdateListener(Function(Map<String, dynamic> data)? callback) {
     _onThemeUpdate = callback;
@@ -238,6 +243,11 @@ class SupabaseService {
     ch.onBroadcast(
       event: 'LISTEN_INVITE',
       callback: (payload) => _onListenInvite?.call(payload),
+    );
+
+    ch.onBroadcast(
+      event: 'PLAYROOM_INVITE',
+      callback: (payload) => _onPlayroomInvite?.call(payload),
     );
 
     ch.onBroadcast(

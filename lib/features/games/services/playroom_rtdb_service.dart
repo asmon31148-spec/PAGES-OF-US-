@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/foundation.dart';
 import '../../../data/services/firebase_service.dart';
+import '../../../data/services/supabase_service.dart';
 
 class PlayroomPresence {
   final String uid;
@@ -170,15 +171,6 @@ class PlayroomRtdbService {
     String? spaceId,
     bool partnerIsLiveInPlayroom = false,
   }) async {
-    await _root.child('lobby/$gameId').set({
-      'hostUid': hostUid,
-      'hostName': hostName,
-      'createdAt': ServerValue.timestamp,
-      'expiresAtMs': serverNowMs + const Duration(minutes: 5).inMilliseconds,
-      'status': 'waiting',
-      'ready': {hostUid: false},
-    });
-
     if (!partnerIsLiveInPlayroom && spaceId != null && spaceId.isNotEmpty) {
       unawaited(sendPlayroomInvitePush(
         spaceId: spaceId,
@@ -187,6 +179,15 @@ class PlayroomRtdbService {
         gameId: gameId,
       ));
     }
+
+    await _root.child('lobby/$gameId').set({
+      'hostUid': hostUid,
+      'hostName': hostName,
+      'createdAt': ServerValue.timestamp,
+      'expiresAtMs': serverNowMs + const Duration(minutes: 5).inMilliseconds,
+      'status': 'waiting',
+      'ready': {hostUid: false},
+    });
   }
 
   Future<void> cancelLobby(String gameId) async {
@@ -210,13 +211,26 @@ class PlayroomRtdbService {
     required String senderName,
     required String gameId,
   }) async {
+    final ts = serverNowMs;
+    try {
+      await SupabaseService.broadcastEvent(
+        spaceId: spaceId,
+        eventType: 'PLAYROOM_INVITE',
+        payload: {
+          'senderId': senderUid,
+          'senderName': senderName,
+          'gameId': gameId,
+          'tsMs': ts,
+        },
+      );
+    } catch (_) {}
     try {
       await FirebaseService.saveFeatureDoc(spaceId, 'playroom_invite', {
         'senderId': senderUid,
         'senderName': senderName,
         'gameId': gameId,
         'createdAt': DateTime.now().toIso8601String(),
-        'tsMs': serverNowMs,
+        'tsMs': ts,
       });
     } catch (e) {
       debugPrint('[PlayroomRtdb] invite push error: $e');

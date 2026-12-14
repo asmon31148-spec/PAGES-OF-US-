@@ -188,6 +188,7 @@ class StageProvider extends ChangeNotifier {
     _promptHistorySub?.cancel();
     _goalsSub?.cancel();
     _dailyCareSub?.cancel();
+    SupabaseService.setPlayroomInviteListener(null);
     _playroomInviteSub?.cancel();
     _pulseSub?.cancel();
     _heartbeatSub?.cancel();
@@ -587,7 +588,6 @@ class StageProvider extends ChangeNotifier {
     final partnerNickname = cachedPartner?['nickname']?.toString() ?? 'Partner';
 
     _dailyCareSub?.cancel();
-    _playroomInviteSub?.cancel();
     _dailyCareSub = FirebaseService.streamFeatureDoc(spaceId, 'daily_care_schedules').listen((snap) {
       if (snap.exists && snap.data() != null) {
         final data = snap.data()!;
@@ -646,6 +646,25 @@ class StageProvider extends ChangeNotifier {
       }
     });
     fetchDailyCare(spaceId, currentUserId: userId, partnerName: partnerNickname);
+
+    SupabaseService.setPlayroomInviteListener((data) {
+      final sender = data['senderId']?.toString();
+      final ts = (data['tsMs'] as num?)?.toInt() ?? 0;
+      if (sender != null && sender != userId && ts != _lastPlayroomInviteTs) {
+        _lastPlayroomInviteTs = ts;
+        final gameId = data['gameId']?.toString() ?? 'territory_grid';
+        final gameTitle = switch (gameId) {
+          'territory_grid' => 'Territory Grid',
+          'heist' => 'Heist',
+          'mind_meld' => 'Mind Meld',
+          _ => 'a game',
+        };
+        NotificationService.showInstantPlayroomInviteNotification(
+          partnerName: data['senderName']?.toString() ?? partnerNickname,
+          gameName: gameTitle,
+        );
+      }
+    });
 
     _playroomInviteSub?.cancel();
     _playroomInviteSub = FirebaseService.streamFeatureDoc(spaceId, 'playroom_invite').listen((snap) {
@@ -2520,6 +2539,7 @@ class StageProvider extends ChangeNotifier {
     _promptHistorySub?.cancel();
     _goalsSub?.cancel();
     _dailyCareSub?.cancel();
+    SupabaseService.setPlayroomInviteListener(null);
     _playroomInviteSub?.cancel();
     _pulseSub?.cancel();
     _heartbeatSub?.cancel();
