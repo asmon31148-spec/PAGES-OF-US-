@@ -1573,6 +1573,35 @@ class NotificationService {
     }
   }
 
+  /// Instant notification when partner invites to Our Playroom
+  static Future<void> showInstantPlayroomInviteNotification({
+    required String? partnerName,
+    required String gameName,
+  }) async {
+    try {
+      final name = (partnerName != null && partnerName.trim().isNotEmpty)
+          ? partnerName.trim()
+          : 'Your partner';
+      final androidDetails = _buildDetails(
+        channelId: careChannelId,
+        channelName: careChannelName,
+        importance: Importance.high,
+        priority: Priority.high,
+        actions: _quickLoveActions,
+        allowDuringQuietHours: true,
+      );
+      await _localNotifications.show(
+        80013,
+        '🎲 Our Playroom',
+        '$name wants to play $gameName. Come to the Playroom!',
+        NotificationDetails(android: androidDetails),
+        payload: 'playroom',
+      );
+    } catch (e) {
+      debugPrint('[NotificationService] Error showing playroom invite: $e');
+    }
+  }
+
   /// Cancel a single daily care notification if item is deleted
   static Future<void> cancelDailyCareNotification(String itemId) async {
     try {

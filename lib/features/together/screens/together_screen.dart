@@ -17,6 +17,7 @@ import '../../music/screens/music_sanctuary_screen.dart';
 import '../../stage/screens/touch_sanctuary_screen.dart';
 import '../../stage/screens/daily_care_screen.dart';
 import '../../dossier/screens/obsession_dossier_screen.dart';
+import '../../games/screens/playroom_hub_screen.dart';
 
 class TogetherScreen extends StatefulWidget {
   const TogetherScreen({super.key});
@@ -31,7 +32,7 @@ class _TogetherScreenState extends State<TogetherScreen>
   int _activeHeroIndex = 0;
   Timer? _autoSlideTimer;
   bool _isUserInteracting = false;
-  static const int _heroCount = 6;
+  static const int _heroCount = 7;
 
   @override
   bool get wantKeepAlive => true;
@@ -175,6 +176,16 @@ class _TogetherScreenState extends State<TogetherScreen>
                         accentColor: isDark ? const Color(0xFFFCD34D) : const Color(0xFFD97706),
                         badgeText: isGentleMode ? 'GENTLE' : null,
                         onTap: () => _push(context, const DailyCareScreen()),
+                      ),
+                      _TogetherFeatureSpec(
+                        eyebrow: 'PLAY TOGETHER',
+                        title: 'Our Playroom',
+                        subtitle: 'Strategy duels, hidden-info heists & cooperative word play.',
+                        ctaLabel: 'Open playroom',
+                        imageAsset: 'assets/playroom_hero.jpg',
+                        icon: Icons.casino_outlined,
+                        accentColor: accent,
+                        onTap: () => _push(context, const PlayroomHubScreen()),
                       ),
                     ];
 
@@ -333,6 +344,20 @@ class _TogetherScreenState extends State<TogetherScreen>
                   badgeText: isGentleMode ? 'GENTLE' : null,
                   isBadgeHighlighted: isGentleMode,
                   onTap: () => _push(context, const DailyCareScreen()),
+                ),
+                const SizedBox(height: 11),
+
+                // 7. Our Playroom (Games)
+                _TogetherActionCard(
+                  icon: Icons.casino_outlined,
+                  imageAsset: 'assets/playroom_thumb.jpg',
+                  title: 'Our Playroom',
+                  subtitle: 'Games, duels and little rivalries',
+                  accentColor: accent,
+                  inkColor: ink,
+                  mutedColor: muted,
+                  isDark: isDark,
+                  onTap: () => _push(context, const PlayroomHubScreen()),
                 ),
               ],
             ),

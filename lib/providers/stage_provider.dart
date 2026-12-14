@@ -61,6 +61,8 @@ class StageProvider extends ChangeNotifier {
   StreamSubscription? _promptHistorySub;
   StreamSubscription? _goalsSub;
   StreamSubscription? _dailyCareSub;
+  StreamSubscription? _playroomInviteSub;
+  int _lastPlayroomInviteTs = 0;
   StreamSubscription? _pulseSub;
   StreamSubscription? _heartbeatSub;
   StreamSubscription? _touchStatsSub;
@@ -186,6 +188,7 @@ class StageProvider extends ChangeNotifier {
     _promptHistorySub?.cancel();
     _goalsSub?.cancel();
     _dailyCareSub?.cancel();
+    _playroomInviteSub?.cancel();
     _pulseSub?.cancel();
     _heartbeatSub?.cancel();
     _touchStatsSub?.cancel();
@@ -209,6 +212,7 @@ class StageProvider extends ChangeNotifier {
     _promptHistorySub = null;
     _goalsSub = null;
     _dailyCareSub = null;
+    _playroomInviteSub = null;
     _pulseSub = null;
     _heartbeatSub = null;
     _touchStatsSub = null;
@@ -583,6 +587,7 @@ class StageProvider extends ChangeNotifier {
     final partnerNickname = cachedPartner?['nickname']?.toString() ?? 'Partner';
 
     _dailyCareSub?.cancel();
+    _playroomInviteSub?.cancel();
     _dailyCareSub = FirebaseService.streamFeatureDoc(spaceId, 'daily_care_schedules').listen((snap) {
       if (snap.exists && snap.data() != null) {
         final data = snap.data()!;
@@ -641,6 +646,35 @@ class StageProvider extends ChangeNotifier {
       }
     });
     fetchDailyCare(spaceId, currentUserId: userId, partnerName: partnerNickname);
+
+    _playroomInviteSub?.cancel();
+    _playroomInviteSub = FirebaseService.streamFeatureDoc(spaceId, 'playroom_invite').listen((snap) {
+      if (snap.exists && snap.data() != null) {
+        final data = snap.data()!;
+        final sender = data['senderId']?.toString();
+        final ts = (data['tsMs'] as num?)?.toInt() ?? 0;
+        final updatedStr = data['createdAt']?.toString();
+        final updatedTime = updatedStr != null ? DateTime.tryParse(updatedStr) : null;
+        if (sender != null &&
+            sender != userId &&
+            ts != _lastPlayroomInviteTs &&
+            updatedTime != null &&
+            DateTime.now().difference(updatedTime).inMinutes < 2) {
+          _lastPlayroomInviteTs = ts;
+          final gameId = data['gameId']?.toString() ?? 'territory_grid';
+          final gameTitle = switch (gameId) {
+            'territory_grid' => 'Territory Grid',
+            'heist' => 'Heist',
+            'mind_meld' => 'Mind Meld',
+            _ => 'a game',
+          };
+          NotificationService.showInstantPlayroomInviteNotification(
+            partnerName: data['senderName']?.toString() ?? partnerNickname,
+            gameName: gameTitle,
+          );
+        }
+      }
+    });
 
     // 6. Dual Pulse Live Listener (Guaranteed delivery if socket packet dropped)
     _pulseSub?.cancel();
@@ -2486,6 +2520,7 @@ class StageProvider extends ChangeNotifier {
     _promptHistorySub?.cancel();
     _goalsSub?.cancel();
     _dailyCareSub?.cancel();
+    _playroomInviteSub?.cancel();
     _pulseSub?.cancel();
     _heartbeatSub?.cancel();
     _touchStatsSub?.cancel();

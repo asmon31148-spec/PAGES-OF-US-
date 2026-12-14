@@ -5,6 +5,73 @@
         ".read": "auth != null && (!data.exists() || data.child('hostUid').val() == auth.uid || data.child('guestUid').val() == auth.uid || data.child('guestUid').val() == '' || !data.child('guestUid').exists())",
         ".write": "auth != null && ((!data.exists() && newData.child('hostUid').val() == auth.uid) || (data.exists() && (data.child('hostUid').val() == auth.uid || data.child('guestUid').val() == auth.uid || ((data.child('guestUid').val() == '' || !data.child('guestUid').exists()) && newData.child('guestUid').val() == auth.uid))))"
       }
+    },
+    "games": {
+      "config": {
+        "players": {
+          ".read": "auth != null && data.child(auth.uid).exists()",
+          ".write": false
+        }
+      },
+      "presence": {
+        ".read": "auth != null && root.child('games/config/players').child(auth.uid).exists()",
+        "$uid": {
+          ".write": "auth != null && auth.uid == $uid && root.child('games/config/players').child(auth.uid).exists()"
+        }
+      },
+      "lobby": {
+        ".read": "auth != null && root.child('games/config/players').child(auth.uid).exists()",
+        "$gameId": {
+          ".write": "auth != null && root.child('games/config/players').child(auth.uid).exists()"
+        }
+      },
+      "matches": {
+        "$matchId": {
+          ".read": "auth != null && root.child('games/config/players').child(auth.uid).exists()",
+          "meta": {
+            ".write": "auth != null && root.child('games/config/players').child(auth.uid).exists()"
+          },
+          "moves": {
+            "$n": {
+              ".write": "auth != null && root.child('games/config/players').child(auth.uid).exists() && !data.exists() && newData.child('uid').val() == auth.uid && data.parent().parent().child('meta/currentTurnUid').val() == auth.uid"
+            }
+          },
+          "locks": {
+            "$turn": {
+              "$uid": {
+                ".write": "auth != null && auth.uid == $uid && root.child('games/config/players').child(auth.uid).exists()"
+              }
+            }
+          },
+          "secrets": {
+            "$uid": {
+              "$turn": {
+                ".read": "auth != null && root.child('games/config/players').child(auth.uid).exists() && (auth.uid == $uid || (data.parent().parent().parent().child('locks').child($turn).child($uid).exists() && data.parent().parent().parent().child('locks').child($turn).child(auth.uid).exists()))",
+                ".write": "auth != null && auth.uid == $uid && root.child('games/config/players').child(auth.uid).exists()"
+              }
+            }
+          },
+          "private": {
+            "$uid": {
+              ".read": "auth != null && root.child('games/config/players').child(auth.uid).exists() && (auth.uid == $uid || data.parent().parent().child('meta/roundEnded').val() == true)",
+              ".write": "auth != null && auth.uid == $uid && root.child('games/config/players').child(auth.uid).exists()"
+            }
+          },
+          "result": {
+            ".write": "auth != null && root.child('games/config/players').child(auth.uid).exists()"
+          }
+        }
+      },
+      "stats": {
+        ".read": "auth != null && root.child('games/config/players').child(auth.uid).exists()",
+        ".write": "auth != null && root.child('games/config/players').child(auth.uid).exists()"
+      },
+      "tutorial": {
+        "$uid": {
+          ".read": "auth != null && auth.uid == $uid && root.child('games/config/players').child(auth.uid).exists()",
+          ".write": "auth != null && auth.uid == $uid && root.child('games/config/players').child(auth.uid).exists()"
+        }
+      }
     }
   }
 }
