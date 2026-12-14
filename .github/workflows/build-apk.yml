@@ -89,6 +89,7 @@ jobs:
 
       - name: Install Flutter Dependencies
         run: |
+          (cd packages/games_core && dart pub get && dart test)
           flutter pub get > pub_get_log.txt 2>&1
           cat pub_get_log.txt
 
