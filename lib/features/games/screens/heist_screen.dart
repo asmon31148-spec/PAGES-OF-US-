@@ -205,7 +205,9 @@ class _HeistScreenState extends State<HeistScreen> {
       );
       final toolName = tSec['tool']?.toString();
       final tool = toolName != null
-          ? HeistTool.values.where((e) => e.name == toolName).firstOrNull
+          ? HeistTool.values
+              .cast<HeistTool?>()
+              .firstWhere((e) => e?.name == toolName, orElse: () => null)
           : null;
       final tAction = HeistThiefAction(
         targetRoom: (tSec['room'] as num?)?.toInt() ?? _thiefRoom,

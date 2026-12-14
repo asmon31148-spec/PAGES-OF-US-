@@ -196,8 +196,8 @@ class _TerritoryGridScreenState extends State<TerritoryGridScreen> {
       TerritorySpecialMove? sp;
       if (spName != null) {
         sp = TerritorySpecialMove.values
-            .where((e) => e.name == spName)
-            .firstOrNull;
+            .cast<TerritorySpecialMove?>()
+            .firstWhere((e) => e?.name == spName, orElse: () => null);
       }
       if (uid == g.currentTurnUid) {
         lastRes = g.applyMove(

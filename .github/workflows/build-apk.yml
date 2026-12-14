@@ -94,6 +94,7 @@ jobs:
 
       - name: Analyze Project
         run: |
+          set +e
           flutter analyze --no-fatal-infos --no-fatal-warnings > analyze_log.txt 2>&1
           EXIT_CODE=$?
           cat analyze_log.txt
