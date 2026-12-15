@@ -36,6 +36,34 @@ class _PlayroomHubScreenState extends State<PlayroomHubScreen> {
   Stream<PlayroomPresence>? _partnerPresStream;
   Stream<Map<String, dynamic>>? _lobbiesStream;
   Stream<Map<String, dynamic>>? _statsStream;
+  final Map<String, String> _soloBestBadges = {};
+
+  Future<void> _refreshSoloBadges() async {
+    await SoloStatsService.ensureLoaded();
+    const games = ['territory_grid', 'heist', 'mind_meld'];
+    final next = <String, String>{};
+    for (final g in games) {
+      for (final d in [BotDifficulty.hard, BotDifficulty.medium, BotDifficulty.easy]) {
+        final rec = await SoloStatsService.getRecord(g, d);
+        if (rec.wins > 0) {
+          final label = switch (d) {
+            BotDifficulty.hard => 'Hard ✓',
+            BotDifficulty.medium => 'Med ✓',
+            BotDifficulty.easy => 'Easy ✓',
+          };
+          next[g] = label;
+          break;
+        }
+      }
+    }
+    if (mounted) {
+      setState(() {
+        _soloBestBadges
+          ..clear()
+          ..addAll(next);
+      });
+    }
+  }
 
   void _ensureStreams(String partnerUid) {
     if (_lobbiesStream == null) {
@@ -52,6 +80,7 @@ class _PlayroomHubScreenState extends State<PlayroomHubScreen> {
   void initState() {
     super.initState();
     unawaited(SoloStatsService.ensureLoaded());
+    unawaited(_refreshSoloBadges());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final auth = context.read<AuthProvider>();
@@ -539,6 +568,7 @@ class _PlayroomHubScreenState extends State<PlayroomHubScreen> {
           badge: tgState.badge,
           recordLine: recordFor('territory_grid'),
           ctaLabel: tgState.cta,
+          soloBadge: _soloBestBadges['territory_grid'],
           palette: palette,
           isDark: isDark,
           onSoloTap: () => _launchSoloGame(
@@ -570,6 +600,7 @@ class _PlayroomHubScreenState extends State<PlayroomHubScreen> {
           badge: heistState.badge,
           recordLine: recordFor('heist'),
           ctaLabel: heistState.cta,
+          soloBadge: _soloBestBadges['heist'],
           palette: palette,
           isDark: isDark,
           onSoloTap: () => _launchSoloGame(
@@ -601,6 +632,7 @@ class _PlayroomHubScreenState extends State<PlayroomHubScreen> {
           badge: mmState.badge,
           recordLine: syncLevel.name,
           ctaLabel: mmState.cta,
+          soloBadge: _soloBestBadges['mind_meld'],
           palette: palette,
           isDark: isDark,
           onSoloTap: () => _launchSoloGame(
@@ -945,7 +977,9 @@ class _PlayroomHubScreenState extends State<PlayroomHubScreen> {
         );
         break;
     }
-    Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
+    Navigator.push(context, MaterialPageRoute(builder: (_) => screen)).then((_) {
+      if (mounted) unawaited(_refreshSoloBadges());
+    });
   }
 
   void _showGraphicsSettingsSheet(ThemePalette palette, bool isDark) {
@@ -1128,7 +1162,9 @@ class _PlayroomHubScreenState extends State<PlayroomHubScreen> {
         );
         break;
     }
-    Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
+    Navigator.push(context, MaterialPageRoute(builder: (_) => screen)).then((_) {
+      if (mounted) unawaited(_refreshSoloBadges());
+    });
   }
 
   Widget _buildLeaderboardCard({
@@ -1508,6 +1544,7 @@ class _GameHubTile extends StatelessWidget {
   final bool isDark;
   final VoidCallback onTap;
   final VoidCallback? onSoloTap;
+  final String? soloBadge;
 
   const _GameHubTile({
     required this.title,
@@ -1521,6 +1558,7 @@ class _GameHubTile extends StatelessWidget {
     required this.isDark,
     required this.onTap,
     this.onSoloTap,
+    this.soloBadge,
   });
 
   @override
@@ -1582,7 +1620,7 @@ class _GameHubTile extends StatelessWidget {
                                 Icon(Icons.smart_toy_outlined, size: 10, color: palette.accentColor),
                                 const SizedBox(width: 3),
                                 Text(
-                                  'Solo',
+                                  soloBadge != null ? 'Solo · $soloBadge' : 'Solo',
                                   style: TextStyle(
                                     fontSize: 9.5,
                                     fontWeight: FontWeight.bold,

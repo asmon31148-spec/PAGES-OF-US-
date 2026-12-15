@@ -28,9 +28,9 @@ enum HeistTool { decoy, hide, dash }
 
 /// Public, symmetric per-mansion tactical modifier shown to both players.
 enum HeistMapModifier {
-  shortcutDoor('Secret Passage', 'Entrance connects diagonally to Room 7'),
-  echoCorridor('Echo Corridor', 'Middle hall amplifies footsteps'),
-  blindSpot('Camera Blind Spot', 'Center room shields against camera pings');
+  shortcutDoor('Secret Passage', 'Entrance (0) connects to Room 7'),
+  echoCorridor('Echo Corridor', 'Middle hall (12–17) echoes footsteps'),
+  blindSpot('Camera Blind Spot', 'Center room 14 shields against camera pings');
 
   final String title;
   final String description;
@@ -164,6 +164,10 @@ class HeistFloorPlans {
         }
       }
     }
+    if (modifier == HeistMapModifier.shortcutDoor) {
+      adj[0].add(7);
+      adj[7].add(0);
+    }
     return HeistFloorPlan(
       id: id,
       name: name,
@@ -209,6 +213,7 @@ class HeistTurnOutcome {
   final int? checkedCameraRoom;
   final int? alarmQuarter; // 0..3 when treasure grabbed this turn
   final int? pendingDecoyRoomForNextTurn;
+  final bool echoTriggered;
 
   const HeistTurnOutcome({
     required this.turnNumber,
@@ -222,6 +227,7 @@ class HeistTurnOutcome {
     this.checkedCameraRoom,
     this.alarmQuarter,
     this.pendingDecoyRoomForNextTurn,
+    this.echoTriggered = false,
   });
 
   /// Camera detection reveals the thief's room for that turn and triggers an alarm,
@@ -318,19 +324,27 @@ class HeistEngine {
         currentPatrolRoom != currentThiefRoom);
     final caught = (newPatrol == newThief) || swapped;
 
-    // 4. Camera check
+    // 4. Camera check (Camera Blind Spot modifier shields room 14)
     int? checkedCamera;
     var cameraHit = false;
+    final inBlindSpot = plan.modifier == HeistMapModifier.blindSpot && newThief == 14;
     if (guardAction.cameraCheckRoom != null &&
         activeCameras.contains(guardAction.cameraCheckRoom)) {
       checkedCamera = guardAction.cameraCheckRoom;
-      if (checkedCamera == newThief && thiefAction.tool != HeistTool.hide) {
+      if (checkedCamera == newThief &&
+          thiefAction.tool != HeistTool.hide &&
+          !inBlindSpot) {
         cameraHit = true;
       }
     }
 
-    // 5. Alarm check
+    // 5. Alarm & Echo Corridor check
     final alarmQuarter = grabbedNow ? quarterForRoom(treasureRoom) : null;
+    final echoTriggered = plan.modifier == HeistMapModifier.echoCorridor &&
+        thiefAction.tool != HeistTool.hide &&
+        newThief >= 12 &&
+        newThief <= 17 &&
+        newThief != currentThiefRoom;
 
     // 6. Win check
     final escaped = !caught && hasTreasure && newThief == HeistConstants.entranceRoom;
@@ -353,6 +367,7 @@ class HeistEngine {
       checkedCameraRoom: checkedCamera,
       alarmQuarter: alarmQuarter,
       pendingDecoyRoomForNextTurn: decoyNext,
+      echoTriggered: echoTriggered,
     );
   }
 

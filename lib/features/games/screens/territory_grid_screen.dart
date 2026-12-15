@@ -6,10 +6,12 @@ import 'package:games_core/games_core.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/models/theme_palette.dart';
 import '../../../core/widgets/liquid_glass/shared_living_theme_background.dart';
+import '../../../providers/auth_provider.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../widgets/editorial_ui.dart';
 import '../services/playroom_rtdb_service.dart';
 import '../solo/solo_stats_service.dart';
+import '../widgets/playroom_fx.dart';
 
 class TerritoryGridScreen extends StatefulWidget {
   final String matchId;
@@ -65,6 +67,11 @@ class _TerritoryGridScreenState extends State<TerritoryGridScreen> {
   bool _showScoreBreakdown = false;
   late SeededRng _soloRng;
   BotProfile? _botProfile;
+
+  // FX state
+  int _burstKey = 0;
+  Offset _burstCenter = const Offset(0.5, 0.5);
+  Color? _burstColor;
 
   int? _myOpeningPick;
   bool _openingLocked = false;
@@ -275,8 +282,12 @@ class _TerritoryGridScreenState extends State<TerritoryGridScreen> {
       _clearPreview();
       if (lastRes.triggeredCombo) {
         _statusBanner = 'Combo! 3 encirclements in a row (+3 pts)';
+        _triggerBoardFx(lastTarget, const Color(0xFFF59E0B), PlayroomChime.combo);
       } else if (lastRes.flippedCells.isNotEmpty) {
         _statusBanner = 'Flipped ${lastRes.flippedCells.length} cell${lastRes.flippedCells.length == 1 ? '' : 's'}!';
+        _triggerBoardFx(lastTarget, null, PlayroomChime.flip);
+      } else if (lastRes.bombedCells.isNotEmpty) {
+        _triggerBoardFx(lastTarget, const Color(0xFFEF4444), PlayroomChime.alarm);
       }
     }
     if (g.phase == TerritoryPhase.finished && !_recordedResult) {
@@ -380,6 +391,19 @@ class _TerritoryGridScreenState extends State<TerritoryGridScreen> {
     }
   }
 
+  void _triggerBoardFx(int? cellIdx, Color? color, PlayroomChime chime) {
+    unawaited(PlayroomAudioFx.play(chime));
+    if (cellIdx != null && cellIdx >= 0 && cellIdx < TerritoryConstants.cellCount) {
+      final r = cellIdx ~/ TerritoryConstants.boardSize;
+      final c = cellIdx % TerritoryConstants.boardSize;
+      _burstCenter = Offset((c + 0.5) / TerritoryConstants.boardSize, (r + 0.5) / TerritoryConstants.boardSize);
+    } else {
+      _burstCenter = const Offset(0.5, 0.5);
+    }
+    _burstColor = color;
+    _burstKey++;
+  }
+
   void _applySoloResult(TerritoryMoveResult res, int? targetIndex) {
     _state = res.state;
     _recentFlipped = res.flippedCells.toSet();
@@ -391,10 +415,13 @@ class _TerritoryGridScreenState extends State<TerritoryGridScreen> {
 
     if (res.triggeredCombo) {
       _statusBanner = 'Combo! 3 encirclements in a row (+3 pts)';
+      _triggerBoardFx(targetIndex, const Color(0xFFF59E0B), PlayroomChime.combo);
     } else if (res.flippedCells.isNotEmpty) {
       _statusBanner = 'Captured ${res.flippedCells.length} cell${res.flippedCells.length == 1 ? '' : 's'}!';
+      _triggerBoardFx(targetIndex, null, PlayroomChime.flip);
     } else if (res.bombedCells.isNotEmpty) {
       _statusBanner = 'Bomb cleared ${res.bombedCells.length} cell${res.bombedCells.length == 1 ? '' : 's'}!';
+      _triggerBoardFx(targetIndex, const Color(0xFFEF4444), PlayroomChime.alarm);
     } else {
       _statusBanner = null;
     }
@@ -839,7 +866,11 @@ class _TerritoryGridScreenState extends State<TerritoryGridScreen> {
           ),
           IconButton(
             icon: Icon(Icons.help_outline_rounded, color: palette.primaryText, size: 20),
-            onPressed: _startTutorial,
+            onPressed: () => PlayroomRulesSheet.show(
+              context,
+              gameId: 'territory_grid',
+              onStartTutorial: _startTutorial,
+            ),
           ),
         ],
       ),
@@ -1024,6 +1055,11 @@ class _TerritoryGridScreenState extends State<TerritoryGridScreen> {
                 ),
               );
             },
+          ),
+          PlayroomParticleBurst(
+            color: _burstColor ?? palette.accentColor,
+            normalizedCenter: _burstCenter,
+            triggerKey: _burstKey,
           ),
         ],
       ),
@@ -1347,6 +1383,34 @@ class _TerritoryGridScreenState extends State<TerritoryGridScreen> {
                     icon: const Icon(Icons.replay_rounded, size: 16),
                     label: const Text('Rematch'),
                     onPressed: () => _startSoloMatch(),
+                  ),
+                  const SizedBox(width: 10),
+                ] else ...[
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: palette.accentColor,
+                      foregroundColor: palette.onAccentText,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    icon: const Icon(Icons.replay_rounded, size: 16),
+                    label: const Text('Challenge Again'),
+                    onPressed: () async {
+                      final spaceId = context.read<AuthProvider>().space?.id ?? '';
+                      try {
+                        await _rtdb.openLobby(
+                          gameId: 'territory_grid',
+                          hostUid: widget.myUid,
+                          hostName: widget.myName,
+                          spaceId: spaceId,
+                        );
+                      } catch (_) {}
+                      if (mounted) {
+                        Navigator.pop(context);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('Sent Territory Grid rematch invite to ${widget.partnerName}!')),
+                        );
+                      }
+                    },
                   ),
                   const SizedBox(width: 10),
                 ],

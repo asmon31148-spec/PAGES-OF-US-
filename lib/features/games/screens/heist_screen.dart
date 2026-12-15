@@ -5,10 +5,12 @@ import 'package:games_core/games_core.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/models/theme_palette.dart';
 import '../../../core/widgets/liquid_glass/shared_living_theme_background.dart';
+import '../../../providers/auth_provider.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../widgets/editorial_ui.dart';
 import '../services/playroom_rtdb_service.dart';
 import '../solo/solo_stats_service.dart';
+import '../widgets/playroom_fx.dart';
 
 class HeistScreen extends StatefulWidget {
   final String matchId;
@@ -95,6 +97,9 @@ class _HeistScreenState extends State<HeistScreen> {
   BotProfile? _botProfile;
   int? _alarmQuarter;
   int? _cameraAlertRoom;
+  int _burstKey = 0;
+  Offset _burstCenter = const Offset(0.5, 0.5);
+  Color? _burstColor;
 
   @override
   void initState() {
@@ -491,7 +496,11 @@ class _HeistScreenState extends State<HeistScreen> {
                     ),
                     IconButton(
                       icon: Icon(Icons.help_outline_rounded, color: palette.primaryText, size: 20),
-                      onPressed: _startTutorial,
+                      onPressed: () => PlayroomRulesSheet.show(
+                        context,
+                        gameId: 'heist',
+                        onStartTutorial: _startTutorial,
+                      ),
                     ),
                   ],
                 ),
@@ -569,7 +578,9 @@ class _HeistScreenState extends State<HeistScreen> {
     return EditorialCard(
       padding: const EdgeInsets.all(8),
       radius: 20,
-      child: GridView.builder(
+      child: Stack(
+        children: [
+          GridView.builder(
         physics: const NeverScrollableScrollPhysics(),
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: HeistConstants.gridSize,
@@ -695,6 +706,13 @@ class _HeistScreenState extends State<HeistScreen> {
             ),
           );
         },
+      ),
+          PlayroomParticleBurst(
+            color: _burstColor ?? palette.accentColor,
+            normalizedCenter: _burstCenter,
+            triggerKey: _burstKey,
+          ),
+        ],
       ),
     );
   }
@@ -871,6 +889,32 @@ class _HeistScreenState extends State<HeistScreen> {
                       ),
                       onPressed: _startSoloMatch,
                       child: const Text('Rematch'),
+                    ),
+                    const SizedBox(width: 8),
+                  ] else ...[
+                    ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: palette.accentColor,
+                        foregroundColor: palette.onAccentText,
+                      ),
+                      onPressed: () async {
+                        final spaceId = context.read<AuthProvider>().space?.id ?? '';
+                        try {
+                          await _rtdb.openLobby(
+                            gameId: 'heist',
+                            hostUid: widget.myUid,
+                            hostName: widget.myName,
+                            spaceId: spaceId,
+                          );
+                        } catch (_) {}
+                        if (mounted) {
+                          Navigator.pop(context);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('Sent Heist rematch invite to ${widget.partnerName}!')),
+                          );
+                        }
+                      },
+                      child: const Text('Challenge Again'),
                     ),
                     const SizedBox(width: 8),
                   ],
@@ -1099,13 +1143,28 @@ class _HeistScreenState extends State<HeistScreen> {
 
     _turn++;
     if (out.cameraHit) {
+      _triggerHeistFx(out.newThiefRoom, const Color(0xFFEF4444), PlayroomChime.alarm);
       _banner = 'Camera pinged Thief in Room ${out.newThiefRoom}!';
     } else if (out.alarmQuarter != null) {
+      _triggerHeistFx(out.newThiefRoom, const Color(0xFFD97706), PlayroomChime.combo);
       _banner = 'Treasure grabbed! Quadrant ${out.alarmQuarter! + 1} alarm active!';
+    } else if (out.echoTriggered) {
+      _triggerHeistFx(out.newThiefRoom, const Color(0xFFF59E0B), PlayroomChime.alarm);
+      _banner = 'Echo Corridor! Footsteps echoed in the middle hall.';
     } else {
+      unawaited(PlayroomAudioFx.play(PlayroomChime.flip));
       _banner = 'Turn $_turn/15 · Choose your next move.';
     }
     setState(() {});
+  }
+
+  void _triggerHeistFx(int room, Color color, PlayroomChime chime) {
+    unawaited(PlayroomAudioFx.play(chime));
+    final r = room ~/ HeistConstants.gridSize;
+    final c = room % HeistConstants.gridSize;
+    _burstCenter = Offset((c + 0.5) / HeistConstants.gridSize, (r + 0.5) / HeistConstants.gridSize);
+    _burstColor = color;
+    _burstKey++;
   }
 }
 

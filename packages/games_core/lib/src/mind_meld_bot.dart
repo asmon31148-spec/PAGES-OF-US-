@@ -144,6 +144,154 @@ class MindMeldBot {
         hint: 'Keeping warm under crisp mountain air',
       ),
     ],
+    'starlight': [
+      MindMeldConceptCluster(
+        targetWord: 'wishes',
+        category: 'a feeling',
+        variants: ['wish', 'dream', 'magic', 'sky'],
+        hint: 'What people make when looking up at the night sky',
+      ),
+      MindMeldConceptCluster(
+        targetWord: 'constellation',
+        category: 'a sky',
+        variants: ['stars', 'galaxy', 'milky way'],
+        hint: 'Patterns traced across the dark sky',
+      ),
+    ],
+    'moonlight': [
+      MindMeldConceptCluster(
+        targetWord: 'silver',
+        category: 'a color',
+        variants: ['white', 'glow', 'pale', 'pearl'],
+        hint: 'The soft metallic shade across night water',
+      ),
+      MindMeldConceptCluster(
+        targetWord: 'rooftop',
+        category: 'a place',
+        variants: ['terrace', 'balcony', 'window'],
+        hint: 'An open-air spot to look up together',
+      ),
+    ],
+    'ocean': [
+      MindMeldConceptCluster(
+        targetWord: 'deep',
+        category: 'a feeling',
+        variants: ['blue', 'vast', 'endless', 'waves'],
+        hint: 'Endless blue stretching past the horizon',
+      ),
+    ],
+    'sunrise': [
+      MindMeldConceptCluster(
+        targetWord: 'golden',
+        category: 'a color',
+        variants: ['orange', 'amber', 'pink', 'morning'],
+        hint: 'The first warm hue spilling over the sky',
+      ),
+    ],
+    'sunset': [
+      MindMeldConceptCluster(
+        targetWord: 'crimson',
+        category: 'a color',
+        variants: ['orange', 'pink', 'purple', 'golden'],
+        hint: 'Rich evening hues fading into dusk',
+      ),
+    ],
+    'biryani': [
+      MindMeldConceptCluster(
+        targetWord: 'raita',
+        category: 'a side dish',
+        variants: ['curd', 'yogurt', 'salan', 'onion'],
+        hint: 'Cool yogurt accompaniment on the side',
+      ),
+    ],
+    'pakora': [
+      MindMeldConceptCluster(
+        targetWord: 'chutney',
+        category: 'a taste',
+        variants: ['ketchup', 'mint', 'chai', 'rain'],
+        hint: 'Green or tangy dip served hot beside it',
+      ),
+    ],
+    'maggi': [
+      MindMeldConceptCluster(
+        targetWord: 'midnight',
+        category: 'a time',
+        variants: ['night', 'late night', 'rain', 'mountains'],
+        hint: 'The hour it always tastes ten times better',
+      ),
+    ],
+    'chocolate': [
+      MindMeldConceptCluster(
+        targetWord: 'sweet',
+        category: 'a flavor',
+        variants: ['dark', 'truffle', 'dessert', 'gift'],
+        hint: 'Rich, melting, and impossible to share just one bite',
+      ),
+    ],
+    'library': [
+      MindMeldConceptCluster(
+        targetWord: 'pages',
+        category: 'an object',
+        variants: ['books', 'paper', 'ink', 'whisper'],
+        hint: 'Old paper scent and quiet turning leaves',
+      ),
+    ],
+    'fireplace': [
+      MindMeldConceptCluster(
+        targetWord: 'crackle',
+        category: 'a sound',
+        variants: ['warmth', 'embers', 'wood', 'winter'],
+        hint: 'Gentle pops of burning logs on a cold night',
+      ),
+    ],
+    'candlelight': [
+      MindMeldConceptCluster(
+        targetWord: 'dinner',
+        category: 'a mood',
+        variants: ['flame', 'wax', 'romantic', 'glow'],
+        hint: 'A quiet evening table lit by a single flame',
+      ),
+    ],
+    'monsoon': [
+      MindMeldConceptCluster(
+        targetWord: 'umbrella',
+        category: 'an object',
+        variants: ['rain', 'puddles', 'chai', 'clouds'],
+        hint: 'What you share under a sudden downpour',
+      ),
+    ],
+    'cinema': [
+      MindMeldConceptCluster(
+        targetWord: 'popcorn',
+        category: 'a snack',
+        variants: ['tickets', 'dark', 'screen', 'movie'],
+        hint: 'Buttered bucket shared before the previews end',
+      ),
+    ],
+    'letters': [
+      MindMeldConceptCluster(
+        targetWord: 'envelope',
+        category: 'an object',
+        variants: ['ink', 'stamp', 'handwriting', 'paper'],
+        hint: 'Folded carefully and sealed for later',
+      ),
+    ],
+    'forest': [
+      MindMeldConceptCluster(
+        targetWord: 'pine',
+        category: 'a smell',
+        variants: ['trees', 'green', 'leaves', 'moss'],
+        hint: 'Fresh woodland scent after morning mist',
+      ),
+    ],
+    'snowfall': [
+      MindMeldConceptCluster(
+        targetWord: 'scarf',
+        category: 'a clothing',
+        variants: ['gloves', 'coat', 'white', 'cocoa'],
+        hint: 'Wrapped tight around your neck in freezing air',
+      ),
+    ],
   };
 
   static const Map<String, List<MindMeldConceptCluster>> _categoryFallbacks = {

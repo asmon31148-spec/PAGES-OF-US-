@@ -418,5 +418,44 @@ void main() {
         isTrue,
       );
     });
+
+    test('HeistMapModifier rules: shortcutDoor, blindSpot & echoCorridor', () {
+      final shortcutPlan = HeistFloorPlans.all.firstWhere(
+        (p) => p.modifier == HeistMapModifier.shortcutDoor,
+      );
+      expect(shortcutPlan.areConnected(0, 7), isTrue);
+
+      final blindPlan = HeistFloorPlans.all.firstWhere(
+        (p) => p.modifier == HeistMapModifier.blindSpot,
+      );
+      final blindOut = HeistEngine.resolveTurn(
+        plan: blindPlan,
+        turnNumber: 1,
+        currentPatrolRoom: 0,
+        currentThiefRoom: 13,
+        treasureRoom: 35,
+        currentlyHasTreasure: false,
+        activeCameras: {14},
+        guardAction: const HeistGuardAction(patrolTargetRoom: 0, cameraCheckRoom: 14),
+        thiefAction: const HeistThiefAction(targetRoom: 14),
+      );
+      expect(blindOut.cameraHit, isFalse);
+
+      final echoPlan = HeistFloorPlans.all.firstWhere(
+        (p) => p.modifier == HeistMapModifier.echoCorridor,
+      );
+      final echoOut = HeistEngine.resolveTurn(
+        plan: echoPlan,
+        turnNumber: 1,
+        currentPatrolRoom: 0,
+        currentThiefRoom: 6,
+        treasureRoom: 35,
+        currentlyHasTreasure: false,
+        activeCameras: const {},
+        guardAction: const HeistGuardAction(patrolTargetRoom: 0),
+        thiefAction: const HeistThiefAction(targetRoom: 12),
+      );
+      expect(echoOut.echoTriggered, isTrue);
+    });
   });
 }

@@ -13,6 +13,7 @@ import '../../../widgets/editorial_ui.dart';
 import '../services/playroom_rtdb_service.dart';
 import '../solo/solo_mode_sheet.dart';
 import '../solo/solo_stats_service.dart';
+import '../widgets/playroom_fx.dart';
 
 class _MindMeldThemeEntry {
   final String word;
@@ -249,6 +250,7 @@ class _MindMeldScreenState extends State<MindMeldScreen> {
   Future<void> _handleMatchSuccess({bool manualCountIt = false}) async {
     if (_scoredThemes.contains(_themeIdx)) return;
     _scoredThemes.add(_themeIdx);
+    unawaited(PlayroomAudioFx.play(PlayroomChime.match));
 
     final pts = MindMeldMatcher.scoreTheme(
       attemptNumber: _attempt,
@@ -466,11 +468,15 @@ class _MindMeldScreenState extends State<MindMeldScreen> {
                           ),
                           IconButton(
                             icon: Icon(Icons.help_outline_rounded, color: palette.primaryText, size: 20),
-                            onPressed: () => setState(() {
-                              _inTutorial = true;
-                              _tutStep = 0;
-                              _trail.clear();
-                            }),
+                            onPressed: () => PlayroomRulesSheet.show(
+                              context,
+                              gameId: 'mind_meld',
+                              onStartTutorial: () => setState(() {
+                                _inTutorial = true;
+                                _tutStep = 0;
+                                _trail.clear();
+                              }),
+                            ),
                           ),
                         ],
                       ),
@@ -589,9 +595,18 @@ class _MindMeldScreenState extends State<MindMeldScreen> {
                           itemCount: _trail.length,
                           itemBuilder: (_, idx) {
                             final pair = _trail[idx];
-                            return Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 5),
-                              child: EditorialCard(
+                            return TweenAnimationBuilder<double>(
+                              key: ValueKey('pair_${_themeIdx}_$idx'),
+                              tween: Tween(begin: 0.92, end: 1.0),
+                              duration: const Duration(milliseconds: 240),
+                              curve: Curves.easeOutBack,
+                              builder: (_, scale, child) => Transform.scale(
+                                scale: scale,
+                                child: child,
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 5),
+                                child: EditorialCard(
                                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                                 radius: 14,
                                 child: Row(
@@ -649,6 +664,7 @@ class _MindMeldScreenState extends State<MindMeldScreen> {
                                   ],
                                 ),
                               ),
+                            ),
                             );
                           },
                         ),
@@ -832,6 +848,27 @@ class _MindMeldScreenState extends State<MindMeldScreen> {
                     OutlinedButton(
                       onPressed: () => Navigator.pop(context),
                       child: const Text('Playroom'),
+                    )
+                  else
+                    OutlinedButton(
+                      onPressed: () async {
+                        final spaceId = context.read<AuthProvider>().space?.id ?? '';
+                        try {
+                          await _rtdb.openLobby(
+                            gameId: 'mind_meld',
+                            hostUid: widget.myUid,
+                            hostName: widget.myName,
+                            spaceId: spaceId,
+                          );
+                        } catch (_) {}
+                        if (mounted) {
+                          Navigator.pop(context);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('Sent Mind Meld rematch invite to ${widget.partnerName}!')),
+                          );
+                        }
+                      },
+                      child: const Text('Challenge Again'),
                     ),
                 ],
               ),
@@ -854,6 +891,7 @@ class _MindMeldScreenState extends State<MindMeldScreen> {
 
     if (matched) {
       HapticFeedback.heavyImpact();
+      unawaited(PlayroomAudioFx.play(PlayroomChime.match));
       _trail.add(_WordPairTrail(
         myWord: word,
         partnerWord: target.targetWord,
