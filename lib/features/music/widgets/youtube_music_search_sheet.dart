@@ -45,13 +45,16 @@ class _YoutubeMusicSearchSheetState extends State<YoutubeMusicSearchSheet> {
 
   final List<String> _quickVibes = [
     '✨ Top Hits',
+    'Podcasts',
+    'Midnight Lo-Fi',
+    'Acoustic Covers',
     'Arijit Singh',
     'Ed Sheeran',
     'Taylor Swift',
     'Atif Aslam',
     'Coke Studio',
     'Romantic Bollywood',
-    'Midnight Lo-Fi',
+    'Ghazals & Poetry',
     'Shreya Ghoshal',
   ];
 
@@ -645,7 +648,7 @@ class _YoutubeMusicSearchSheetState extends State<YoutubeMusicSearchSheet> {
                     onChanged: _onSearchChanged,
                     onSubmitted: _performSearch,
                     decoration: InputDecoration(
-                      hintText: 'Search songs, artists, or paste link...',
+                      hintText: 'Search songs, podcasts, YouTube or paste link...',
                       hintStyle: TextStyle(color: palette.secondaryText, fontSize: 13.5),
                       prefixIcon: Icon(Icons.search_rounded, color: palette.accentColor, size: 22),
                       suffixIcon: _searchController.text.isNotEmpty

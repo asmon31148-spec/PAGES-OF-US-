@@ -387,46 +387,119 @@ class YoutubeMusicService {
     return unique;
   }
 
-  /// High-speed global song search: JioSaavn 320kbps Primary + YouTube InnerTube in parallel
+  /// Upgrades small thumbnail URLs from YouTube Music / JioSaavn / YouTube to crisp HD covers.
+  static String upgradeCoverUrl(String url) {
+    final trimmed = url.trim();
+    if (trimmed.isEmpty) return '';
+    if (trimmed.contains('googleusercontent.com')) {
+      return trimmed.replaceFirst(
+        RegExp(r'=w\d+-h\d+[^&\s]*|=s\d+[^&\s]*'),
+        '=w544-h544-l90-rj',
+      );
+    }
+    if (trimmed.contains('saavncdn.com')) {
+      return trimmed
+          .replaceAll('150x150', '500x500')
+          .replaceAll('50x50', '500x500');
+    }
+    if (trimmed.contains('i.ytimg.com')) {
+      return trimmed
+          .replaceAll('/default.jpg', '/hqdefault.jpg')
+          .replaceAll('/mqdefault.jpg', '/hqdefault.jpg');
+    }
+    return trimmed;
+  }
+
+  /// Extracts a YouTube 11-character video ID from a pasted YouTube / YT Music / Shorts URL.
+  static String? extractYoutubeVideoId(String input) {
+    final trimmed = input.trim();
+    if (!trimmed.contains('http') && !trimmed.contains('youtu')) return null;
+    final uri = Uri.tryParse(trimmed);
+    if (uri == null) return null;
+    final host = uri.host.toLowerCase();
+    if (host.contains('youtu.be')) {
+      final seg = uri.pathSegments.isNotEmpty ? uri.pathSegments.first : '';
+      return seg.length == 11 ? seg : null;
+    }
+    if (host.contains('youtube.com')) {
+      final v = uri.queryParameters['v'];
+      if (v != null && v.length == 11) return v;
+      if (uri.pathSegments.length >= 2 &&
+          (uri.pathSegments.first == 'shorts' || uri.pathSegments.first == 'live')) {
+        final id = uri.pathSegments[1];
+        return id.length == 11 ? id : null;
+      }
+    }
+    return null;
+  }
+
+  /// High-speed global audio search:
+  /// 1. Direct YouTube/YT Music link resolution
+  /// 2. JioSaavn 320kbps + YouTube Music InnerTube + Full YouTube catalog in parallel
   Future<List<YoutubeTrack>> search(String query) async {
     final cleanQuery = query.trim();
     if (cleanQuery.isEmpty) return [];
 
-    // Run Saavn and InnerTube in parallel to cut worst-case search latency in half
-    final parallelResults = await Future.wait<List<YoutubeTrack>>([
-      _searchSaavn(cleanQuery).catchError((_) => <YoutubeTrack>[]),
-      _searchInnerTube(cleanQuery).catchError((_) => <YoutubeTrack>[]),
-    ]);
-
-    final combined = <YoutubeTrack>[
-      ...parallelResults[0],
-      ...parallelResults[1],
-    ];
-    if (combined.isNotEmpty) {
-      return _deduplicateTracks(combined);
-    }
-
-    try {
-      // 3. Final Fallback: YoutubeExplode search
-      final searchList = await _client.search.search(cleanQuery);
-      final tracks = <YoutubeTrack>[];
-
-      for (final video in searchList.take(20)) {
-        tracks.add(
+    // Direct pasted YouTube / YouTube Music link
+    final directId = extractYoutubeVideoId(cleanQuery);
+    if (directId != null) {
+      try {
+        final video = await _client.videos.get(directId).timeout(const Duration(seconds: 7));
+        return [
           YoutubeTrack(
             id: video.id.value,
             title: video.title,
             artist: video.author,
             durationSeconds: video.duration?.inSeconds ?? 180,
-            thumbnailUrl: video.thumbnails.highResUrl,
+            thumbnailUrl: upgradeCoverUrl(video.thumbnails.highResUrl),
           ),
-        );
+        ];
+      } catch (e) {
+        debugPrint('[YoutubeMusicService] Direct link resolve error: $e');
       }
-      return _deduplicateTracks(tracks);
-    } catch (e) {
-      debugPrint('[YoutubeMusicService] Final search fallback error: $e');
-      return [];
     }
+
+    // Run JioSaavn, YouTube Music InnerTube, and Full YouTube in parallel
+    final parallelResults = await Future.wait<List<YoutubeTrack>>([
+      _searchSaavn(cleanQuery).catchError((_) => <YoutubeTrack>[]),
+      _searchInnerTube(cleanQuery).catchError((_) => <YoutubeTrack>[]),
+      _searchYoutubeVideos(cleanQuery).catchError((_) => <YoutubeTrack>[]),
+    ]);
+
+    final saavn = parallelResults[0];
+    final ytMusic = parallelResults[1];
+    final ytFull = parallelResults[2];
+
+    final combined = <YoutubeTrack>[];
+    final maxLen = [saavn.length, ytMusic.length, ytFull.length].reduce(
+      (a, b) => a > b ? a : b,
+    );
+    for (var i = 0; i < maxLen; i++) {
+      if (i < saavn.length) combined.add(saavn[i]);
+      if (i < ytMusic.length) combined.add(ytMusic[i]);
+      if (i < ytFull.length) combined.add(ytFull[i]);
+    }
+    return _deduplicateTracks(combined);
+  }
+
+  /// Searches the full YouTube video catalog (podcasts, mixes, live sessions, covers, etc.)
+  Future<List<YoutubeTrack>> _searchYoutubeVideos(String query) async {
+    final searchList = await _client.search
+        .search(query)
+        .timeout(const Duration(seconds: 6));
+    final tracks = <YoutubeTrack>[];
+    for (final video in searchList.take(10)) {
+      tracks.add(
+        YoutubeTrack(
+          id: video.id.value,
+          title: video.title,
+          artist: video.author,
+          durationSeconds: video.duration?.inSeconds ?? 180,
+          thumbnailUrl: upgradeCoverUrl(video.thumbnails.highResUrl),
+        ),
+      );
+    }
+    return tracks;
   }
 
   /// JioSaavn direct catalog search with instant 320kbps URL extraction
@@ -467,7 +540,7 @@ class YoutubeMusicService {
       final durationSec = int.tryParse(item['duration']?.toString() ?? '') ?? 210;
 
       final rawImage = item['image']?.toString() ?? '';
-      final thumb = rawImage.replaceAll('150x150', '500x500');
+      final thumb = upgradeCoverUrl(rawImage);
 
       final encUrl = item['encrypted_media_url']?.toString() ?? '';
       String? streamUrl;
@@ -540,7 +613,9 @@ class YoutubeMusicService {
         final videoId = card['onTap']?['watchEndpoint']?['videoId']?.toString() ??
             card['title']?['runs']?[0]?['navigationEndpoint']?['watchEndpoint']?['videoId']?.toString();
         final thumbs = card['thumbnail']?['musicThumbnailRenderer']?['thumbnail']?['thumbnails'] as List?;
-        final thumb = thumbs?.isNotEmpty == true ? thumbs!.last['url']?.toString() ?? '' : '';
+        final thumb = upgradeCoverUrl(
+          thumbs?.isNotEmpty == true ? thumbs!.last['url']?.toString() ?? '' : '',
+        );
 
         if (title.isNotEmpty && videoId != null && videoId.isNotEmpty) {
           final artist = subtitle.contains('•') ? subtitle.split('•')[1].trim() : subtitle;
@@ -580,7 +655,9 @@ class YoutubeMusicService {
                   : '';
 
               final thumbs = item['thumbnail']?['musicThumbnailRenderer']?['thumbnail']?['thumbnails'] as List?;
-              final thumb = thumbs?.isNotEmpty == true ? thumbs!.last['url']?.toString() ?? '' : '';
+              final thumb = upgradeCoverUrl(
+                thumbs?.isNotEmpty == true ? thumbs!.last['url']?.toString() ?? '' : '',
+              );
 
               final videoId = item['overlay']?['musicItemThumbnailOverlayRenderer']?['content']
                           ?['musicPlayButtonRenderer']?['playNavigationEndpoint']?['watchEndpoint']

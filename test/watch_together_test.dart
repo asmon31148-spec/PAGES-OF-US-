@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pages_of_us/core/services/youtube_music_service.dart';
 import 'package:pages_of_us/features/watch_together/models/watch_room_model.dart';
 import 'package:pages_of_us/features/watch_together/services/watch_video_service.dart';
 
@@ -55,6 +56,31 @@ void main() {
       final selectable = WatchVideoService.instance.extractSelectableQualities(sources);
       expect(selectable.map((s) => s.qualityLabel).toList(), ['1080p', '720p', '360p']);
       expect(selectable.any((s) => s.label.contains('proxy')), isFalse);
+    });
+  });
+
+  group('YoutubeMusicService - HD Cover Upgrade & Link Parsing', () {
+    test('upgrades Google, Saavn, and YouTube thumbnails and extracts video IDs', () {
+      expect(
+        YoutubeMusicService.upgradeCoverUrl(
+          'https://lh3.googleusercontent.com/abc=w120-h120-l90-rj',
+        ),
+        'https://lh3.googleusercontent.com/abc=w544-h544-l90-rj',
+      );
+      expect(
+        YoutubeMusicService.upgradeCoverUrl('https://c.saavncdn.com/123_150x150.jpg'),
+        'https://c.saavncdn.com/123_500x500.jpg',
+      );
+      expect(
+        YoutubeMusicService.extractYoutubeVideoId('https://youtu.be/dQw4w9WgXcQ'),
+        'dQw4w9WgXcQ',
+      );
+      expect(
+        YoutubeMusicService.extractYoutubeVideoId(
+          'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=42s',
+        ),
+        'dQw4w9WgXcQ',
+      );
     });
   });
 }
