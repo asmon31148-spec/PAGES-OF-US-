@@ -43,10 +43,16 @@ class _AddSongScreenState extends State<AddSongScreen> {
     final palette = themeProvider.currentPalette;
     final isDark = themeProvider.isDark;
 
+    // Resolve live playlist from provider so newly added songs update immediately
+    final livePlaylist = audioProvider.playlists.firstWhere(
+      (p) => p.id == widget.playlist.id,
+      orElse: () => widget.playlist,
+    );
+
     // Filter out songs that are already in the playlist
     final availableSongs = audioProvider.songs.where((s) {
-      final isAlreadyIn = widget.playlist.songIds.contains(s.id) ||
-          (s.youtubeId != null && widget.playlist.songIds.contains(s.youtubeId));
+      final isAlreadyIn = livePlaylist.songIds.contains(s.id) ||
+          (s.youtubeId != null && livePlaylist.songIds.contains(s.youtubeId));
       if (isAlreadyIn) return false;
 
       if (_filterQuery.isEmpty) return true;

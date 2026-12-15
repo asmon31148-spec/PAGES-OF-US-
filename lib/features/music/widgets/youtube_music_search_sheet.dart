@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/theme/models/theme_palette.dart';
 import '../../../core/widgets/liquid_glass/shared_living_theme_background.dart';
 import '../../../providers/audio_provider.dart';
@@ -39,6 +40,8 @@ class _YoutubeMusicSearchSheetState extends State<YoutubeMusicSearchSheet> {
   bool _isLoading = false;
   List<YoutubeTrack> _searchResults = [];
   String? _errorMessage;
+  List<String> _recentSearches = [];
+  static const _recentKey = 'yt_recent_searches_v1';
 
   final List<String> _quickVibes = [
     '✨ Top Hits',
@@ -55,6 +58,7 @@ class _YoutubeMusicSearchSheetState extends State<YoutubeMusicSearchSheet> {
   @override
   void initState() {
     super.initState();
+    _loadRecentSearches();
     if (widget.initialQuery != null && widget.initialQuery!.isNotEmpty) {
       _searchController.text = widget.initialQuery!;
       _performSearch(widget.initialQuery!);
@@ -62,6 +66,23 @@ class _YoutubeMusicSearchSheetState extends State<YoutubeMusicSearchSheet> {
       // Load diverse top hits by default
       _performSearch('Top Romantic Songs');
     }
+  }
+
+  Future<void> _loadRecentSearches() async {
+    final prefs = await SharedPreferences.getInstance();
+    final list = prefs.getStringList(_recentKey) ?? [];
+    if (mounted) setState(() => _recentSearches = list);
+  }
+
+  Future<void> _saveRecentSearch(String q) async {
+    final clean = q.trim();
+    if (clean.isEmpty || clean == 'Top Romantic Songs') return;
+    final next = [clean, ..._recentSearches.where((e) => e.toLowerCase() != clean.toLowerCase())]
+        .take(8)
+        .toList();
+    if (mounted) setState(() => _recentSearches = next);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_recentKey, next);
   }
 
   @override
@@ -87,6 +108,7 @@ class _YoutubeMusicSearchSheetState extends State<YoutubeMusicSearchSheet> {
     });
 
     try {
+      _saveRecentSearch(query);
       final results = await YoutubeMusicService.instance.search(query);
       if (mounted) {
         setState(() {
@@ -645,6 +667,49 @@ class _YoutubeMusicSearchSheetState extends State<YoutubeMusicSearchSheet> {
                 ),
               ),
               const SizedBox(height: 12),
+
+              // Recent Searches Chips
+              if (_recentSearches.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: SizedBox(
+                    height: 30,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: _recentSearches.length,
+                      separatorBuilder: (_, __) => const SizedBox(width: 6),
+                      itemBuilder: (context, idx) {
+                        final q = _recentSearches[idx];
+                        return GestureDetector(
+                          onTap: () {
+                            HapticFeedback.selectionClick();
+                            _searchController.text = q;
+                            _performSearch(q);
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                            decoration: BoxDecoration(
+                              color: palette.subtleFillColor(isDark),
+                              borderRadius: BorderRadius.circular(99),
+                              border: Border.all(color: palette.crispBorderColor(isDark)),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.history_rounded, size: 12, color: palette.secondaryText),
+                                const SizedBox(width: 4),
+                                Text(
+                                  q,
+                                  style: TextStyle(fontSize: 11, color: palette.primaryText),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
 
               // Quick Vibe Chips
               SizedBox(

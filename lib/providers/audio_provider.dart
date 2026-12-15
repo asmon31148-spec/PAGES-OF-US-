@@ -71,6 +71,27 @@ class AudioProvider extends ChangeNotifier {
   final ValueNotifier<Duration> songPositionNotifier = ValueNotifier<Duration>(Duration.zero);
   Duration _songDuration = const Duration(minutes: 3, seconds: 42);
   String? _prefetchedNextTrackId;
+
+  // Sleep Timer state
+  Timer? _sleepTimer;
+  Duration? _sleepTimerRemaining;
+  bool _sleepAtEndOfTrack = false;
+  Duration? get sleepTimerRemaining => _sleepTimerRemaining;
+  bool get sleepAtEndOfTrack => _sleepAtEndOfTrack;
+
+  // Listen Together host/shared control & reactions
+  String? _remoteControlHostUid;
+  int _reactionSeq = 0;
+  final ValueNotifier<({String emoji, int seq})?> roomReactionNotifier =
+      ValueNotifier<({String emoji, int seq})?>(null);
+  bool get canControlSharedPlayback =>
+      !_isListenTogetherActive ||
+      _remoteControlHostUid == null ||
+      _remoteControlHostUid == _syncUserId;
+  bool get isPartnerLeading =>
+      _isListenTogetherActive &&
+      _remoteControlHostUid != null &&
+      _remoteControlHostUid != _syncUserId;
   bool _isShuffle = false;
   bool _isRepeatOne = false;
   bool _allowBackgroundPlayback = true;
@@ -462,6 +483,15 @@ class AudioProvider extends ChangeNotifier {
 
     // Auto-advance with continuous 1-by-1 playback
     _songPlayer.onPlayerComplete.listen((_) {
+      if (_sleepAtEndOfTrack) {
+        _sleepAtEndOfTrack = false;
+        _isSongPlaying = false;
+        _songPosition = Duration.zero;
+        songPositionNotifier.value = Duration.zero;
+        _syncNotificationState();
+        notifyListeners();
+        return;
+      }
       if (_isRepeatOne) {
         seekSong(Duration.zero);
         _songPlayer.resume();
@@ -1503,6 +1533,64 @@ class AudioProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Reorder an upcoming song in the queue (indices are 0-based after currentSong).
+  void reorderUpcomingQueue(int oldUpcomingIdx, int newUpcomingIdx) {
+    final base = _currentSongIndex + 1;
+    final fromIdx = base + oldUpcomingIdx;
+    var toIdx = base + newUpcomingIdx;
+    if (fromIdx < base || fromIdx >= _songs.length) return;
+    if (newUpcomingIdx > oldUpcomingIdx) toIdx--;
+    toIdx = toIdx.clamp(base, _songs.length - 1);
+    if (fromIdx == toIdx) return;
+    final item = _songs.removeAt(fromIdx);
+    _songs.insert(toIdx, item);
+    _persistSongs();
+    notifyListeners();
+  }
+
+  void startSleepTimer(Duration duration) {
+    _sleepTimer?.cancel();
+    _sleepAtEndOfTrack = false;
+    _sleepTimerRemaining = duration;
+    notifyListeners();
+    _sleepTimer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (_sleepTimerRemaining == null) {
+        t.cancel();
+        return;
+      }
+      final next = _sleepTimerRemaining! - const Duration(seconds: 1);
+      if (next.inSeconds <= 0) {
+        t.cancel();
+        _sleepTimerRemaining = null;
+        if (_isSongPlaying) {
+          pauseSong();
+        }
+        if (_isAtmospherePlaying) {
+          pauseAtmosphere();
+        }
+        notifyListeners();
+      } else {
+        _sleepTimerRemaining = next;
+        notifyListeners();
+      }
+    });
+  }
+
+  void setSleepAtEndOfTrack() {
+    _sleepTimer?.cancel();
+    _sleepTimerRemaining = null;
+    _sleepAtEndOfTrack = true;
+    notifyListeners();
+  }
+
+  void cancelSleepTimer() {
+    _sleepTimer?.cancel();
+    _sleepTimer = null;
+    _sleepTimerRemaining = null;
+    _sleepAtEndOfTrack = false;
+    notifyListeners();
+  }
+
   /// Remove a song from the upcoming queue by index (0 is next song)
   void removeSongFromUpcoming(int queueIndex) {
     final targetIndex = _currentSongIndex + 1 + queueIndex;
@@ -1826,6 +1914,21 @@ class AudioProvider extends ChangeNotifier {
 
     final type = payload['type'] as String?;
 
+    if (type == 'CONTROL_MODE') {
+      final mode = payload['mode']?.toString() ?? 'both';
+      final senderId = payload['senderId']?.toString();
+      _remoteControlHostUid = mode == 'me' ? senderId : null;
+      notifyListeners();
+      return;
+    }
+
+    if (type == 'REACTION') {
+      final emoji = payload['emoji']?.toString() ?? '❤️';
+      _reactionSeq++;
+      roomReactionNotifier.value = (emoji: emoji, seq: _reactionSeq);
+      return;
+    }
+
     // Partner just joined Listen Together and asked for current playback state
     if (type == 'SYNC_REQUEST') {
       if (_songs.isNotEmpty && currentSong.id != 'empty' && _isSongPlaying) {
@@ -2000,7 +2103,42 @@ class AudioProvider extends ChangeNotifier {
 
   void setListenController(String mode) {
     _listenController = mode;
+    if (mode == 'me') {
+      _remoteControlHostUid = _syncUserId;
+    } else {
+      _remoteControlHostUid = null;
+    }
+    _broadcastControlPayload({'type': 'CONTROL_MODE', 'mode': mode});
     notifyListeners();
+  }
+
+  void sendRoomReaction(String emoji) {
+    _reactionSeq++;
+    roomReactionNotifier.value = (emoji: emoji, seq: _reactionSeq);
+    _broadcastControlPayload({'type': 'REACTION', 'emoji': emoji});
+  }
+
+  void _broadcastControlPayload(Map<String, dynamic> extra) {
+    if (!_isListenTogetherActive && _syncChannel == null && _syncSpaceId.isEmpty) return;
+    try {
+      final payload = {
+        ...extra,
+        'senderId': _syncUserId,
+        'eventId': '${_syncUserId}_${DateTime.now().microsecondsSinceEpoch}',
+        'timestamp': DateTime.now().millisecondsSinceEpoch,
+      };
+      if (_syncChannel != null) {
+        _syncChannel!.sendBroadcastMessage(event: 'playback_update', payload: payload);
+        _syncChannel!.sendBroadcastMessage(event: 'playback_sync', payload: payload);
+      }
+      if (_syncSpaceId.isNotEmpty) {
+        SupabaseService.broadcastEvent(
+          spaceId: _syncSpaceId,
+          eventType: 'MUSIC_PLAYBACK',
+          payload: payload,
+        );
+      }
+    } catch (_) {}
   }
 
   void _broadcastSync(String type, int positionSec) {

@@ -510,12 +510,27 @@ class _ListenTogetherScreenState extends State<ListenTogetherScreen> {
                               const SizedBox(height: 12),
 
                               // Transport controls (-10s, Prev, Play/Pause, Next, +10s)
-                              Row(
+                              if (audioProvider.isPartnerLeading)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 8),
+                                  child: Text(
+                                    '$partnerName is leading playback right now',
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: palette.accentColor,
+                                    ),
+                                  ),
+                                ),
+                              Opacity(
+                                opacity: audioProvider.canControlSharedPlayback ? 1.0 : 0.45,
+                                child: Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 crossAxisAlignment: CrossAxisAlignment.center,
                                 children: [
                                   GlassButton(
                                     onTap: () {
+                                      if (!audioProvider.canControlSharedPlayback) return;
                                       HapticFeedback.lightImpact();
                                       final cur = audioProvider.songPositionNotifier.value;
                                       final target = cur - const Duration(seconds: 10);
@@ -531,6 +546,7 @@ class _ListenTogetherScreenState extends State<ListenTogetherScreen> {
                                   const SizedBox(width: 12),
                                   GlassButton(
                                     onTap: () {
+                                      if (!audioProvider.canControlSharedPlayback) return;
                                       HapticFeedback.lightImpact();
                                       audioProvider.prevSong();
                                     },
@@ -544,6 +560,7 @@ class _ListenTogetherScreenState extends State<ListenTogetherScreen> {
                                   const SizedBox(width: 16),
                                   GlassButton(
                                     onTap: () {
+                                      if (!audioProvider.canControlSharedPlayback) return;
                                       HapticFeedback.mediumImpact();
                                       audioProvider.toggleSongPlay();
                                     },
@@ -572,6 +589,7 @@ class _ListenTogetherScreenState extends State<ListenTogetherScreen> {
                                   const SizedBox(width: 16),
                                   GlassButton(
                                     onTap: () {
+                                      if (!audioProvider.canControlSharedPlayback) return;
                                       HapticFeedback.lightImpact();
                                       audioProvider.nextSong();
                                     },
@@ -585,6 +603,7 @@ class _ListenTogetherScreenState extends State<ListenTogetherScreen> {
                                   const SizedBox(width: 12),
                                   GlassButton(
                                     onTap: () {
+                                      if (!audioProvider.canControlSharedPlayback) return;
                                       HapticFeedback.lightImpact();
                                       final cur = audioProvider.songPositionNotifier.value;
                                       final maxDur = dur > Duration.zero ? dur : cur + const Duration(seconds: 10);
@@ -599,6 +618,59 @@ class _ListenTogetherScreenState extends State<ListenTogetherScreen> {
                                     ),
                                   ),
                                 ],
+                              ),
+                              ),
+                              const SizedBox(height: 12),
+                              ValueListenableBuilder<({String emoji, int seq})?>(
+                                valueListenable: audioProvider.roomReactionNotifier,
+                                builder: (context, react, _) {
+                                  return Column(
+                                    children: [
+                                      if (react != null)
+                                        Padding(
+                                          padding: const EdgeInsets.only(bottom: 6),
+                                          child: TweenAnimationBuilder<double>(
+                                            key: ValueKey('react_${react.seq}'),
+                                            tween: Tween(begin: 0.7, end: 1.0),
+                                            duration: const Duration(milliseconds: 260),
+                                            curve: Curves.elasticOut,
+                                            builder: (_, s, child) => Transform.scale(scale: s, child: child),
+                                            child: Text(
+                                              '${react.emoji} Vibe sent!',
+                                              style: TextStyle(
+                                                fontSize: 12.5,
+                                                fontWeight: FontWeight.bold,
+                                                color: palette.accentColor,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      Row(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: ['❤️', '🔥', '🥹', '✨'].map((e) {
+                                          return Padding(
+                                            padding: const EdgeInsets.symmetric(horizontal: 6),
+                                            child: GestureDetector(
+                                              onTap: () {
+                                                HapticFeedback.selectionClick();
+                                                audioProvider.sendRoomReaction(e);
+                                              },
+                                              child: Container(
+                                                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                                                decoration: BoxDecoration(
+                                                  color: palette.subtleFillColor(isDark),
+                                                  borderRadius: BorderRadius.circular(99),
+                                                  border: Border.all(color: palette.crispBorderColor(isDark)),
+                                                ),
+                                                child: Text(e, style: const TextStyle(fontSize: 15)),
+                                              ),
+                                            ),
+                                          );
+                                        }).toList(),
+                                      ),
+                                    ],
+                                  );
+                                },
                               ),
                             ],
                           ),

@@ -148,31 +148,102 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                           ),
                         ],
                       ),
-                      GestureDetector(
-                        onTap: () => _showQueueBottomSheet(context, audioProvider),
-                        child: Container(
-                          width: 42,
-                          height: 42,
-                          decoration: BoxDecoration(
-                            color: palette.flatSurfaceColor(isDark),
-                            shape: BoxShape.circle,
-                            border: Border.all(color: palette.crispBorderColor(isDark)),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          GestureDetector(
+                            onTap: () => _showSleepTimerSheet(context, audioProvider, palette, isDark),
+                            child: Container(
+                              height: 42,
+                              padding: const EdgeInsets.symmetric(horizontal: 10),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(21),
+                                color: (audioProvider.sleepTimerRemaining != null ||
+                                        audioProvider.sleepAtEndOfTrack)
+                                    ? palette.accentColor.withValues(alpha: 0.18)
+                                    : palette.flatSurfaceColor(isDark),
+                                border: Border.all(
+                                  color: (audioProvider.sleepTimerRemaining != null ||
+                                          audioProvider.sleepAtEndOfTrack)
+                                      ? palette.accentColor
+                                      : palette.crispBorderColor(isDark),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.bedtime_outlined,
+                                    color: (audioProvider.sleepTimerRemaining != null ||
+                                            audioProvider.sleepAtEndOfTrack)
+                                        ? palette.accentColor
+                                        : palette.primaryText,
+                                    size: 18,
+                                  ),
+                                  if (audioProvider.sleepTimerRemaining != null) ...[
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      '${audioProvider.sleepTimerRemaining!.inMinutes}m',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.bold,
+                                        color: palette.accentColor,
+                                      ),
+                                    ),
+                                  ] else if (audioProvider.sleepAtEndOfTrack) ...[
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      '1x',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.bold,
+                                        color: palette.accentColor,
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
                           ),
-                          child: Icon(
-                            Icons.queue_music_rounded,
-                            color: palette.primaryText,
-                            size: 22,
+                          const SizedBox(width: 8),
+                          GestureDetector(
+                            onTap: () => _showQueueBottomSheet(context, audioProvider),
+                            child: Container(
+                              width: 42,
+                              height: 42,
+                              decoration: BoxDecoration(
+                                color: palette.flatSurfaceColor(isDark),
+                                shape: BoxShape.circle,
+                                border: Border.all(color: palette.crispBorderColor(isDark)),
+                              ),
+                              child: Icon(
+                                Icons.queue_music_rounded,
+                                color: palette.primaryText,
+                                size: 22,
+                              ),
+                            ),
                           ),
-                        ),
+                        ],
                       ),
                     ],
                   ),
 
                   const Spacer(flex: 1),
 
-                  // 2. Large High-Definition Album Artwork Hero
+                  // 2. Large High-Definition Album Artwork Hero (swipe left/right to skip)
                   Center(
-                    child: Container(
+                    child: GestureDetector(
+                      onHorizontalDragEnd: (details) {
+                        final v = details.primaryVelocity ?? 0;
+                        if (v.abs() < 280) return;
+                        HapticFeedback.lightImpact();
+                        if (v < 0) {
+                          audioProvider.nextSong();
+                        } else {
+                          audioProvider.prevSong();
+                        }
+                      },
+                      child: Container(
                       width: 290,
                       height: 290,
                       decoration: BoxDecoration(
@@ -210,6 +281,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                               )
                             : _buildFallbackVinyl(coverColor),
                       ),
+                    ),
                     ),
                   ),
 
@@ -590,6 +662,81 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
     );
   }
 
+  void _showSleepTimerSheet(
+    BuildContext context,
+    AudioProvider provider,
+    ThemePalette palette,
+    bool isDark,
+  ) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Container(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          16,
+          20,
+          MediaQuery.of(ctx).viewPadding.bottom + 20,
+        ),
+        decoration: BoxDecoration(
+          color: palette.flatSurfaceColor(isDark),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          border: Border.all(color: palette.crispBorderColor(isDark)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Sleep Timer',
+              style: TextStyle(
+                fontFamily: 'serif',
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: palette.primaryText,
+              ),
+            ),
+            const SizedBox(height: 12),
+            for (final opt in const [
+              ('15 minutes', Duration(minutes: 15)),
+              ('30 minutes', Duration(minutes: 30)),
+              ('45 minutes', Duration(minutes: 45)),
+              ('1 hour', Duration(hours: 1)),
+            ])
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(Icons.timer_outlined, color: palette.accentColor),
+                title: Text(opt.$1, style: TextStyle(color: palette.primaryText)),
+                onTap: () {
+                  provider.startSleepTimer(opt.$2);
+                  Navigator.pop(ctx);
+                },
+              ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.music_off_rounded, color: palette.accentColor),
+              title: Text('End of current track', style: TextStyle(color: palette.primaryText)),
+              onTap: () {
+                provider.setSleepAtEndOfTrack();
+                Navigator.pop(ctx);
+              },
+            ),
+            if (provider.sleepTimerRemaining != null || provider.sleepAtEndOfTrack)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.close_rounded, color: Colors.redAccent),
+                title: const Text('Turn off timer', style: TextStyle(color: Colors.redAccent)),
+                onTap: () {
+                  provider.cancelSleepTimer();
+                  Navigator.pop(ctx);
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   void _showQueueBottomSheet(BuildContext context, AudioProvider provider) {
     final themeProvider = context.read<ThemeProvider>();
     final palette = themeProvider.currentPalette;
@@ -600,89 +747,140 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       builder: (ctx) {
-        final songs = provider.songs;
-        return Container(
-          height: MediaQuery.of(ctx).size.height * 0.65,
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: palette.flatSurfaceColor(isDark),
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-            border: Border.all(color: palette.crispBorderColor(isDark)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            final songs = provider.songs;
+            final curIdx = provider.currentSongIndex;
+            final upcoming = curIdx + 1 < songs.length
+                ? songs.sublist(curIdx + 1)
+                : const [];
+            return Container(
+              height: MediaQuery.of(ctx).size.height * 0.65,
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: palette.flatSurfaceColor(isDark),
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+                border: Border.all(color: palette.crispBorderColor(isDark)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Up Next In Queue',
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.bold,
-                      color: palette.primaryText,
-                    ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Up Next (${upcoming.length})',
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.bold,
+                          color: palette.primaryText,
+                        ),
+                      ),
+                      Row(
+                        children: [
+                          if (upcoming.isNotEmpty)
+                            TextButton(
+                              onPressed: () {
+                                provider.clearUpcomingQueue();
+                                setSheetState(() {});
+                              },
+                              child: Text('Clear', style: TextStyle(color: palette.secondaryText)),
+                            ),
+                          GestureDetector(
+                            onTap: () => Navigator.pop(ctx),
+                            child: Icon(Icons.close_rounded, color: palette.secondaryText, size: 22),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
-                  GestureDetector(
-                    onTap: () => Navigator.pop(ctx),
-                    child: Icon(Icons.close_rounded, color: palette.secondaryText, size: 22),
+                  if (songs.isNotEmpty && curIdx < songs.length) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      'NOW PLAYING: ${songs[curIdx].title}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: palette.accentColor,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 10),
+                  Expanded(
+                    child: upcoming.isEmpty
+                        ? Center(
+                            child: Text(
+                              'Queue is empty — tap ⋮ on any song to queue it next.',
+                              style: TextStyle(color: palette.secondaryText, fontSize: 12.5),
+                            ),
+                          )
+                        : ReorderableListView.builder(
+                            itemCount: upcoming.length,
+                            onReorder: (oldIdx, newIdx) {
+                              provider.reorderUpcomingQueue(oldIdx, newIdx);
+                              setSheetState(() {});
+                            },
+                            itemBuilder: (context, idx) {
+                              final song = upcoming[idx];
+                              return ListTile(
+                                key: ValueKey('q_${song.id}_$idx'),
+                                contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                                leading: ClipRRect(
+                                  borderRadius: BorderRadius.circular(10),
+                                  child: song.thumbnailUrl != null && song.thumbnailUrl!.isNotEmpty
+                                      ? CachedNetworkImage(
+                                          imageUrl: song.thumbnailUrl!,
+                                          width: 44,
+                                          height: 44,
+                                          fit: BoxFit.cover,
+                                          errorWidget: (_, __, ___) =>
+                                              Container(width: 44, height: 44, color: song.coverColor),
+                                        )
+                                      : Container(width: 44, height: 44, color: song.coverColor),
+                                ),
+                                title: Text(
+                                  song.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: palette.primaryText,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                                subtitle: Text(
+                                  song.artist,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(color: palette.secondaryText, fontSize: 12),
+                                ),
+                                trailing: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    IconButton(
+                                      icon: Icon(Icons.close_rounded, size: 18, color: palette.secondaryText),
+                                      onPressed: () {
+                                        provider.removeSongFromUpcoming(idx);
+                                        setSheetState(() {});
+                                      },
+                                    ),
+                                    Icon(Icons.drag_handle_rounded, color: palette.secondaryText),
+                                  ],
+                                ),
+                                onTap: () {
+                                  provider.selectSong(curIdx + 1 + idx);
+                                  Navigator.pop(ctx);
+                                },
+                              );
+                            },
+                          ),
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
-              Expanded(
-                child: ListView.separated(
-                  itemCount: songs.length,
-                  separatorBuilder: (_, __) => Divider(color: palette.crispBorderColor(isDark), height: 1),
-                  itemBuilder: (context, idx) {
-                    final song = songs[idx];
-                    final isCurrent = idx == provider.currentSongIndex;
-                    return ListTile(
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                      leading: ClipRRect(
-                        borderRadius: BorderRadius.circular(10),
-                        child: song.thumbnailUrl != null && song.thumbnailUrl!.isNotEmpty
-                            ? CachedNetworkImage(
-                                imageUrl: song.thumbnailUrl!,
-                                width: 44,
-                                height: 44,
-                                fit: BoxFit.cover,
-                                errorWidget: (_, __, ___) => Container(width: 44, height: 44, color: song.coverColor),
-                              )
-                            : Container(width: 44, height: 44, color: song.coverColor),
-                      ),
-                      title: Text(
-                        song.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: isCurrent ? palette.accentColor : palette.primaryText,
-                          fontWeight: isCurrent ? FontWeight.bold : FontWeight.w500,
-                          fontSize: 14,
-                        ),
-                      ),
-                      subtitle: Text(
-                        song.artist,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: isCurrent ? palette.accentColor.withValues(alpha: 0.75) : palette.secondaryText,
-                          fontSize: 12,
-                        ),
-                      ),
-                      trailing: isCurrent
-                          ? Icon(Icons.graphic_eq_rounded, color: palette.accentColor, size: 20)
-                          : null,
-                      onTap: () {
-                        provider.selectSong(idx);
-                        Navigator.pop(ctx);
-                      },
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
+            );
+          },
         );
       },
     );

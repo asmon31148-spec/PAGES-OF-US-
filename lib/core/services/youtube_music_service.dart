@@ -398,12 +398,12 @@ class YoutubeMusicService {
       _searchInnerTube(cleanQuery).catchError((_) => <YoutubeTrack>[]),
     ]);
 
-    if (parallelResults[0].isNotEmpty) {
-      debugPrint('[YoutubeMusicService] Found ${parallelResults[0].length} tracks via Saavn network');
-      return _deduplicateTracks(parallelResults[0]);
-    }
-    if (parallelResults[1].isNotEmpty) {
-      return _deduplicateTracks(parallelResults[1]);
+    final combined = <YoutubeTrack>[
+      ...parallelResults[0],
+      ...parallelResults[1],
+    ];
+    if (combined.isNotEmpty) {
+      return _deduplicateTracks(combined);
     }
 
     try {
@@ -718,8 +718,9 @@ class YoutubeMusicService {
   Future<Stream<List<int>>?> getDownloadAudioStream(String trackId) async {
     final streamUrl = await getAudioStreamUrl(trackId);
     if (streamUrl != null && streamUrl.isNotEmpty) {
+      HttpClient? client;
       try {
-        final client = HttpClient();
+        client = HttpClient();
         client.connectionTimeout = const Duration(seconds: 15);
         final request = await client.getUrl(Uri.parse(streamUrl));
         request.headers.set(
@@ -729,9 +730,23 @@ class YoutubeMusicService {
         request.headers.set('Accept', '*/*');
         final response = await request.close();
         if (response.statusCode >= 200 && response.statusCode < 300) {
-          return response;
+          return response.transform(
+            StreamTransformer<List<int>, List<int>>.fromHandlers(
+              handleData: (data, sink) => sink.add(data),
+              handleDone: (sink) {
+                client?.close();
+                sink.close();
+              },
+              handleError: (e, st, sink) {
+                client?.close(force: true);
+                sink.addError(e, st);
+              },
+            ),
+          );
         }
+        client.close(force: true);
       } catch (e) {
+        client?.close(force: true);
         debugPrint('[YoutubeMusicService] HttpClient download stream error: $e');
       }
     }
