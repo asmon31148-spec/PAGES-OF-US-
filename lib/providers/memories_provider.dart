@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 import 'package:flutter/foundation.dart';
@@ -1600,6 +1601,7 @@ class MemoriesProvider extends ChangeNotifier {
     required String author,
     required String currentUserId,
     File? mediaFile,
+    List<File> mediaFiles = const [],
     File? coverFile,
     File? audioFile,
     bool isStandaloneVoice = false,
@@ -1657,9 +1659,33 @@ class MemoriesProvider extends ChangeNotifier {
       String? voiceUrl;
       final hasAudio = audioFile != null;
 
-      if (mediaFile != null) {
+      final effectiveFiles = mediaFiles.isNotEmpty
+          ? mediaFiles
+          : (mediaFile != null ? <File>[mediaFile] : const <File>[]);
+
+      if (effectiveFiles.length > 1) {
+        final uploadedUrls = <String>[];
+        final totalSpan = hasAudio ? 0.85 : 1.0;
+        for (var i = 0; i < effectiveFiles.length; i++) {
+          final idx = i;
+          hasCustomStatus = true;
+          final result = await MediaUploadService.uploadFile(
+            effectiveFiles[idx],
+            folder: 'memories',
+            onProgress: (p) {
+              final overall = ((idx + p) / effectiveFiles.length) * totalSpan;
+              updateStatus(
+                overall,
+                'Uploading photo ${idx + 1} of ${effectiveFiles.length}... ${(overall * 100).clamp(1, 99).round()}%',
+              );
+            },
+          );
+          uploadedUrls.add(result.url);
+        }
+        mediaUrl = jsonEncode(uploadedUrls);
+      } else if (effectiveFiles.length == 1) {
         final result = await MediaUploadService.uploadFile(
-          mediaFile,
+          effectiveFiles.first,
           folder: 'memories',
           onProgress: (p) {
             final scaled = hasAudio ? p * 0.85 : p;
@@ -1688,8 +1714,8 @@ class MemoriesProvider extends ChangeNotifier {
 
       if (audioFile != null) {
         hasCustomStatus = false;
-        final base = mediaFile != null ? 0.85 : 0.0;
-        final span = mediaFile != null ? 0.15 : 1.0;
+        final base = effectiveFiles.isNotEmpty ? 0.85 : 0.0;
+        final span = effectiveFiles.isNotEmpty ? 0.15 : 1.0;
         final audioResult = await MediaUploadService.uploadFile(
           audioFile,
           folder: 'audio',

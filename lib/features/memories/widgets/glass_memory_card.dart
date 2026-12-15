@@ -220,6 +220,38 @@ class GlassMemoryCard extends StatelessWidget {
                                   ),
                                 ),
                               ),
+                              // Multi-photo album badge when a photo memory has > 1 photo
+                              if (memory.mediaParts.length > 1)
+                                Positioned(
+                                  top: 8,
+                                  left: 8,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                                    decoration: BoxDecoration(
+                                      color: Colors.black.withValues(alpha: 0.60),
+                                      borderRadius: BorderRadius.circular(999),
+                                      border: Border.all(
+                                        color: Colors.white.withValues(alpha: 0.35),
+                                        width: 0.7,
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Icon(Icons.collections_rounded, size: 10, color: Colors.white),
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          '${memory.mediaParts.length}',
+                                          style: const TextStyle(
+                                            fontSize: 9.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
                             ],
                           )
             else if (isVideo && memory.mediaUrl.isNotEmpty)
@@ -718,21 +750,39 @@ class GlassMemoryCard extends StatelessWidget {
   }
 }
 
-/// Bespoke illustrated vinyl-and-soundwave cover artwork rendered for voice memories
-/// when no custom cover photo was attached.
-class _ThemedPhotoPreviewScreen extends StatelessWidget {
+/// Theme-consistent full-screen photo & multi-photo album previewer.
+class _ThemedPhotoPreviewScreen extends StatefulWidget {
   final MemoryItem memory;
 
   const _ThemedPhotoPreviewScreen({required this.memory});
+
+  @override
+  State<_ThemedPhotoPreviewScreen> createState() => _ThemedPhotoPreviewScreenState();
+}
+
+class _ThemedPhotoPreviewScreenState extends State<_ThemedPhotoPreviewScreen> {
+  final PageController _pageController = PageController();
+  int _currentIndex = 0;
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = context.watch<ThemeProvider>();
     final isDark = theme.isDark;
     final palette = theme.currentPalette;
-    final title = memory.title.trim().isNotEmpty ? memory.title.trim() : 'Preserved Moment';
-    final caption = memory.caption.trim();
-    final dateStr = memory.createdAt.split('T').first;
+    final title = widget.memory.title.trim().isNotEmpty
+        ? widget.memory.title.trim()
+        : 'Preserved Moment';
+    final caption = widget.memory.caption.trim();
+    final dateStr = widget.memory.createdAt.split('T').first;
+    final photos = widget.memory.mediaParts.isNotEmpty
+        ? widget.memory.mediaParts
+        : [widget.memory.mediaUrl];
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -789,43 +839,91 @@ class _ThemedPhotoPreviewScreen extends StatelessWidget {
                         ],
                       ),
                     ),
+                    if (photos.length > 1)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: palette.flatSurfaceColor(isDark),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(color: palette.crispBorderColor(isDark)),
+                        ),
+                        child: Text(
+                          '${_currentIndex + 1} / ${photos.length}',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: palette.primaryText,
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               ),
 
-              // Clean unobstructed photo viewer
+              // Clean unobstructed swipeable photo viewer
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(20),
-                    child: InteractiveViewer(
-                      panEnabled: true,
-                      boundaryMargin: const EdgeInsets.all(20),
-                      minScale: 0.5,
-                      maxScale: 4.0,
-                      child: Center(
-                        child: CachedNetworkImage(
-                          imageUrl: memory.mediaUrl,
-                          memCacheWidth: 1200,
-                          fit: BoxFit.contain,
-                          placeholder: (_, __) => Center(
-                            child: CircularProgressIndicator(
-                              color: palette.accentColor,
-                              strokeWidth: 2,
+                    child: PageView.builder(
+                      controller: _pageController,
+                      itemCount: photos.length,
+                      onPageChanged: (idx) => setState(() => _currentIndex = idx),
+                      itemBuilder: (context, idx) {
+                        return InteractiveViewer(
+                          panEnabled: true,
+                          boundaryMargin: const EdgeInsets.all(20),
+                          minScale: 0.5,
+                          maxScale: 4.0,
+                          child: Center(
+                            child: CachedNetworkImage(
+                              imageUrl: photos[idx],
+                              memCacheWidth: 1200,
+                              fit: BoxFit.contain,
+                              placeholder: (_, __) => Center(
+                                child: CircularProgressIndicator(
+                                  color: palette.accentColor,
+                                  strokeWidth: 2,
+                                ),
+                              ),
+                              errorWidget: (_, __, ___) => Icon(
+                                Icons.broken_image,
+                                color: palette.secondaryText,
+                                size: 48,
+                              ),
                             ),
                           ),
-                          errorWidget: (_, __, ___) => Icon(
-                            Icons.broken_image,
-                            color: palette.secondaryText,
-                            size: 48,
-                          ),
-                        ),
-                      ),
+                        );
+                      },
                     ),
                   ),
                 ),
               ),
+
+              // Page indicator dots for multi-photo memories
+              if (photos.length > 1)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: List.generate(photos.length, (i) {
+                      final active = i == _currentIndex;
+                      return AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        width: active ? 18 : 6,
+                        height: 6,
+                        margin: const EdgeInsets.symmetric(horizontal: 3),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(99),
+                          color: active
+                              ? palette.accentColor
+                              : palette.secondaryText.withValues(alpha: 0.35),
+                        ),
+                      );
+                    }),
+                  ),
+                ),
 
               // Scrollable editorial caption card (never overlaps the image)
               if (caption.isNotEmpty)

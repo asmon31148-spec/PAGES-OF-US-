@@ -162,5 +162,25 @@ void main() {
       expect(legacyAudio.coverUrl, isNull);
       expect(legacyAudio.voiceUrl, 'https://cdn.example/audio/voice_2.m4a');
     });
+
+    test('parses and serializes multi-photo JSON arrays cleanly', () {
+      final album = MemoryItem.fromJson(
+        {
+          'id': 'm_album_1',
+          'title': 'Weekend Walk',
+          'caption': 'Three frames from today',
+          'media_url':
+              '["https://cdn.example/p1.jpg","https://cdn.example/p2.jpg","https://cdn.example/p3.jpg"]',
+          'author': 'u1',
+          'created_at': '2026-12-15T21:00:00Z',
+          'is_mine': true,
+        },
+        currentUserId: 'u1',
+      );
+      expect(album.mediaType, 'photo');
+      expect(album.mediaUrl, 'https://cdn.example/p1.jpg');
+      expect(album.mediaParts.length, 3);
+      expect(album.toJson(spaceId: 's1')['media_url'], album.rawMediaField);
+    });
   });
 }

@@ -59,6 +59,7 @@ class _AddMemoryDialogState extends State<AddMemoryDialog> {
   final AudioRecorder _audioRecorder = AudioRecorder();
 
   File? _selectedMediaFile;
+  final List<File> _selectedPhotoFiles = [];
   File? _selectedCoverFile;
   File? _recordedAudioFile;
   bool _isRecording = false;
@@ -84,13 +85,21 @@ class _AddMemoryDialogState extends State<AddMemoryDialog> {
 
   Future<void> _pickImage() async {
     try {
-      final XFile? file = await _picker.pickImage(
-        source: ImageSource.gallery,
+      final List<XFile> files = await _picker.pickMultiImage(
         maxWidth: 1920,
         imageQuality: 85,
       );
-      if (file != null) {
-        setState(() => _selectedMediaFile = File(file.path));
+      if (files.isNotEmpty && mounted) {
+        setState(() {
+          for (final f in files) {
+            if (_selectedPhotoFiles.length >= 10) break;
+            if (!_selectedPhotoFiles.any((existing) => existing.path == f.path)) {
+              _selectedPhotoFiles.add(File(f.path));
+            }
+          }
+          _selectedMediaFile =
+              _selectedPhotoFiles.isNotEmpty ? _selectedPhotoFiles.first : null;
+        });
       }
     } catch (_) {}
   }
@@ -203,7 +212,9 @@ class _AddMemoryDialogState extends State<AddMemoryDialog> {
       );
       return;
     }
-    if (_selectedMediaFile == null && _recordedAudioFile == null) {
+    if (_selectedMediaFile == null &&
+        _selectedPhotoFiles.isEmpty &&
+        _recordedAudioFile == null) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please attach a photo, video, or voice whisper first.')),
@@ -235,6 +246,9 @@ class _AddMemoryDialogState extends State<AddMemoryDialog> {
         ),
         currentUserId: widget.currentUserId,
         mediaFile: _selectedMediaFile,
+        mediaFiles: _selectedType == AddMemoryType.photo
+            ? List<File>.from(_selectedPhotoFiles)
+            : const [],
         coverFile: _selectedCoverFile,
         audioFile: _recordedAudioFile,
         isStandaloneVoice: _selectedType == AddMemoryType.voice,
@@ -491,34 +505,140 @@ class _AddMemoryDialogState extends State<AddMemoryDialog> {
 
           // Media Preview / Picker Box
           if (_selectedType == AddMemoryType.photo) ...[
-            GestureDetector(
-              onTap: _pickImage,
-              child: Container(
-                height: 160,
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  color: isDark ? AppColors.darkCard : AppColors.lightCard,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: isDark ? AppColors.darkBorder : AppColors.lightBorder),
-                  image: _selectedMediaFile != null
-                      ? DecorationImage(
-                          image: FileImage(_selectedMediaFile!),
-                          fit: BoxFit.cover,
-                        )
-                      : null,
+            if (_selectedPhotoFiles.isEmpty)
+              GestureDetector(
+                onTap: _pickImage,
+                child: Container(
+                  height: 160,
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: isDark ? AppColors.darkCard : AppColors.lightCard,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: isDark ? AppColors.darkBorder : AppColors.lightBorder),
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.add_photo_alternate, size: 36, color: AppColors.sage),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Choose Photo(s) from Gallery',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: isDark ? AppColors.darkInk : AppColors.lightInk,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        'Select 1 or multiple photos for this memory',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: isDark ? AppColors.darkSoft : AppColors.lightSoft,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                child: _selectedMediaFile == null
-                    ? Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(Icons.add_photo_alternate, size: 36, color: AppColors.sage),
-                          const SizedBox(height: 8),
-                          Text('Choose Photo from Gallery', style: TextStyle(fontSize: 12, color: isDark ? AppColors.darkSoft : AppColors.lightSoft)),
-                        ],
-                      )
-                    : null,
+              )
+            else
+              SizedBox(
+                height: 152,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: _selectedPhotoFiles.length + (_selectedPhotoFiles.length < 10 ? 1 : 0),
+                  separatorBuilder: (_, __) => const SizedBox(width: 10),
+                  itemBuilder: (context, idx) {
+                    if (idx == _selectedPhotoFiles.length) {
+                      return GestureDetector(
+                        onTap: _pickImage,
+                        child: Container(
+                          width: 110,
+                          decoration: BoxDecoration(
+                            color: isDark ? AppColors.darkCard : AppColors.lightCard,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+                            ),
+                          ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(Icons.add_photo_alternate_outlined, size: 28, color: AppColors.sage),
+                              const SizedBox(height: 6),
+                              Text(
+                                'Add More\n(${_selectedPhotoFiles.length}/10)',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: isDark ? AppColors.darkSoft : AppColors.lightSoft,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }
+                    final file = _selectedPhotoFiles[idx];
+                    return Stack(
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(16),
+                          child: Image.file(
+                            file,
+                            width: 132,
+                            height: 152,
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                        Positioned(
+                          top: 6,
+                          left: 6,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.62),
+                              borderRadius: BorderRadius.circular(99),
+                            ),
+                            child: Text(
+                              idx == 0 ? 'Cover' : '${idx + 1}',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          top: 6,
+                          right: 6,
+                          child: GestureDetector(
+                            onTap: () {
+                              setState(() {
+                                _selectedPhotoFiles.removeAt(idx);
+                                _selectedMediaFile = _selectedPhotoFiles.isNotEmpty
+                                    ? _selectedPhotoFiles.first
+                                    : null;
+                              });
+                            },
+                            child: Container(
+                              width: 24,
+                              height: 24,
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: 0.68),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(Icons.close_rounded, color: Colors.white, size: 15),
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
               ),
-            ),
             const SizedBox(height: 12),
 
             // Optional 30s Voice Whisper Recorder
