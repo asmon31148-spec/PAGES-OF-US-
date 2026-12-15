@@ -8,6 +8,7 @@ import '../../../core/widgets/liquid_glass/shared_living_theme_background.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../widgets/editorial_ui.dart';
 import '../services/playroom_rtdb_service.dart';
+import '../solo/solo_stats_service.dart';
 
 class HeistScreen extends StatefulWidget {
   final String matchId;
@@ -16,6 +17,7 @@ class HeistScreen extends StatefulWidget {
   final String partnerUid;
   final String partnerName;
   final bool startInTutorial;
+  final BotDifficulty? soloDifficulty;
 
   const HeistScreen({
     super.key,
@@ -25,6 +27,7 @@ class HeistScreen extends StatefulWidget {
     required this.partnerUid,
     required this.partnerName,
     this.startInTutorial = false,
+    this.soloDifficulty,
   });
 
   @override
@@ -86,14 +89,77 @@ class _HeistScreenState extends State<HeistScreen> {
   bool _inTutorial = false;
   int _tutStep = 0;
 
+  // Solo mode state
+  bool get _isSolo => widget.soloDifficulty != null;
+  late SeededRng _soloRng;
+  BotProfile? _botProfile;
+  int? _alarmQuarter;
+  int? _cameraAlertRoom;
+
   @override
   void initState() {
     super.initState();
+    unawaited(SoloStatsService.ensureLoaded());
     if (widget.startInTutorial || widget.matchId == 'tutorial') {
       _startTutorial();
+    } else if (_isSolo) {
+      _startSoloMatch();
     } else {
       _bindMatch();
     }
+  }
+
+  void _startSoloMatch({int? customSeed}) {
+    final diff = widget.soloDifficulty ?? BotDifficulty.medium;
+    _botProfile = BotProfile.forGame(gameId: 'heist', difficulty: diff);
+    _seed = customSeed ?? DateTime.now().millisecondsSinceEpoch & 0x7FFFFFFF;
+    _soloRng = SeededRng(_seed);
+    _playerA = widget.myUid;
+    _playerB = _botProfile!.id;
+    _round = 1;
+    _totalScoreA = 0;
+    _totalScoreB = 0;
+    _matchFinished = false;
+    _recordedResult = false;
+    _resetSoloRoundState();
+  }
+
+  void _resetSoloRoundState() {
+    _turn = 1;
+    _patrolRoom = HeistConstants.entranceRoom;
+    _thiefRoom = HeistConstants.entranceRoom;
+    _hasTreasure = false;
+    _decoysLeft = HeistConstants.decoyUses;
+    _hidesLeft = HeistConstants.hideUses;
+    _dashesLeft = HeistConstants.dashUses;
+    _cameras.clear();
+    _suspectPins.clear();
+    _selectedCameraCheck = null;
+    _pendingMoveRoom = null;
+    _pendingGrab = false;
+    _pendingTool = null;
+    _pendingDecoyRoom = null;
+    _setupDone = false;
+    _setupLocked = false;
+    _turnLocked = false;
+    _alarmQuarter = null;
+    _cameraAlertRoom = null;
+    _revealedTrail = null;
+    _revealedTreasure = null;
+    _treasureRoom = null;
+
+    if (!_amThief) {
+      // Bot is Thief: pre-select hidden treasure room
+      _treasureRoom = HeistBot.chooseTreasureRoom(
+        plan: _plan,
+        difficulty: widget.soloDifficulty!,
+        rng: _soloRng,
+      );
+      _banner = 'Round $_round: You are Guard! Place 3 security cameras.';
+    } else {
+      _banner = 'Round $_round: You are Thief! Pick a secret treasure room.';
+    }
+    if (mounted) setState(() {});
   }
 
   void _startTutorial() {
@@ -411,8 +477,14 @@ class _HeistScreenState extends State<HeistScreen> {
                             ),
                           ),
                           Text(
-                            '${_amThief ? "You are Thief 🦇" : "You are Guard 🔦"} · Turn $_turn/15 · ${_plan.name}',
+                            '${_amThief ? "You are Thief" : "You are Guard"} · Turn $_turn/15 · ${_plan.name}',
                             style: TextStyle(fontSize: 11, color: palette.secondaryText),
+                          ),
+                          Text(
+                            'Modifier: ${_plan.modifier.title} · ${_plan.modifier.description}',
+                            style: TextStyle(fontSize: 10, color: palette.accentColor, fontWeight: FontWeight.w600),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ],
                       ),
@@ -425,6 +497,34 @@ class _HeistScreenState extends State<HeistScreen> {
                 ),
               ),
 
+      if (_isSolo)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+              color: palette.flatSurfaceColor(isDark),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: palette.crispBorderColor(isDark)),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.smart_toy_outlined, size: 14, color: palette.accentColor),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    '${_botProfile?.name ?? "Mansion Bot"} · Score: $_totalScoreA – $_totalScoreB',
+                    style: TextStyle(fontSize: 11, color: palette.secondaryText),
+                  ),
+                ),
+                GestureDetector(
+                  onTap: _startSoloMatch,
+                  child: Icon(Icons.refresh_rounded, size: 17, color: palette.primaryText),
+                ),
+              ],
+            ),
+          ),
+        ),
               if (_banner != null)
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -485,6 +585,23 @@ class _HeistScreenState extends State<HeistScreen> {
               (_amThief && room == _treasureRoom) || room == _revealedTreasure;
           final isCam = !_amThief && _cameras.contains(room);
           final isPin = !_amThief && _suspectPins.contains(room);
+          final isAlerted = _cameraAlertRoom == room;
+          final isQuarterAlert =
+              _alarmQuarter != null && HeistEngine.quarterForRoom(room) == _alarmQuarter;
+          final isReachable = _setupDone &&
+              !_matchFinished &&
+              !_turnLocked &&
+              (_amThief
+                  ? HeistEngine.isValidThiefMove(
+                      plan: plan,
+                      fromRoom: _thiefRoom,
+                      action: HeistThiefAction(targetRoom: room, tool: _pendingTool),
+                    )
+                  : HeistEngine.isValidGuardMove(
+                      plan: plan,
+                      fromRoom: _patrolRoom,
+                      action: HeistGuardAction(patrolTargetRoom: room),
+                    ));
           final isSelected = _pendingMoveRoom == room ||
               _selectedCameraCheck == room ||
               (_revealedTrail?.contains(room) == true);
@@ -496,8 +613,8 @@ class _HeistScreenState extends State<HeistScreen> {
           final wallRight = c == 5 || !plan.areConnected(room, room + 1);
           final wallBottom = r == 5 || !plan.areConnected(room, room + 6);
 
-          final wallColor = palette.primaryText.withValues(alpha: 0.72);
-          final doorColor = palette.crispBorderColor(isDark).withValues(alpha: 0.28);
+          final wallColor = palette.primaryText.withValues(alpha: 0.78);
+          final doorColor = palette.crispBorderColor(isDark).withValues(alpha: 0.22);
 
           return GestureDetector(
             onTap: () => _onRoomTap(room),
@@ -513,11 +630,18 @@ class _HeistScreenState extends State<HeistScreen> {
                 });
               }
             },
-            child: Container(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
               decoration: BoxDecoration(
-                color: isSelected
-                    ? palette.accentColor.withValues(alpha: 0.24)
-                    : palette.subtleFillColor(isDark),
+                color: isAlerted
+                    ? const Color(0xFFEF4444).withValues(alpha: 0.28)
+                    : isSelected
+                        ? palette.accentColor.withValues(alpha: 0.28)
+                        : isQuarterAlert
+                            ? const Color(0xFFF59E0B).withValues(alpha: 0.14)
+                            : isReachable
+                                ? palette.accentColor.withValues(alpha: 0.08)
+                                : palette.subtleFillColor(isDark),
                 borderRadius: BorderRadius.circular(5),
                 border: Border(
                   top: BorderSide(color: wallTop ? wallColor : doorColor, width: wallTop ? 2.2 : 0.8),
@@ -535,26 +659,36 @@ class _HeistScreenState extends State<HeistScreen> {
                       left: 2,
                       child: Text(
                         'EXIT',
-                        style: TextStyle(fontSize: 7, fontWeight: FontWeight.bold, color: palette.secondaryText),
+                        style: TextStyle(fontSize: 6.5, fontWeight: FontWeight.bold, color: palette.secondaryText),
                       ),
                     ),
                   if (isTreasure && !_hasTreasure)
-                    const Text('✨', style: TextStyle(fontSize: 13)),
+                    _HeistVectorIcon(kind: _HeistIconKind.treasure, color: const Color(0xFFD97706)),
                   if (isThief)
-                    Text(_hasTreasure ? '🦇💰' : '🦇', style: const TextStyle(fontSize: 14)),
+                    _HeistVectorIcon(
+                      kind: _HeistIconKind.thief,
+                      color: _hasTreasure ? const Color(0xFFD97706) : palette.accentColor,
+                    ),
                   if (isPatrol)
-                    const Text('🔦', style: TextStyle(fontSize: 15)),
+                    _HeistVectorIcon(kind: _HeistIconKind.guard, color: const Color(0xFF38BDF8)),
                   if (isCam)
                     const Positioned(
-                      right: 1,
-                      bottom: 1,
-                      child: Text('📷', style: TextStyle(fontSize: 9)),
+                      right: 2,
+                      bottom: 2,
+                      child: _HeistVectorIcon(kind: _HeistIconKind.camera, color: Color(0xFFF59E0B), size: 9),
                     ),
                   if (isPin)
-                    const Positioned(
-                      left: 1,
-                      bottom: 1,
-                      child: Text('📌', style: TextStyle(fontSize: 9)),
+                    Positioned(
+                      left: 2,
+                      bottom: 2,
+                      child: Container(
+                        width: 6,
+                        height: 6,
+                        decoration: BoxDecoration(
+                          color: palette.accentColor,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
                     ),
                 ],
               ),
@@ -677,6 +811,24 @@ class _HeistScreenState extends State<HeistScreen> {
                 ),
                 onPressed: readyToLock && !_setupLocked
                     ? () async {
+                        if (_isSolo) {
+                          if (_amThief) {
+                            _cameras
+                              ..clear()
+                              ..addAll(HeistBot.chooseCameras(
+                                plan: _plan,
+                                difficulty: widget.soloDifficulty!,
+                                rng: _soloRng,
+                              ));
+                          }
+                          setState(() {
+                            _setupDone = true;
+                            _banner = _amThief
+                                ? 'Infiltration begins! Sneak to the treasure and back.'
+                                : 'Patrol begins! Intercept the thief before turn 15.';
+                          });
+                          return;
+                        }
                         setState(() => _setupLocked = true);
                         await _rtdb.submitSecretAndLock(
                           matchId: widget.matchId,
@@ -707,13 +859,25 @@ class _HeistScreenState extends State<HeistScreen> {
                 'Final Score: $_totalScoreA – $_totalScoreB',
                 style: TextStyle(fontFamily: 'serif', fontWeight: FontWeight.bold, color: palette.primaryText),
               ),
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: palette.accentColor,
-                  foregroundColor: palette.onAccentText,
-                ),
-                onPressed: () => Navigator.pop(context),
-                child: const Text('Playroom'),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (_isSolo) ...[
+                    ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: palette.accentColor,
+                        foregroundColor: palette.onAccentText,
+                      ),
+                      onPressed: _startSoloMatch,
+                      child: const Text('Rematch'),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                  OutlinedButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text('Playroom'),
+                  ),
+                ],
               ),
             ],
           ),
@@ -778,6 +942,10 @@ class _HeistScreenState extends State<HeistScreen> {
                 onPressed: _turnLocked
                     ? null
                     : () async {
+                        if (_isSolo) {
+                          _resolveSoloTurn();
+                          return;
+                        }
                         setState(() => _turnLocked = true);
                         final turnKey = 'heist_r${_round}_t$_turn';
                         if (_amThief) {
@@ -817,5 +985,150 @@ class _HeistScreenState extends State<HeistScreen> {
         ),
       ),
     );
+  }
+
+  void _resolveSoloTurn() {
+    final diff = widget.soloDifficulty!;
+    late final HeistThiefAction tAction;
+    late final HeistGuardAction gAction;
+
+    if (_amThief) {
+      if (_pendingTool == HeistTool.decoy) _decoysLeft--;
+      if (_pendingTool == HeistTool.hide) _hidesLeft--;
+      if (_pendingTool == HeistTool.dash) _dashesLeft--;
+      tAction = HeistThiefAction(
+        targetRoom: _pendingMoveRoom ?? _thiefRoom,
+        grabTreasure: _pendingGrab,
+        tool: _pendingTool,
+        decoyRoom: _pendingDecoyRoom,
+      );
+      gAction = HeistBot.chooseGuardAction(
+        plan: _plan,
+        patrolRoom: _patrolRoom,
+        remainingCameras: _cameras,
+        knownThiefRoom: _cameraAlertRoom,
+        alarmQuarter: _alarmQuarter,
+        turnNumber: _turn,
+        difficulty: diff,
+        rng: _soloRng,
+      );
+      if (gAction.cameraCheckRoom != null) {
+        _cameras.remove(gAction.cameraCheckRoom);
+      }
+    } else {
+      if (_selectedCameraCheck != null) {
+        _cameras.remove(_selectedCameraCheck);
+      }
+      gAction = HeistGuardAction(
+        patrolTargetRoom: _pendingMoveRoom ?? _patrolRoom,
+        cameraCheckRoom: _selectedCameraCheck,
+      );
+      tAction = HeistBot.chooseThiefAction(
+        plan: _plan,
+        thiefRoom: _thiefRoom,
+        patrolRoom: _patrolRoom,
+        treasureRoom: _treasureRoom!,
+        hasTreasure: _hasTreasure,
+        decoysLeft: _decoysLeft,
+        hidesLeft: _hidesLeft,
+        dashesLeft: _dashesLeft,
+        difficulty: diff,
+        rng: _soloRng,
+      );
+      if (tAction.tool == HeistTool.decoy) _decoysLeft--;
+      if (tAction.tool == HeistTool.hide) _hidesLeft--;
+      if (tAction.tool == HeistTool.dash) _dashesLeft--;
+    }
+
+    final out = HeistEngine.resolveTurn(
+      plan: _plan,
+      turnNumber: _turn,
+      currentPatrolRoom: _patrolRoom,
+      currentThiefRoom: _thiefRoom,
+      treasureRoom: _treasureRoom!,
+      currentlyHasTreasure: _hasTreasure,
+      activeCameras: _cameras,
+      guardAction: gAction,
+      thiefAction: tAction,
+    );
+
+    _patrolRoom = out.newPatrolRoom;
+    _thiefRoom = out.newThiefRoom;
+    _hasTreasure = out.hasTreasure;
+    _cameraAlertRoom = out.cameraAlertRoom;
+    if (out.alarmQuarter != null) _alarmQuarter = out.alarmQuarter;
+    _pendingMoveRoom = null;
+    _pendingGrab = false;
+    _pendingTool = null;
+    _pendingDecoyRoom = null;
+    _selectedCameraCheck = null;
+
+    if (out.roundWinnerRole != null) {
+      final thiefWins = out.roundWinnerRole == 'thief';
+      final pts = HeistEngine.roundPointsForWinner(
+        turnNumber: _turn,
+        turnLimitReached: out.turnLimitReached,
+      );
+      if (thiefWins == _amThief) {
+        _totalScoreA += pts;
+      } else {
+        _totalScoreB += pts;
+      }
+      final isFinalRound =
+          (_round >= HeistConstants.baseRounds && _totalScoreA != _totalScoreB) || _round >= 5;
+      if (isFinalRound) {
+        _matchFinished = true;
+        final won = _totalScoreA == _totalScoreB ? null : (_totalScoreA > _totalScoreB);
+        unawaited(SoloStatsService.recordMatch(
+          gameId: 'heist',
+          difficulty: diff,
+          won: won,
+          score: _totalScoreA,
+        ));
+        _banner = 'Match complete! Final score: $_totalScoreA – $_totalScoreB';
+      } else {
+        _round++;
+        _resetSoloRoundState();
+        _banner =
+            '${thiefWins ? "Thief escaped!" : "Guard caught the thief!"} (+$pts pts) · Starting Round $_round';
+      }
+      setState(() {});
+      return;
+    }
+
+    _turn++;
+    if (out.cameraHit) {
+      _banner = 'Camera pinged Thief in Room ${out.newThiefRoom}!';
+    } else if (out.alarmQuarter != null) {
+      _banner = 'Treasure grabbed! Quadrant ${out.alarmQuarter! + 1} alarm active!';
+    } else {
+      _banner = 'Turn $_turn/15 · Choose your next move.';
+    }
+    setState(() {});
+  }
+}
+
+enum _HeistIconKind { thief, guard, treasure, camera }
+
+class _HeistVectorIcon extends StatelessWidget {
+  final _HeistIconKind kind;
+  final Color color;
+  final double size;
+
+  const _HeistVectorIcon({
+    required this.kind,
+    required this.color,
+    this.size = 16,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final icon = switch (kind) {
+      _HeistIconKind.thief => Icons.masks_rounded,
+      _HeistIconKind.guard => Icons.flashlight_on_rounded,
+      _HeistIconKind.treasure => Icons.diamond_rounded,
+      _HeistIconKind.camera => Icons.videocam_rounded,
+    };
+    return Icon(icon, size: size, color: color);
   }
 }

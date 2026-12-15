@@ -26,17 +26,30 @@ class HeistConstants {
 
 enum HeistTool { decoy, hide, dash }
 
+/// Public, symmetric per-mansion tactical modifier shown to both players.
+enum HeistMapModifier {
+  shortcutDoor('Secret Passage', 'Entrance connects diagonally to Room 7'),
+  echoCorridor('Echo Corridor', 'Middle hall amplifies footsteps'),
+  blindSpot('Camera Blind Spot', 'Center room shields against camera pings');
+
+  final String title;
+  final String description;
+  const HeistMapModifier(this.title, this.description);
+}
+
 /// 6x6 dollhouse floor plan where doors connect adjacent rooms.
 /// Guaranteed 2-edge-connected (no bridges) so every room has >= 2 routes from entrance.
 class HeistFloorPlan {
   final int id;
   final String name;
   final List<Set<int>> adjacency;
+  final HeistMapModifier modifier;
 
   const HeistFloorPlan({
     required this.id,
     required this.name,
     required this.adjacency,
+    this.modifier = HeistMapModifier.echoCorridor,
   });
 
   bool areConnected(int a, int b) =>
@@ -99,22 +112,22 @@ class HeistFloorPlan {
 
 class HeistFloorPlans {
   static final List<HeistFloorPlan> all = [
-    _buildPlan(0, 'Velvet Foyer', blocked: const {
+    _buildPlan(0, 'Velvet Foyer', modifier: HeistMapModifier.shortcutDoor, blocked: const {
       (7, 8), (14, 15), (20, 21), (26, 27), (10, 16), (19, 25),
     }),
-    _buildPlan(1, 'Clockwork Wing', blocked: const {
+    _buildPlan(1, 'Clockwork Wing', modifier: HeistMapModifier.echoCorridor, blocked: const {
       (8, 9), (13, 19), (15, 16), (22, 28), (25, 26), (11, 17),
     }),
-    _buildPlan(2, 'Conservatory', blocked: const {
+    _buildPlan(2, 'Conservatory', modifier: HeistMapModifier.blindSpot, blocked: const {
       (7, 13), (9, 15), (16, 17), (19, 20), (22, 23), (26, 27),
     }),
-    _buildPlan(3, 'Grand Gallery', blocked: const {
+    _buildPlan(3, 'Grand Gallery', modifier: HeistMapModifier.shortcutDoor, blocked: const {
       (8, 14), (10, 16), (13, 14), (21, 22), (25, 26), (27, 28),
     }),
-    _buildPlan(4, 'Moonlit Library', blocked: const {
+    _buildPlan(4, 'Moonlit Library', modifier: HeistMapModifier.echoCorridor, blocked: const {
       (7, 8), (13, 19), (16, 22), (20, 21), (25, 26), (28, 29),
     }),
-    _buildPlan(5, 'Attic Labyrinth', blocked: const {
+    _buildPlan(5, 'Attic Labyrinth', modifier: HeistMapModifier.blindSpot, blocked: const {
       (8, 9), (14, 15), (16, 22), (19, 25), (21, 22), (27, 28),
     }),
   ];
@@ -127,6 +140,7 @@ class HeistFloorPlans {
   static HeistFloorPlan _buildPlan(
     int id,
     String name, {
+    required HeistMapModifier modifier,
     required Set<(int, int)> blocked,
   }) {
     final adj = List<Set<int>>.generate(HeistConstants.roomCount, (_) => <int>{});
@@ -150,7 +164,12 @@ class HeistFloorPlans {
         }
       }
     }
-    return HeistFloorPlan(id: id, name: name, adjacency: adj);
+    return HeistFloorPlan(
+      id: id,
+      name: name,
+      adjacency: adj,
+      modifier: modifier,
+    );
   }
 }
 
@@ -204,6 +223,10 @@ class HeistTurnOutcome {
     this.alarmQuarter,
     this.pendingDecoyRoomForNextTurn,
   });
+
+  /// Camera detection reveals the thief's room for that turn and triggers an alarm,
+  /// without ending the round.
+  int? get cameraAlertRoom => cameraHit ? newThiefRoom : null;
 
   String? get roundWinnerRole {
     if (caught || turnLimitReached) return 'guard';
@@ -361,7 +384,24 @@ class HeistEngine {
     var hasTreasure = false;
     final cams = Set<int>.from(initialCameras);
 
+    var decoysUsed = 0;
+    var hidesUsed = 0;
+    var dashesUsed = 0;
+    if (initialCameras.length > HeistConstants.cameraCount) return false;
+
     for (var i = 0; i < publishedOutcomes.length; i++) {
+      final ta = thiefActions[i];
+      if (ta.tool == HeistTool.decoy) {
+        decoysUsed++;
+        if (decoysUsed > HeistConstants.decoyUses) return false;
+      } else if (ta.tool == HeistTool.hide) {
+        hidesUsed++;
+        if (hidesUsed > HeistConstants.hideUses) return false;
+      } else if (ta.tool == HeistTool.dash) {
+        dashesUsed++;
+        if (dashesUsed > HeistConstants.dashUses) return false;
+      }
+
       final expected = resolveTurn(
         plan: plan,
         turnNumber: i + 1,
@@ -371,14 +411,17 @@ class HeistEngine {
         currentlyHasTreasure: hasTreasure,
         activeCameras: cams,
         guardAction: guardActions[i],
-        thiefAction: thiefActions[i],
+        thiefAction: ta,
       );
       final pub = publishedOutcomes[i];
       if (expected.caught != pub.caught ||
           expected.hasTreasure != pub.hasTreasure ||
           expected.thiefEscaped != pub.thiefEscaped ||
+          expected.turnLimitReached != pub.turnLimitReached ||
           expected.cameraHit != pub.cameraHit ||
+          expected.checkedCameraRoom != pub.checkedCameraRoom ||
           expected.alarmQuarter != pub.alarmQuarter ||
+          expected.pendingDecoyRoomForNextTurn != pub.pendingDecoyRoomForNextTurn ||
           expected.newPatrolRoom != pub.newPatrolRoom ||
           expected.newThiefRoom != pub.newThiefRoom) {
         return false;

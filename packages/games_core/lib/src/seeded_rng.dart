@@ -29,4 +29,15 @@ class SeededRng {
     }
     return list;
   }
+
+  /// Stable 32-bit FNV-1a string hash that produces identical results across
+  /// Dart VM, Flutter Android/iOS, and web runs (unlike String.hashCode).
+  static int stableStringHash(String input) {
+    var hash = 0x811c9dc5;
+    for (final unit in input.codeUnits) {
+      hash ^= unit;
+      hash = (hash * 0x01000193) & 0x7FFFFFFF;
+    }
+    return hash;
+  }
 }

@@ -11,6 +11,8 @@ import '../../../providers/memories_provider.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../widgets/editorial_ui.dart';
 import '../services/playroom_rtdb_service.dart';
+import '../solo/solo_mode_sheet.dart';
+import '../solo/solo_stats_service.dart';
 
 class _MindMeldThemeEntry {
   final String word;
@@ -36,6 +38,7 @@ class MindMeldScreen extends StatefulWidget {
   final String partnerUid;
   final String partnerName;
   final bool startInTutorial;
+  final SoloLaunchConfig? soloConfig;
 
   const MindMeldScreen({
     super.key,
@@ -45,6 +48,7 @@ class MindMeldScreen extends StatefulWidget {
     required this.partnerUid,
     required this.partnerName,
     this.startInTutorial = false,
+    this.soloConfig,
   });
 
   @override
@@ -89,12 +93,25 @@ class _MindMeldScreenState extends State<MindMeldScreen> {
   bool _inTutorial = false;
   int _tutStep = 0;
 
+  // Idempotency guard so repeated metadata/lock snapshots never double-score a theme
+  final Set<int> _scoredThemes = {};
+
+  // Solo mode state
+  bool get _isSolo => widget.soloConfig != null;
+  late SeededRng _soloRng;
+  BotProfile? _botProfile;
+  MindMeldConceptCluster? _soloTarget;
+  String? _botReaction;
+  String? _progressiveHint;
+  final List<_MindMeldThemeEntry> _allThemesPool = [];
+
   @override
   void initState() {
     super.initState();
+    unawaited(SoloStatsService.ensureLoaded());
     _loadThemesAndInit();
     _waitTimer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (!mounted || _inTutorial || _sessionFinished) return;
+      if (!mounted || _inTutorial || _sessionFinished || _isSolo) return;
       if (_myLocked != _partnerLocked) {
         setState(() => _waitSeconds++);
       } else {
@@ -125,6 +142,15 @@ class _MindMeldScreenState extends State<MindMeldScreen> {
         ),
       ];
       setState(() => _inTutorial = true);
+      return;
+    }
+
+    _allThemesPool
+      ..clear()
+      ..addAll(pool);
+
+    if (_isSolo) {
+      _startSoloSession();
       return;
     }
 
@@ -221,6 +247,9 @@ class _MindMeldScreenState extends State<MindMeldScreen> {
   }
 
   Future<void> _handleMatchSuccess({bool manualCountIt = false}) async {
+    if (_scoredThemes.contains(_themeIdx)) return;
+    _scoredThemes.add(_themeIdx);
+
     final pts = MindMeldMatcher.scoreTheme(
       attemptNumber: _attempt,
       usedClue: _usedClueThisTheme,
@@ -228,13 +257,53 @@ class _MindMeldScreenState extends State<MindMeldScreen> {
     );
     _prevAttemptOne = _attempt == 1;
     _sessionPoints += pts;
-    if (widget.myUid == _playerA) {
+    if (!_isSolo && widget.myUid == _playerA) {
       await _rtdb.addMindMeldSyncScore(pts);
     }
-    if (manualCountIt && _lastMissPairA != null && _lastMissPairB != null) {
+    if (!_isSolo && manualCountIt && _lastMissPairA != null && _lastMissPairB != null) {
       await _rtdb.addMindMeldAliasGroup([_lastMissPairA!, _lastMissPairB!]);
     }
     _advanceTheme(matched: true);
+  }
+
+  void _startSoloSession({int? customSeed}) {
+    final cfg = widget.soloConfig!;
+    _botProfile = BotProfile.forGame(
+      gameId: 'mind_meld',
+      difficulty: cfg.difficulty,
+      personality: cfg.personality,
+    );
+    _seed = customSeed ?? DateTime.now().millisecondsSinceEpoch & 0x7FFFFFFF;
+    _soloRng = SeededRng(_seed);
+    _sessionThemes = _soloRng.shuffled(_allThemesPool).take(MindMeldConstants.themesPerSession).toList();
+    _scoredThemes.clear();
+    _trail.clear();
+    _keepsakes.clear();
+    _themeIdx = 0;
+    _attempt = 1;
+    _sessionPoints = 0;
+    _usedClueThisTheme = false;
+    _activeClue = null;
+    _prevAttemptOne = false;
+    _sessionFinished = false;
+    _savedToLibrary = false;
+    _botReaction = null;
+    _progressiveHint = null;
+    _pickSoloTargetForCurrentTheme();
+    if (mounted) setState(() {});
+  }
+
+  void _pickSoloTargetForCurrentTheme() {
+    if (!_isSolo || _sessionThemes.isEmpty) return;
+    final t = _sessionThemes[_themeIdx];
+    _soloTarget = MindMeldBot.pickTargetForTheme(
+      themeWord: t.word,
+      categories: t.categories,
+      difficulty: widget.soloConfig!.difficulty,
+      rng: _soloRng,
+    );
+    _botReaction = null;
+    _progressiveHint = null;
   }
 
   void _advanceTheme({required bool matched}) {
@@ -253,13 +322,28 @@ class _MindMeldScreenState extends State<MindMeldScreen> {
     _lastMissPairA = null;
     _lastMissPairB = null;
     _countItProposed = false;
+    _botReaction = null;
+    _progressiveHint = null;
 
     if (_themeIdx + 1 >= _sessionThemes.length) {
       _sessionFinished = true;
-      unawaited(_rtdb.cancelLobby('mind_meld'));
+      if (_isSolo) {
+        unawaited(SoloStatsService.recordMatch(
+          gameId: 'mind_meld',
+          difficulty: widget.soloConfig!.difficulty,
+          won: _sessionPoints > 0 ? true : null,
+          score: _sessionPoints,
+        ));
+      } else {
+        unawaited(_rtdb.cancelLobby('mind_meld'));
+      }
     } else {
       _themeIdx++;
-      _bindLocks();
+      if (_isSolo) {
+        _pickSoloTargetForCurrentTheme();
+      } else {
+        _bindLocks();
+      }
     }
   }
 
@@ -306,6 +390,12 @@ class _MindMeldScreenState extends State<MindMeldScreen> {
 
     HapticFeedback.mediumImpact();
     _wordCtrl.clear();
+
+    if (_isSolo) {
+      _resolveSoloWord(word);
+      return;
+    }
+
     setState(() => _myLocked = true);
     await _rtdb.submitSecretAndLock(
       matchId: widget.matchId,
@@ -354,7 +444,9 @@ class _MindMeldScreenState extends State<MindMeldScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Mind Meld · Sync $_syncScore',
+                                  _isSolo
+                                      ? 'Mind Meld · Solo ($_sessionPoints pts)'
+                                      : 'Mind Meld · Sync $_syncScore',
                                   style: TextStyle(
                                     fontFamily: 'serif',
                                     fontSize: 17,
@@ -363,7 +455,9 @@ class _MindMeldScreenState extends State<MindMeldScreen> {
                                   ),
                                 ),
                                 Text(
-                                  level.name,
+                                  _isSolo
+                                      ? '${_botProfile?.name ?? "Bot"}${widget.soloConfig!.isPracticeMode ? " · Practice" : ""}'
+                                      : level.name,
                                   style: TextStyle(fontSize: 11, color: palette.secondaryText),
                                 ),
                               ],
@@ -384,6 +478,30 @@ class _MindMeldScreenState extends State<MindMeldScreen> {
                     if (_sessionFinished)
                       Expanded(child: _buildResultView(palette, isDark))
                     else ...[
+                      // Compact 5-theme progress rail
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 2),
+                        child: Row(
+                          children: List.generate(_sessionThemes.length, (i) {
+                            final done = i < _themeIdx;
+                            final active = i == _themeIdx;
+                            return Expanded(
+                              child: Container(
+                                height: 4,
+                                margin: EdgeInsets.only(right: i == _sessionThemes.length - 1 ? 0 : 6),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(2),
+                                  color: done
+                                      ? palette.accentColor
+                                      : active
+                                          ? palette.accentColor.withValues(alpha: 0.55)
+                                          : palette.crispBorderColor(isDark),
+                                ),
+                              ),
+                            );
+                          }),
+                        ),
+                      ),
                       // Stitched theme label
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
@@ -393,7 +511,9 @@ class _MindMeldScreenState extends State<MindMeldScreen> {
                           child: Column(
                             children: [
                               Text(
-                                'THEME ${_themeIdx + 1}/${_sessionThemes.length} · ATTEMPT $_attempt/5',
+                                _isSolo && widget.soloConfig!.isPracticeMode
+                                    ? 'THEME ${_themeIdx + 1}/${_sessionThemes.length} · PRACTICE ($_attempt)'
+                                    : 'THEME ${_themeIdx + 1}/${_sessionThemes.length} · ATTEMPT $_attempt/5',
                                 style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.bold,
@@ -418,6 +538,30 @@ class _MindMeldScreenState extends State<MindMeldScreen> {
                                   style: TextStyle(
                                     fontSize: 12,
                                     fontStyle: FontStyle.italic,
+                                    color: palette.accentColor,
+                                  ),
+                                ),
+                              ],
+                              if (_botReaction != null) ...[
+                                const SizedBox(height: 6),
+                                Text(
+                                  _botReaction!,
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    color: palette.secondaryText,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ],
+                              if (_progressiveHint != null) ...[
+                                const SizedBox(height: 3),
+                                Text(
+                                  'Hint: $_progressiveHint',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
                                     color: palette.accentColor,
                                   ),
                                 ),
@@ -460,9 +604,36 @@ class _MindMeldScreenState extends State<MindMeldScreen> {
                                         ),
                                       ),
                                     ),
-                                    Text(
-                                      pair.matched ? '💖' : '🪢',
-                                      style: const TextStyle(fontSize: 16),
+                                    Expanded(
+                                      child: Row(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: [
+                                          Expanded(
+                                            child: Container(
+                                              height: 1.5,
+                                              color: pair.matched
+                                                  ? palette.accentColor
+                                                  : palette.crispBorderColor(isDark),
+                                            ),
+                                          ),
+                                          Padding(
+                                            padding: const EdgeInsets.symmetric(horizontal: 6),
+                                            child: Icon(
+                                              pair.matched ? Icons.favorite_rounded : Icons.link_off_rounded,
+                                              size: 16,
+                                              color: pair.matched ? palette.accentColor : palette.secondaryText,
+                                            ),
+                                          ),
+                                          Expanded(
+                                            child: Container(
+                                              height: 1.5,
+                                              color: pair.matched
+                                                  ? palette.accentColor
+                                                  : palette.crispBorderColor(isDark),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
                                     ),
                                     Expanded(
                                       child: Text(
@@ -554,7 +725,7 @@ class _MindMeldScreenState extends State<MindMeldScreen> {
                                         _usedClueThisTheme = true;
                                         _activeClue = clue;
                                       });
-                                      if (!_inTutorial) {
+                                      if (!_inTutorial && !_isSolo) {
                                         await _rtdb.updateMatchMeta(widget.matchId, {
                                           'clue_$_themeIdx': clue,
                                         });
@@ -653,9 +824,14 @@ class _MindMeldScreenState extends State<MindMeldScreen> {
                       backgroundColor: palette.accentColor,
                       foregroundColor: palette.onAccentText,
                     ),
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text('Back to Playroom'),
+                    onPressed: _isSolo ? _startSoloSession : () => Navigator.pop(context),
+                    child: Text(_isSolo ? 'Rematch' : 'Back to Playroom'),
                   ),
+                  if (_isSolo)
+                    OutlinedButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('Playroom'),
+                    ),
                 ],
               ),
             ],
@@ -663,5 +839,64 @@ class _MindMeldScreenState extends State<MindMeldScreen> {
         ),
       ],
     );
+  }
+
+  void _resolveSoloWord(String word) {
+    final target = _soloTarget;
+    if (target == null) return;
+    final cfg = widget.soloConfig!;
+    final matched = MindMeldBot.matchesConcept(
+      word,
+      target,
+      extraAliases: _extraAliases,
+    );
+
+    if (matched) {
+      HapticFeedback.heavyImpact();
+      _trail.add(_WordPairTrail(
+        myWord: word,
+        partnerWord: target.targetWord,
+        matched: true,
+      ));
+      if (!cfg.isPracticeMode) {
+        final pts = MindMeldMatcher.scoreTheme(
+          attemptNumber: _attempt,
+          usedClue: _usedClueThisTheme,
+          previousWasAttemptOne: _prevAttemptOne,
+        );
+        _prevAttemptOne = _attempt == 1;
+        _sessionPoints += pts;
+      }
+      _keepsakes.add(
+        'On ${_sessionThemes[_themeIdx].word} (${target.category}): $word ↔ ${target.targetWord} ✨',
+      );
+      _advanceTheme(matched: true);
+      setState(() {});
+      return;
+    }
+
+    final reply = MindMeldBot.reactToMiss(
+      target: target,
+      attemptNumber: _attempt,
+      difficulty: cfg.difficulty,
+      personality: cfg.personality,
+    );
+    _trail.add(_WordPairTrail(
+      myWord: word,
+      partnerWord: '(${target.category})',
+      matched: false,
+    ));
+    _botReaction = reply.reaction;
+    _progressiveHint = reply.progressiveHint;
+
+    if (!cfg.isPracticeMode && _attempt >= MindMeldConstants.maxAttemptsPerTheme) {
+      _keepsakes.add(
+        'On ${_sessionThemes[_themeIdx].word}: bot had "${target.targetWord}" (${target.category})',
+      );
+      _advanceTheme(matched: false);
+    } else {
+      _attempt++;
+    }
+    setState(() {});
   }
 }

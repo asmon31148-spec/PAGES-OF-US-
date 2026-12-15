@@ -179,9 +179,10 @@ void main() {
       expect(o1.caught, isFalse);
       expect(o1.cameraHit, isFalse);
 
-      // Turn 2: thief hides on camera room 7
-      final g2 = HeistGuardAction(patrolTargetRoom: 6, cameraCheckRoom: 7);
-      final t2 = HeistThiefAction(targetRoom: 7, tool: HeistTool.hide);
+      // Turn 2: thief hides on camera room 14 (camera 7 was consumed on turn 1)
+      final activeAfter1 = Set<int>.from(cams)..remove(o1.checkedCameraRoom);
+      final g2 = HeistGuardAction(patrolTargetRoom: 6, cameraCheckRoom: 14);
+      final t2 = HeistThiefAction(targetRoom: 14, tool: HeistTool.hide);
       final o2 = HeistEngine.resolveTurn(
         plan: plan,
         turnNumber: 2,
@@ -189,7 +190,7 @@ void main() {
         currentThiefRoom: o1.newThiefRoom,
         treasureRoom: treasureRoom,
         currentlyHasTreasure: false,
-        activeCameras: cams,
+        activeCameras: activeAfter1,
         guardAction: g2,
         thiefAction: t2,
       );
@@ -262,6 +263,160 @@ void main() {
       expect(MindMeldLevels.currentForScore(0).name, 'Strangers at a bus stop');
       expect(MindMeldLevels.currentForScore(350).name, 'Same wavelength');
       expect(MindMeldLevels.currentForScore(1500).name, 'Two halves of one thought');
+      expect(MindMeldMatcher.isMatch('train', 'brain'), isFalse);
+    });
+
+    test('MindMeldBot curated cluster matching and progressive hints', () {
+      final target = MindMeldBot.pickTargetForTheme(
+        themeWord: 'Rain',
+        categories: const ['a drink', 'a smell'],
+        difficulty: BotDifficulty.easy,
+        rng: SeededRng(42),
+      );
+      expect(MindMeldBot.matchesConcept('tea', target), isTrue);
+      final miss = MindMeldBot.reactToMiss(
+        target: target,
+        attemptNumber: 1,
+        difficulty: BotDifficulty.easy,
+        personality: BotPersonality.dreamer,
+      );
+      expect(miss.progressiveHint, isNotNull);
+    });
+  });
+
+  group('Bots & Determinism', () {
+    test('TerritoryGrid deterministic timeout hash & Hard vs Easy simulation', () {
+      expect(
+        SeededRng.stableStringHash('user_abc_123'),
+        SeededRng.stableStringHash('user_abc_123'),
+      );
+
+      var hardWins = 0;
+      var easyWins = 0;
+      for (var i = 0; i < 12; i++) {
+        final rng = SeededRng(500 + i);
+        var g = TerritoryGameState.initial(
+          playerA: 'hard_bot',
+          playerB: 'easy_bot',
+          seed: 500 + i,
+        );
+        final pA = TerritoryGridBot.chooseOpeningPick(
+          state: g,
+          difficulty: BotDifficulty.hard,
+          rng: rng,
+        );
+        var pB = TerritoryGridBot.chooseOpeningPick(
+          state: g,
+          difficulty: BotDifficulty.easy,
+          rng: rng,
+        );
+        if (pA == pB) pB = (pA + 1) % TerritoryConstants.cellCount;
+        g = g.resolveOpening(pickA: pA, pickB: pB);
+
+        while (g.phase == TerritoryPhase.playing) {
+          final turn = g.currentTurnUid!;
+          final diff = turn == 'hard_bot' ? BotDifficulty.hard : BotDifficulty.easy;
+          final act = TerritoryGridBot.chooseAction(
+            state: g,
+            botUid: turn,
+            difficulty: diff,
+            rng: rng,
+          );
+          g = g.applyMove(
+            uid: turn,
+            targetIndex: act.targetIndex,
+            special: act.special,
+          ).state;
+        }
+        expect(g.phase, TerritoryPhase.finished);
+        if (g.winnerUid == 'hard_bot') hardWins++;
+        if (g.winnerUid == 'easy_bot') easyWins++;
+      }
+      expect(hardWins, greaterThan(easyWins));
+    });
+
+    test('HeistBot completes full round legally as Thief and Guard', () {
+      final plan = HeistFloorPlans.all.first;
+      final rng = SeededRng(888);
+      final treasure = HeistBot.chooseTreasureRoom(
+        plan: plan,
+        difficulty: BotDifficulty.medium,
+        rng: rng,
+      );
+      final cams = HeistBot.chooseCameras(
+        plan: plan,
+        difficulty: BotDifficulty.medium,
+        rng: rng,
+      );
+      final initialCams = Set<int>.from(cams);
+      var patrol = HeistConstants.entranceRoom;
+      var thief = HeistConstants.entranceRoom;
+      var hasTreasure = false;
+      var decoys = HeistConstants.decoyUses;
+      var hides = HeistConstants.hideUses;
+      var dashes = HeistConstants.dashUses;
+      final gLog = <HeistGuardAction>[];
+      final tLog = <HeistThiefAction>[];
+      final outLog = <HeistTurnOutcome>[];
+
+      for (var t = 1; t <= HeistConstants.turnLimitPerRound; t++) {
+        final gAct = HeistBot.chooseGuardAction(
+          plan: plan,
+          patrolRoom: patrol,
+          remainingCameras: cams,
+          knownThiefRoom: null,
+          alarmQuarter: hasTreasure ? HeistEngine.quarterForRoom(treasure) : null,
+          turnNumber: t,
+          difficulty: BotDifficulty.medium,
+          rng: rng,
+        );
+        final tAct = HeistBot.chooseThiefAction(
+          plan: plan,
+          thiefRoom: thief,
+          patrolRoom: patrol,
+          treasureRoom: treasure,
+          hasTreasure: hasTreasure,
+          decoysLeft: decoys,
+          hidesLeft: hides,
+          dashesLeft: dashes,
+          difficulty: BotDifficulty.hard,
+          rng: rng,
+        );
+        if (tAct.tool == HeistTool.decoy) decoys--;
+        if (tAct.tool == HeistTool.hide) hides--;
+        if (tAct.tool == HeistTool.dash) dashes--;
+        final out = HeistEngine.resolveTurn(
+          plan: plan,
+          turnNumber: t,
+          currentPatrolRoom: patrol,
+          currentThiefRoom: thief,
+          treasureRoom: treasure,
+          currentlyHasTreasure: hasTreasure,
+          activeCameras: cams,
+          guardAction: gAct,
+          thiefAction: tAct,
+        );
+        gLog.add(gAct);
+        tLog.add(tAct);
+        outLog.add(out);
+        if (out.checkedCameraRoom != null) cams.remove(out.checkedCameraRoom);
+        patrol = out.newPatrolRoom;
+        thief = out.newThiefRoom;
+        hasTreasure = out.hasTreasure;
+        if (out.roundWinnerRole != null) break;
+      }
+
+      expect(
+        HeistEngine.verifyRoundReplay(
+          plan: plan,
+          treasureRoom: treasure,
+          initialCameras: initialCams,
+          guardActions: gLog,
+          thiefActions: tLog,
+          publishedOutcomes: outLog,
+        ),
+        isTrue,
+      );
     });
   });
 }

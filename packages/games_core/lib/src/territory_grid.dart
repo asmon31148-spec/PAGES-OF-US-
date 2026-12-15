@@ -277,7 +277,9 @@ class TerritoryGameState {
       if (empties.isEmpty) {
         return _finishResult(board, remainingSpecials, encirclementStreak, comboPoints, nextTimeouts);
       }
-      final autoIdx = empties[SeededRng(seed ^ moveNumber ^ uid.hashCode).nextInt(empties.length)];
+      final autoIdx = empties[
+          SeededRng(seed ^ moveNumber ^ SeededRng.stableStringHash(uid))
+              .nextInt(empties.length)];
       return _applyClaim(
         uid: uid,
         cellIndex: autoIdx,
@@ -597,6 +599,52 @@ class TerritoryGameState {
       }
     }
     return flipped;
+  }
+
+  /// Previews the cells that would be flipped and net score delta for claiming [cellIndex].
+  ({List<int> flippedCells, int scoreDelta}) previewClaim(String uid, int cellIndex) {
+    if (cellIndex < 0 ||
+        cellIndex >= TerritoryConstants.cellCount ||
+        !board[cellIndex].isEmpty) {
+      return (flippedCells: const <int>[], scoreDelta: 0);
+    }
+    final before = scoreFor(uid).total;
+    final res = _applyClaim(
+      uid: uid,
+      cellIndex: cellIndex,
+      nextTimeouts: Map<String, int>.from(consecutiveTimeouts)..[uid] = 0,
+    );
+    final after = res.state.scoreFor(uid).total;
+    return (flippedCells: res.flippedCells, scoreDelta: after - before);
+  }
+
+  /// Previews the opponent/empty cells affected by bombing around [targetIndex].
+  List<int> previewBombTargets(int targetIndex) {
+    if (targetIndex < 0 || targetIndex >= TerritoryConstants.cellCount) {
+      return const [];
+    }
+    final affected = <int>[];
+    final r = targetIndex ~/ TerritoryConstants.boardSize;
+    final c = targetIndex % TerritoryConstants.boardSize;
+    for (final delta in const [
+      [-1, 0],
+      [1, 0],
+      [0, -1],
+      [0, 1],
+    ]) {
+      final nr = r + delta[0];
+      final nc = c + delta[1];
+      if (nr >= 0 &&
+          nr < TerritoryConstants.boardSize &&
+          nc >= 0 &&
+          nc < TerritoryConstants.boardSize) {
+        final nIdx = nr * TerritoryConstants.boardSize + nc;
+        if (!board[nIdx].isEmpty && !board[nIdx].isShielded) {
+          affected.add(nIdx);
+        }
+      }
+    }
+    return affected;
   }
 
   /// Computes the 3 empty cells that would score the opponent the most on their next turn.

@@ -131,7 +131,10 @@ class MindMeldMatcher {
     }
 
     if (a.length >= 5 && b.length >= 5 && levenshtein(a, b) <= 1) {
-      return true;
+      // Prevent unrelated 5-letter words with different leading stems (e.g. train vs brain)
+      final samePrefix = a.codeUnitAt(0) == b.codeUnitAt(0) &&
+          a.codeUnitAt(1) == b.codeUnitAt(1);
+      if (samePrefix) return true;
     }
     return false;
   }

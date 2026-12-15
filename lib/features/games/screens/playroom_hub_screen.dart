@@ -12,6 +12,8 @@ import '../../../widgets/editorial_ui.dart';
 import '../../music/screens/music_sanctuary_screen.dart';
 import '../../stage/widgets/profile_modal.dart';
 import '../services/playroom_rtdb_service.dart';
+import '../solo/solo_mode_sheet.dart';
+import '../solo/solo_stats_service.dart';
 import 'heist_screen.dart';
 import 'mind_meld_screen.dart';
 import 'territory_grid_screen.dart';
@@ -49,6 +51,7 @@ class _PlayroomHubScreenState extends State<PlayroomHubScreen> {
   @override
   void initState() {
     super.initState();
+    unawaited(SoloStatsService.ensureLoaded());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final auth = context.read<AuthProvider>();
@@ -128,6 +131,11 @@ class _PlayroomHubScreenState extends State<PlayroomHubScreen> {
                           color: palette.primaryText,
                         ),
                       ),
+                    ),
+                    IconButton(
+                      icon: Icon(Icons.tune_rounded, color: palette.primaryText, size: 21),
+                      tooltip: 'Playroom Graphics & Motion',
+                      onPressed: () => _showGraphicsSettingsSheet(palette, isDark),
                     ),
                     IconButton(
                       icon: Icon(Icons.headphones_outlined, color: palette.primaryText),
@@ -533,6 +541,14 @@ class _PlayroomHubScreenState extends State<PlayroomHubScreen> {
           ctaLabel: tgState.cta,
           palette: palette,
           isDark: isDark,
+          onSoloTap: () => _launchSoloGame(
+            gameId: 'territory_grid',
+            gameTitle: 'Territory Grid',
+            myUid: myUid,
+            myName: myName,
+            partnerUid: partnerUid,
+            partnerName: partnerName,
+          ),
           onTap: () => _handleGameTap(
             gameId: 'territory_grid',
             gameTitle: 'Territory Grid',
@@ -556,6 +572,14 @@ class _PlayroomHubScreenState extends State<PlayroomHubScreen> {
           ctaLabel: heistState.cta,
           palette: palette,
           isDark: isDark,
+          onSoloTap: () => _launchSoloGame(
+            gameId: 'heist',
+            gameTitle: 'Heist',
+            myUid: myUid,
+            myName: myName,
+            partnerUid: partnerUid,
+            partnerName: partnerName,
+          ),
           onTap: () => _handleGameTap(
             gameId: 'heist',
             gameTitle: 'Heist',
@@ -579,6 +603,14 @@ class _PlayroomHubScreenState extends State<PlayroomHubScreen> {
           ctaLabel: mmState.cta,
           palette: palette,
           isDark: isDark,
+          onSoloTap: () => _launchSoloGame(
+            gameId: 'mind_meld',
+            gameTitle: 'Mind Meld',
+            myUid: myUid,
+            myName: myName,
+            partnerUid: partnerUid,
+            partnerName: partnerName,
+          ),
           onTap: () => _handleGameTap(
             gameId: 'mind_meld',
             gameTitle: 'Mind Meld',
@@ -861,6 +893,174 @@ class _PlayroomHubScreenState extends State<PlayroomHubScreen> {
           },
         );
       },
+    );
+  }
+
+  Future<void> _launchSoloGame({
+    required String gameId,
+    required String gameTitle,
+    required String myUid,
+    required String myName,
+    required String partnerUid,
+    required String partnerName,
+  }) async {
+    final config = await SoloModeSheet.show(
+      context,
+      gameId: gameId,
+      gameTitle: gameTitle,
+    );
+    if (config == null || !mounted) return;
+    final uid = myUid.isNotEmpty ? myUid : 'local_player';
+    Widget screen;
+    switch (gameId) {
+      case 'territory_grid':
+        screen = TerritoryGridScreen(
+          matchId: 'solo',
+          myUid: uid,
+          myName: myName,
+          partnerUid: 'bot_territory_grid',
+          partnerName: 'Grid Bot',
+          soloDifficulty: config.difficulty,
+        );
+        break;
+      case 'heist':
+        screen = HeistScreen(
+          matchId: 'solo',
+          myUid: uid,
+          myName: myName,
+          partnerUid: 'bot_heist',
+          partnerName: 'Mansion Bot',
+          soloDifficulty: config.difficulty,
+        );
+        break;
+      case 'mind_meld':
+      default:
+        screen = MindMeldScreen(
+          matchId: 'solo',
+          myUid: uid,
+          myName: myName,
+          partnerUid: 'bot_mind_meld',
+          partnerName: 'Mind Bot',
+          soloConfig: config,
+        );
+        break;
+    }
+    Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
+  }
+
+  void _showGraphicsSettingsSheet(ThemePalette palette, bool isDark) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          final quality = SoloStatsService.graphicsQuality.value;
+          final reduced = SoloStatsService.reducedMotion.value;
+          return Container(
+            padding: EdgeInsets.fromLTRB(
+              20,
+              16,
+              20,
+              MediaQuery.of(ctx).viewPadding.bottom + 20,
+            ),
+            decoration: BoxDecoration(
+              color: palette.cardBackground,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+              border: Border.all(color: palette.crispBorderColor(isDark)),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Playroom Graphics & Motion',
+                  style: TextStyle(
+                    fontFamily: 'serif',
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: palette.primaryText,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Adjusts visual effects and animation complexity without changing any game rules.',
+                  style: TextStyle(fontSize: 12, color: palette.secondaryText),
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: PlayroomGraphicsQuality.values.map((q) {
+                    final sel = quality == q;
+                    final label = switch (q) {
+                      PlayroomGraphicsQuality.auto => 'Auto',
+                      PlayroomGraphicsQuality.high => 'High',
+                      PlayroomGraphicsQuality.batterySaver => 'Battery Saver',
+                    };
+                    return Expanded(
+                      child: Padding(
+                        padding: EdgeInsets.only(
+                          right: q == PlayroomGraphicsQuality.batterySaver ? 0 : 8,
+                        ),
+                        child: GestureDetector(
+                          onTap: () async {
+                            await SoloStatsService.setGraphicsQuality(q);
+                            setSheetState(() {});
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            decoration: BoxDecoration(
+                              color: sel
+                                  ? palette.accentColor.withValues(alpha: 0.18)
+                                  : palette.flatSurfaceColor(isDark),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: sel
+                                    ? palette.accentColor
+                                    : palette.crispBorderColor(isDark),
+                              ),
+                            ),
+                            child: Center(
+                              child: Text(
+                                label,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: sel ? palette.accentColor : palette.primaryText,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 10),
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  value: reduced,
+                  activeTrackColor: palette.accentColor,
+                  title: Text(
+                    'Reduced Motion',
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                      color: palette.primaryText,
+                    ),
+                  ),
+                  subtitle: Text(
+                    'Shortens board transitions and disables extra glow pulses',
+                    style: TextStyle(fontSize: 11.5, color: palette.secondaryText),
+                  ),
+                  onChanged: (v) async {
+                    await SoloStatsService.setReducedMotion(v);
+                    setSheetState(() {});
+                  },
+                ),
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 
@@ -1286,6 +1486,7 @@ class _GameHubTile extends StatelessWidget {
   final ThemePalette palette;
   final bool isDark;
   final VoidCallback onTap;
+  final VoidCallback? onSoloTap;
 
   const _GameHubTile({
     required this.title,
@@ -1298,6 +1499,7 @@ class _GameHubTile extends StatelessWidget {
     required this.palette,
     required this.isDark,
     required this.onTap,
+    this.onSoloTap,
   });
 
   @override
@@ -1340,6 +1542,37 @@ class _GameHubTile extends StatelessWidget {
                         ),
                       ),
                     ),
+                    if (!locked && onSoloTap != null)
+                      Positioned(
+                        top: 6,
+                        left: 6,
+                        child: GestureDetector(
+                          onTap: onSoloTap,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: palette.cardBackground.withValues(alpha: 0.92),
+                              borderRadius: BorderRadius.circular(99),
+                              border: Border.all(color: palette.accentColor.withValues(alpha: 0.65)),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.smart_toy_outlined, size: 10, color: palette.accentColor),
+                                const SizedBox(width: 3),
+                                Text(
+                                  'Solo',
+                                  style: TextStyle(
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.bold,
+                                    color: palette.accentColor,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
                     if (locked)
                       Center(
                         child: Container(
