@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:games_core/games_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -45,10 +46,12 @@ class SoloStatsService {
   static const _recordsKey = 'playroom_solo_records_v1';
   static const _qualityKey = 'playroom_graphics_quality_v1';
   static const _reducedMotionKey = 'playroom_reduced_motion_v1';
+  static const _soundKey = 'playroom_sound_enabled_v1';
 
   static final ValueNotifier<PlayroomGraphicsQuality> graphicsQuality =
       ValueNotifier<PlayroomGraphicsQuality>(PlayroomGraphicsQuality.auto);
   static final ValueNotifier<bool> reducedMotion = ValueNotifier<bool>(false);
+  static final ValueNotifier<bool> soundEnabled = ValueNotifier<bool>(true);
 
   static bool _loaded = false;
 
@@ -62,6 +65,19 @@ class SoloStatsService {
       orElse: () => PlayroomGraphicsQuality.auto,
     );
     reducedMotion.value = prefs.getBool(_reducedMotionKey) ?? false;
+    soundEnabled.value = prefs.getBool(_soundKey) ?? true;
+  }
+
+  static Future<void> setSoundEnabled(bool value) async {
+    soundEnabled.value = value;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_soundKey, value);
+  }
+
+  static void playSfx() {
+    if (soundEnabled.value) {
+      SystemSound.play(SystemSoundType.click);
+    }
   }
 
   static Future<void> setGraphicsQuality(PlayroomGraphicsQuality quality) async {

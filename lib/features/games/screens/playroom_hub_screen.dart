@@ -1056,6 +1056,27 @@ class _PlayroomHubScreenState extends State<PlayroomHubScreen> {
                     setSheetState(() {});
                   },
                 ),
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  value: SoloStatsService.soundEnabled.value,
+                  activeTrackColor: palette.accentColor,
+                  title: Text(
+                    'Sound Effects',
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                      color: palette.primaryText,
+                    ),
+                  ),
+                  subtitle: Text(
+                    'Tactile clicks on moves, locks & reveals',
+                    style: TextStyle(fontSize: 11.5, color: palette.secondaryText),
+                  ),
+                  onChanged: (v) async {
+                    await SoloStatsService.setSoundEnabled(v);
+                    setSheetState(() {});
+                  },
+                ),
               ],
             ),
           );

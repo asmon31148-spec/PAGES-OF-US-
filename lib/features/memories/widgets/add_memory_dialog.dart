@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:file_picker/file_picker.dart';
@@ -595,18 +596,32 @@ class _AddMemoryDialogState extends State<AddMemoryDialog> {
                         Positioned(
                           top: 6,
                           left: 6,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                            decoration: BoxDecoration(
-                              color: Colors.black.withValues(alpha: 0.62),
-                              borderRadius: BorderRadius.circular(99),
-                            ),
-                            child: Text(
-                              idx == 0 ? 'Cover' : '${idx + 1}',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 10,
-                                fontWeight: FontWeight.bold,
+                          child: GestureDetector(
+                            onTap: idx == 0
+                                ? null
+                                : () {
+                                    HapticFeedback.selectionClick();
+                                    setState(() {
+                                      final picked = _selectedPhotoFiles.removeAt(idx);
+                                      _selectedPhotoFiles.insert(0, picked);
+                                      _selectedMediaFile = _selectedPhotoFiles.first;
+                                    });
+                                  },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: idx == 0
+                                    ? AppColors.terra.withValues(alpha: 0.88)
+                                    : Colors.black.withValues(alpha: 0.62),
+                                borderRadius: BorderRadius.circular(99),
+                              ),
+                              child: Text(
+                                idx == 0 ? 'Cover ★' : '${idx + 1} · Set Cover',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                             ),
                           ),

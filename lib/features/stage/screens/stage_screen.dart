@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../providers/auth_provider.dart';
+import '../../../providers/memories_provider.dart';
 import '../../../providers/stage_provider.dart';
 import '../../../widgets/editorial_ui.dart';
 import '../widgets/app_top_bar.dart';
@@ -198,11 +199,107 @@ class _StageScreenState extends State<StageScreen> {
 
                       // 6. Partner Weather & Atmosphere
                       const StageAtmosphereCard(),
+
+                      // 7. Weekly Sunday Keepsake Recap (appears on Sundays when there are moments)
+                      if (DateTime.now().weekday == DateTime.sunday)
+                        _WeeklySundayRecapCard(
+                          palette: palette,
+                          isDark: isDark,
+                          onOpenMemories: widget.onGoToMemories,
+                        ),
                     ],
                   ),
                 ),
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _WeeklySundayRecapCard extends StatelessWidget {
+  final dynamic palette;
+  final bool isDark;
+  final VoidCallback? onOpenMemories;
+
+  const _WeeklySundayRecapCard({
+    required this.palette,
+    required this.isDark,
+    this.onOpenMemories,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cutoff = DateTime.now().subtract(const Duration(days: 7));
+    final memProv = context.watch<MemoriesProvider>();
+    final stageProv = context.watch<StageProvider>();
+
+    final weekMemories = memProv.memories.where((m) {
+      final dt = DateTime.tryParse(m.createdAt);
+      return dt != null && dt.isAfter(cutoff);
+    }).length;
+    final weekLetters = memProv.letters.where((l) {
+      final dt = DateTime.tryParse(l.createdAt);
+      return dt != null && dt.isAfter(cutoff);
+    }).length;
+    final weekNotes = stageProv.pinnedNotes.length;
+
+    if (weekMemories == 0 && weekLetters == 0 && weekNotes == 0) {
+      return const SizedBox.shrink();
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+      child: EditorialCard(
+        padding: const EdgeInsets.all(14),
+        radius: 18,
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: palette.accentColor.withValues(alpha: 0.16),
+              ),
+              child: Icon(Icons.auto_stories_rounded, color: palette.accentColor, size: 20),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Sunday Keepsake Recap',
+                    style: TextStyle(
+                      fontFamily: 'serif',
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.bold,
+                      color: palette.primaryText,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'This week: $weekMemories memories · $weekLetters letters · $weekNotes pinned notes',
+                    style: TextStyle(fontSize: 11.5, color: palette.secondaryText),
+                  ),
+                ],
+              ),
+            ),
+            if (onOpenMemories != null)
+              TextButton(
+                onPressed: onOpenMemories,
+                child: Text(
+                  'View',
+                  style: TextStyle(
+                    color: palette.accentColor,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 12,
+                  ),
+                ),
+              ),
           ],
         ),
       ),

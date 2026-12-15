@@ -649,8 +649,22 @@ class _VaultScreenState extends State<VaultScreen> {
     IconData? badgeIcon;
 
     if (isLocked && vault.accessMode == 'timer') {
-      final days = vault.daysRemaining;
-      badgeText = days > 0 ? 'Opens in $days d' : 'Opens today';
+      final unlock = vault.specialDate;
+      if (unlock != null) {
+        final diff = unlock.difference(DateTime.now());
+        if (diff.inHours >= 24) {
+          badgeText = 'Opens in ${vault.daysRemaining} d';
+        } else if (diff.inMinutes > 0) {
+          final h = diff.inHours;
+          final m = diff.inMinutes % 60;
+          badgeText = h > 0 ? 'Opens in ${h}h ${m}m ✨' : 'Opens in ${m}m ✨';
+        } else {
+          badgeText = 'Ready to unseal ✨';
+        }
+      } else {
+        final days = vault.daysRemaining;
+        badgeText = days > 0 ? 'Opens in $days d' : 'Opens today';
+      }
       badgeIcon = Icons.hourglass_top_rounded;
     } else if (isLocked && vault.accessMode == 'pin') {
       badgeText = 'PIN locked';

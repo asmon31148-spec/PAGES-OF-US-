@@ -70,6 +70,7 @@ class AudioProvider extends ChangeNotifier {
   Duration _songPosition = Duration.zero;
   final ValueNotifier<Duration> songPositionNotifier = ValueNotifier<Duration>(Duration.zero);
   Duration _songDuration = const Duration(minutes: 3, seconds: 42);
+  String? _prefetchedNextTrackId;
   bool _isShuffle = false;
   bool _isRepeatOne = false;
   bool _allowBackgroundPlayback = true;
@@ -429,6 +430,24 @@ class AudioProvider extends ChangeNotifier {
           position: pos,
           duration: _songDuration,
         );
+      }
+      // Zero-gap next-track stream prefetch when <= 18s remain
+      if (_isSongPlaying &&
+          _songs.length > 1 &&
+          !_isRepeatOne &&
+          _songDuration.inSeconds > 20) {
+        final rem = _songDuration.inSeconds - pos.inSeconds;
+        if (rem > 0 && rem <= 18) {
+          final nextIdx = (_currentSongIndex + 1) % _songs.length;
+          final nextTrack = _songs[nextIdx];
+          final nextYt = nextTrack.youtubeId;
+          if (nextYt != null &&
+              nextYt.isNotEmpty &&
+              _prefetchedNextTrackId != nextYt) {
+            _prefetchedNextTrackId = nextYt;
+            unawaited(YoutubeMusicService.instance.getAudioStreamUrl(nextYt).catchError((_) => null));
+          }
+        }
       }
       // Zero UI jank: do NOT call notifyListeners() here to prevent entire app rebuild cascades!
     });

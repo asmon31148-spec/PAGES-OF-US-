@@ -595,6 +595,8 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
                   const SizedBox(height: 16),
 
                   if (_selectedTab == 0) ...[
+                    _buildHumanStatusSummary(telemetry: telemetry, pLoc: pLoc, pal: pal),
+                    const SizedBox(height: 12),
                     // LIVE HARDWARE PULSE BENTO GRID
                     _sectionTitle('LIVE HARDWARE & DEVICE PULSE', pal),
                     const SizedBox(height: 8),
@@ -653,6 +655,57 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
           ),
         ),
       ),
+      ),
+    );
+  }
+
+  Widget _buildHumanStatusSummary({
+    required DeviceTelemetry? telemetry,
+    required dynamic pLoc,
+    required DossierPalette pal,
+  }) {
+    final screenState = telemetry == null
+        ? 'Waiting for pulse'
+        : (telemetry.isDeviceUnlocked || telemetry.isScreenOn)
+            ? 'Phone active'
+            : 'Phone resting';
+    final net = telemetry == null
+        ? 'Offline'
+        : telemetry.networkType == 'wifi'
+            ? 'On Wi-Fi'
+            : telemetry.networkType == 'mobile'
+                ? 'On Mobile Data'
+                : 'Offline';
+    final bat = telemetry != null ? '${telemetry.batteryLevel}%' : '--';
+    final updated = telemetry != null ? _formatIsoRelative(telemetry.updatedAt) : '';
+    final placeName = pLoc?.placeName?.toString();
+    final place = (placeName != null && placeName.isNotEmpty) ? '$placeName · ' : '';
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: pal.card,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: pal.softBorder),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.auto_awesome_rounded, size: 16, color: pal.accent),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              '$place$screenState · $net · $bat${updated.isNotEmpty ? " · $updated" : ""}',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: pal.primaryInk,
+              ),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
       ),
     );
   }

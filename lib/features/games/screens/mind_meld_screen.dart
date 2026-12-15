@@ -389,6 +389,7 @@ class _MindMeldScreenState extends State<MindMeldScreen> {
     }
 
     HapticFeedback.mediumImpact();
+    SoloStatsService.playSfx();
     _wordCtrl.clear();
 
     if (_isSolo) {

@@ -701,6 +701,7 @@ class _HeistScreenState extends State<HeistScreen> {
 
   void _onRoomTap(int room) {
     HapticFeedback.selectionClick();
+    SoloStatsService.playSfx();
     if (_inTutorial) {
       if (_plan.areConnected(_thiefRoom, room)) {
         setState(() {

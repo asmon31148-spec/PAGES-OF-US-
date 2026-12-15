@@ -458,7 +458,7 @@ class _MemoryStackViewState extends State<MemoryStackView> {
           // 1. Media Area (Photo or Video preview)
           if (memory.mediaType == 'photo' && memory.mediaUrl.isNotEmpty)
             GestureDetector(
-              onTap: () => _openLightbox(context, memory.mediaUrl, memory.title),
+              onTap: () => _openLightbox(context, memory),
               child: AspectRatio(
                 aspectRatio: 4 / 3,
                 child: CachedNetworkImage(
@@ -645,26 +645,58 @@ class _MemoryStackViewState extends State<MemoryStackView> {
   );
   }
 
-  void _openLightbox(BuildContext context, String imageUrl, String title) {
+  void _openLightbox(BuildContext context, MemoryItem memory) {
+    final photos = memory.mediaParts.isNotEmpty ? memory.mediaParts : [memory.mediaUrl];
+    var currentPage = 0;
     showDialog(
       context: context,
-      builder: (_) => Dialog(
-        backgroundColor: Colors.transparent,
-        insetPadding: const EdgeInsets.all(10),
-        child: Stack(
-          alignment: Alignment.topRight,
-          children: [
-            InteractiveViewer(
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(20),
-                child: CachedNetworkImage(imageUrl: imageUrl, memCacheWidth: 1080, fit: BoxFit.contain),
+      builder: (_) => StatefulBuilder(
+        builder: (ctx, setDialogState) => Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: const EdgeInsets.all(10),
+          child: Stack(
+            alignment: Alignment.topRight,
+            children: [
+              PageView.builder(
+                itemCount: photos.length,
+                onPageChanged: (i) => setDialogState(() => currentPage = i),
+                itemBuilder: (_, idx) => InteractiveViewer(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(20),
+                    child: CachedNetworkImage(
+                      imageUrl: photos[idx],
+                      memCacheWidth: 1080,
+                      fit: BoxFit.contain,
+                    ),
+                  ),
+                ),
               ),
-            ),
-            IconButton(
-              icon: const Icon(Icons.close, color: Colors.white, size: 28),
-              onPressed: () => Navigator.pop(context),
-            ),
-          ],
+              if (photos.length > 1)
+                Positioned(
+                  top: 12,
+                  left: 14,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.65),
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                    child: Text(
+                      '${currentPage + 1} / ${photos.length}',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+              IconButton(
+                icon: const Icon(Icons.close, color: Colors.white, size: 28),
+                onPressed: () => Navigator.pop(ctx),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -1032,6 +1032,7 @@ class _TerritoryGridScreenState extends State<TerritoryGridScreen> {
 
   void _onCellTap(TerritoryGameState g, int idx) {
     HapticFeedback.selectionClick();
+    SoloStatsService.playSfx();
     if (_inTutorial) {
       _handleTutorialTap(idx);
       return;
