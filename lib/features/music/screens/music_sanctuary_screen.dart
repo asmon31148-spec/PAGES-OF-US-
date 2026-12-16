@@ -524,7 +524,11 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
                 separatorBuilder: (_, __) => const SizedBox(width: 12),
                 itemBuilder: (ctx, i) {
                   final mix = vibeMixes[i];
-                  final thumb = i < discoverMix.length ? discoverMix[i].thumbnailUrl : '';
+                  final thumb = _pickStationCover(
+                    audioProvider,
+                    i,
+                    preferred: discoverMix,
+                  );
                   return TactileTap(
                     onTap: () => _openVibeCategorySheet(
                       context,
@@ -954,10 +958,14 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
     int index, {
     List<YoutubeTrack>? preferred,
   }) {
+    bool isCleanAlbumCover(String url) =>
+        url.isNotEmpty &&
+        (url.contains('saavncdn.com') || url.contains('googleusercontent.com'));
+
     if (preferred != null && preferred.isNotEmpty) {
       for (int offset = 0; offset < preferred.length; offset++) {
         final t = preferred[(index + offset) % preferred.length];
-        if (t.thumbnailUrl.isNotEmpty) return t.thumbnailUrl;
+        if (isCleanAlbumCover(t.thumbnailUrl)) return t.thumbnailUrl;
       }
     }
     final pools = [
@@ -970,11 +978,11 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
       final list = pools[(index + p) % pools.length];
       if (list.isNotEmpty) {
         final t = list[index % list.length];
-        if (t.thumbnailUrl.isNotEmpty) return t.thumbnailUrl;
+        if (isCleanAlbumCover(t.thumbnailUrl)) return t.thumbnailUrl;
       }
     }
     for (final s in audioProvider.songs) {
-      if (s.thumbnailUrl != null && s.thumbnailUrl!.isNotEmpty) {
+      if (s.thumbnailUrl != null && isCleanAlbumCover(s.thumbnailUrl!)) {
         return s.thumbnailUrl!;
       }
     }

@@ -28,6 +28,7 @@ class YoutubeTrack {
   });
 
   String get durationFormatted {
+    if (durationSeconds <= 0) return '';
     final m = durationSeconds ~/ 60;
     final s = durationSeconds % 60;
     return '$m:${s.toString().padLeft(2, '0')}';
@@ -326,9 +327,86 @@ class YoutubeMusicService {
   // In-memory cache for audio stream URLs (valid across session)
   final Map<String, String> _streamCache = {};
   final Map<String, DateTime> _streamCacheTime = {};
+  final Map<String, ({String url, String ua})> _audioProxyTargets = {};
+  HttpServer? _audioProxyServer;
+  int? _audioProxyPort;
+  final HttpClient _audioProxyClient = HttpClient()
+    ..connectionTimeout = const Duration(seconds: 10)
+    ..maxConnectionsPerHost = 6;
   List<String>? _cachedInvidiousHosts;
   DateTime? _cachedInvidiousAt;
   String? _lastWorkingInvidiousHost;
+
+  Future<int?> _ensureAudioProxyServer() async {
+    if (_audioProxyServer != null && _audioProxyPort != null) {
+      return _audioProxyPort;
+    }
+    try {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      _audioProxyServer = server;
+      _audioProxyPort = server.port;
+      server.listen(_handleAudioProxyRequest);
+      return _audioProxyPort;
+    } catch (e) {
+      debugPrint('[YoutubeMusicService] Audio proxy bind failed: $e');
+      return null;
+    }
+  }
+
+  Future<void> _handleAudioProxyRequest(HttpRequest req) async {
+    final id = req.uri.queryParameters['id'];
+    final target = id != null ? _audioProxyTargets[id] : null;
+    if (target == null) {
+      req.response.statusCode = HttpStatus.notFound;
+      await req.response.close();
+      return;
+    }
+    try {
+      final upstreamReq = req.method == 'HEAD'
+          ? await _audioProxyClient.headUrl(Uri.parse(target.url))
+          : await _audioProxyClient.getUrl(Uri.parse(target.url));
+      upstreamReq.followRedirects = true;
+      upstreamReq.maxRedirects = 5;
+      upstreamReq.headers.set('User-Agent', target.ua);
+      upstreamReq.headers.set('Accept', '*/*');
+      final rangeHeader = req.headers.value(HttpHeaders.rangeHeader);
+      if (rangeHeader != null && rangeHeader.isNotEmpty) {
+        upstreamReq.headers.set(HttpHeaders.rangeHeader, rangeHeader);
+      }
+      final upstreamRes = await upstreamReq.close().timeout(const Duration(seconds: 10));
+      req.response.statusCode = upstreamRes.statusCode;
+      req.response.headers.set(HttpHeaders.acceptRangesHeader, 'bytes');
+      final contentType = upstreamRes.headers.value(HttpHeaders.contentTypeHeader);
+      if (contentType != null) {
+        req.response.headers.set(HttpHeaders.contentTypeHeader, contentType);
+      }
+      final contentLen = upstreamRes.headers.value(HttpHeaders.contentLengthHeader);
+      if (contentLen != null) {
+        req.response.headers.set(HttpHeaders.contentLengthHeader, contentLen);
+      }
+      final contentRange = upstreamRes.headers.value(HttpHeaders.contentRangeHeader);
+      if (contentRange != null) {
+        req.response.headers.set(HttpHeaders.contentRangeHeader, contentRange);
+      }
+      if (req.method != 'HEAD') {
+        await req.response.addStream(upstreamRes);
+      }
+      await req.response.close();
+    } catch (_) {
+      try {
+        req.response.statusCode = HttpStatus.badGateway;
+        await req.response.close();
+      } catch (_) {}
+    }
+  }
+
+  Future<String> _wrapWithLocalAudioProxy(String trackId, String rawUrl, String ua) async {
+    if (!rawUrl.contains('googlevideo.com')) return rawUrl;
+    final port = await _ensureAudioProxyServer();
+    if (port == null) return rawUrl;
+    _audioProxyTargets[trackId] = (url: rawUrl, ua: ua);
+    return 'http://127.0.0.1:$port/audio?id=${Uri.encodeQueryComponent(trackId)}';
+  }
 
   static const List<String> _fallbackInvidiousHosts = [
     'https://yt.chocolatemoo53.com',
@@ -348,6 +426,12 @@ class YoutubeMusicService {
     if (url.isEmpty || !url.startsWith('http')) return false;
     try {
       final uri = Uri.parse(url);
+      if (uri.host == '127.0.0.1') {
+        final id = uri.queryParameters['id'];
+        final target = id != null ? instance._audioProxyTargets[id] : null;
+        if (target == null) return false;
+        return isStreamFresh(target.url);
+      }
       final expireParam = uri.queryParameters['expire'];
       if (expireParam != null) {
         final expireSec = int.tryParse(expireParam);
@@ -540,7 +624,7 @@ class YoutubeMusicService {
         .where((e) => e.isNotEmpty)
         .toList();
 
-    int durationSec = 200;
+    int durationSec = 0;
     final durRegex = RegExp(r'^(?:\d+:)?\d{1,2}:\d{2}$');
     final viewsRegex = RegExp(r'(views|plays|watching)$', caseSensitive: false);
     final dateRegex = RegExp(
@@ -937,9 +1021,14 @@ class YoutubeMusicService {
     // Using Future.any-style completion via Completer returns the first verified playable URL immediately.
     final fastRace = await _raceFastAudioExtractors(trackId);
     if (fastRace != null && fastRace.isNotEmpty) {
-      _streamCache[trackId] = fastRace;
+      final proxied = await _wrapWithLocalAudioProxy(
+        trackId,
+        fastRace,
+        'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
+      );
+      _streamCache[trackId] = proxied;
       _streamCacheTime[trackId] = DateTime.now();
-      return fastRace;
+      return proxied;
     }
 
     // 3. Final fallback: YouTube Explode stream manifest
@@ -963,7 +1052,12 @@ class YoutubeMusicService {
           ? mp4Streams.withHighestBitrate()
           : manifest.audioOnly.withHighestBitrate();
 
-      final streamUrl = audioStream.url.toString();
+      final rawStreamUrl = audioStream.url.toString();
+      final streamUrl = await _wrapWithLocalAudioProxy(
+        trackId,
+        rawStreamUrl,
+        'com.google.ios.youtube/19.45.4 (iPhone16,2; U; CPU iOS 18_1_0 like Mac OS X)',
+      );
 
       _streamCache[trackId] = streamUrl;
       _streamCacheTime[trackId] = DateTime.now();
@@ -1105,7 +1199,7 @@ class YoutubeMusicService {
       _resolveViaDirectInnerTubePlayer(videoId),
       _tryInvidiousAudioStreams(videoId),
       _tryPipedAudioStreams(videoId),
-    ]);
+    ], timeout: const Duration(seconds: 10));
   }
 
   Future<List<String>> _getInvidiousHosts() async {
@@ -1114,53 +1208,53 @@ class YoutubeMusicService {
         DateTime.now().difference(_cachedInvidiousAt!).inMinutes < 30) {
       return _cachedInvidiousHosts!;
     }
-    final hosts = <String>[..._fallbackInvidiousHosts];
-    try {
-      final res = await http.get(
-        Uri.parse('https://api.invidious.io/instances.json?sort_by=type,users'),
-        headers: const {'User-Agent': 'Mozilla/5.0'},
-      ).timeout(const Duration(seconds: 4));
-      if (res.statusCode == 200) {
-        final decoded = jsonDecode(res.body);
-        if (decoded is List) {
-          final discovered = <String>[];
-          for (final item in decoded) {
-            if (item is List && item.length >= 2 && item[1] is Map) {
-              final meta = item[1] as Map;
-              if (meta['api'] == true &&
-                  meta['type'] == 'https' &&
-                  meta['uri'] is String) {
-                discovered.add(meta['uri'] as String);
+    // Return curated hosts immediately (0ms) and refresh public directory in background.
+    final immediate = <String>[
+      if (_lastWorkingInvidiousHost != null) _lastWorkingInvidiousHost!,
+      ..._fallbackInvidiousHosts.where((h) => h != _lastWorkingInvidiousHost),
+    ];
+    _cachedInvidiousHosts = immediate;
+    _cachedInvidiousAt = DateTime.now();
+
+    unawaited(() async {
+      try {
+        final res = await http.get(
+          Uri.parse('https://api.invidious.io/instances.json?sort_by=type,users'),
+          headers: const {'User-Agent': 'Mozilla/5.0'},
+        ).timeout(const Duration(seconds: 4));
+        if (res.statusCode == 200) {
+          final decoded = jsonDecode(res.body);
+          if (decoded is List) {
+            final hosts = <String>[...immediate];
+            for (final item in decoded) {
+              if (item is List && item.length >= 2 && item[1] is Map) {
+                final meta = item[1] as Map;
+                if (meta['api'] == true &&
+                    meta['type'] == 'https' &&
+                    meta['uri'] is String) {
+                  final u = meta['uri'] as String;
+                  if (!hosts.contains(u)) hosts.add(u);
+                }
               }
             }
-          }
-          for (final d in discovered) {
-            if (!hosts.contains(d)) {
-              hosts.add(d);
-            }
+            _cachedInvidiousHosts = hosts.take(5).toList();
           }
         }
-      }
-    } catch (_) {}
-    if (_lastWorkingInvidiousHost != null) {
-      hosts.remove(_lastWorkingInvidiousHost);
-      hosts.insert(0, _lastWorkingInvidiousHost!);
-    }
-    _cachedInvidiousHosts = hosts.take(5).toList();
-    _cachedInvidiousAt = DateTime.now();
-    return _cachedInvidiousHosts!;
+      } catch (_) {}
+    }());
+
+    return immediate;
   }
 
   Future<String?> _tryInvidiousAudioStreams(String videoId) async {
-    const ua =
-        'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+    const ua = 'Mozilla/5.0';
     final hosts = await _getInvidiousHosts();
     final checks = hosts.take(5).map((host) async {
       try {
         final res = await http.get(
           Uri.parse('$host/api/v1/videos/$videoId'),
           headers: const {'User-Agent': ua},
-        ).timeout(const Duration(seconds: 5));
+        ).timeout(const Duration(seconds: 7));
         if (res.statusCode != 200) return null;
         final data = jsonDecode(res.body);
         if (data is! Map<String, dynamic>) return null;
@@ -1186,8 +1280,9 @@ class YoutubeMusicService {
 
         for (final fmt in audioFormats.take(2)) {
           final candidateUrl = fmt['url']?.toString();
-          if (candidateUrl == null || candidateUrl.isEmpty) continue;
-          if (await _probeUrlPlayable(candidateUrl, ua)) {
+          if (candidateUrl != null &&
+              candidateUrl.isNotEmpty &&
+              await _probeUrlPlayable(candidateUrl, ua)) {
             _lastWorkingInvidiousHost = host;
             return candidateUrl;
           }
@@ -1195,7 +1290,7 @@ class YoutubeMusicService {
       } catch (_) {}
       return null;
     });
-    return _firstNonNull(checks, timeout: const Duration(seconds: 6));
+    return _firstNonNull(checks, timeout: const Duration(seconds: 9));
   }
 
   Future<String?> _tryPipedAudioStreams(String videoId) async {
@@ -1240,13 +1335,13 @@ class YoutubeMusicService {
   }
 
   Future<bool> _probeUrlPlayable(String url, String ua) async {
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 3);
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 5);
     try {
       final req = await client.getUrl(Uri.parse(url));
       req.followRedirects = true;
       req.headers.set('User-Agent', ua);
       req.headers.set(HttpHeaders.rangeHeader, 'bytes=0-1023');
-      final res = await req.close().timeout(const Duration(seconds: 3));
+      final res = await req.close().timeout(const Duration(seconds: 5));
       final ok = res.statusCode == 200 || res.statusCode == 206;
       await res.drain<void>();
       return ok;
