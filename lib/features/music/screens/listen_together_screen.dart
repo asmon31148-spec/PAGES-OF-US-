@@ -962,7 +962,7 @@ class _ListenTogetherScreenState extends State<ListenTogetherScreen> {
                                   padding: const EdgeInsets.only(right: 20),
                                   margin: const EdgeInsets.only(bottom: 8),
                                   decoration: BoxDecoration(
-                                    color: Colors.red.withValues(alpha: 0.8),
+                                    color: Colors.red.withOpacity(0.8),
                                     borderRadius: BorderRadius.circular(16),
                                   ),
                                   child: const Icon(Icons.delete_outline_rounded, color: Colors.white, size: 24),
@@ -1085,8 +1085,8 @@ class _ListenTogetherScreenState extends State<ListenTogetherScreen> {
                               audioProvider.endListenTogether();
                               Navigator.pop(context);
                             },
-                            tintColor: Colors.red.withValues(alpha: 0.12),
-                            borderColor: const Color(0xFFF87171).withValues(alpha: 0.5),
+                            tintColor: Colors.red.withOpacity(0.12),
+                            borderColor: const Color(0xFFF87171).withOpacity(0.5),
                             padding: const EdgeInsets.symmetric(vertical: 14),
                             child: const Center(
                               child: Text(
@@ -1122,7 +1122,7 @@ class _ListenTogetherScreenState extends State<ListenTogetherScreen> {
         border: Border.all(color: borderTint, width: 2),
         boxShadow: [
           BoxShadow(
-            color: borderTint.withValues(alpha: 0.35),
+            color: borderTint.withOpacity(0.35),
             blurRadius: 10,
             offset: const Offset(0, 2),
           ),
@@ -1144,7 +1144,7 @@ class _ListenTogetherScreenState extends State<ListenTogetherScreen> {
 
   Widget _buildInitialFallback(String initial, Color tint) {
     return Container(
-      color: tint.withValues(alpha: 0.25),
+      color: tint.withOpacity(0.25),
       child: Center(
         child: Text(
           initial,

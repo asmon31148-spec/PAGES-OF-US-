@@ -34,11 +34,11 @@ class PaperPlanePainter extends CustomPainter {
     final travelledDist = isStationary ? metric.length : metric.length * clampedProgress;
 
     // ── Dashed trail up to current progress ──────────────────────────────────
-    _drawDashed(canvas, metric, travelledDist, lineColor.withValues(alpha: isStationary ? 0.35 : 0.85));
+    _drawDashed(canvas, metric, travelledDist, lineColor.withOpacity(isStationary ? 0.35 : 0.85));
 
     // ── Ghost tail (remaining path) ───────────────────────────────────────────
     if (!isStationary && clampedProgress < 0.99) {
-      _drawDashed(canvas, metric, metric.length, lineColor.withValues(alpha: 0.12),
+      _drawDashed(canvas, metric, metric.length, lineColor.withOpacity(0.12),
           start: travelledDist);
     }
 
@@ -46,7 +46,7 @@ class PaperPlanePainter extends CustomPainter {
     canvas.drawCircle(
       start,
       4.5,
-      Paint()..color = lineColor.withValues(alpha: 0.55),
+      Paint()..color = lineColor.withOpacity(0.55),
     );
 
     // ── Destination pulse ring (destination dot) ───────────────────────────────
@@ -55,7 +55,7 @@ class PaperPlanePainter extends CustomPainter {
       end,
       9,
       Paint()
-        ..color = lineColor.withValues(alpha: 0.22)
+        ..color = lineColor.withOpacity(0.22)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
     );
 
@@ -76,7 +76,7 @@ class PaperPlanePainter extends CustomPainter {
       pos,
       14,
       Paint()
-        ..color = planeColor.withValues(alpha: 0.18)
+        ..color = planeColor.withOpacity(0.18)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10),
     );
 

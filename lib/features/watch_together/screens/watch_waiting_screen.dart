@@ -329,7 +329,7 @@ class _WatchWaitingScreenState extends State<WatchWaitingScreen> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(
-                        color: AppColors.terra.withValues(alpha: 0.12),
+                        color: AppColors.terra.withOpacity(0.12),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
@@ -440,7 +440,7 @@ class _WatchWaitingScreenState extends State<WatchWaitingScreen> {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFF10B981).withValues(alpha: 0.15),
+                                  color: const Color(0xFF10B981).withOpacity(0.15),
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: Text(
@@ -478,13 +478,13 @@ class _WatchWaitingScreenState extends State<WatchWaitingScreen> {
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                           decoration: BoxDecoration(
                             color: isSameMovie
-                                ? const Color(0xFF10B981).withValues(alpha: 0.12)
-                                : const Color(0xFFF59E0B).withValues(alpha: 0.15),
+                                ? const Color(0xFF10B981).withOpacity(0.12)
+                                : const Color(0xFFF59E0B).withOpacity(0.15),
                             borderRadius: BorderRadius.circular(14),
                             border: Border.all(
                               color: isSameMovie
-                                  ? const Color(0xFF10B981).withValues(alpha: 0.4)
-                                  : const Color(0xFFF59E0B).withValues(alpha: 0.5),
+                                  ? const Color(0xFF10B981).withOpacity(0.4)
+                                  : const Color(0xFFF59E0B).withOpacity(0.5),
                             ),
                           ),
                           child: Row(
@@ -526,7 +526,7 @@ class _WatchWaitingScreenState extends State<WatchWaitingScreen> {
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
                                 color: isMyReady
-                                    ? const Color(0xFF10B981).withValues(alpha: 0.12)
+                                    ? const Color(0xFF10B981).withOpacity(0.12)
                                     : surface,
                                 borderRadius: BorderRadius.circular(16),
                                 border: Border.all(
@@ -563,7 +563,7 @@ class _WatchWaitingScreenState extends State<WatchWaitingScreen> {
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
                                 color: isPartnerReady
-                                    ? const Color(0xFF10B981).withValues(alpha: 0.12)
+                                    ? const Color(0xFF10B981).withOpacity(0.12)
                                     : surface,
                                 borderRadius: BorderRadius.circular(16),
                                 border: Border.all(
@@ -610,8 +610,8 @@ class _WatchWaitingScreenState extends State<WatchWaitingScreen> {
                             backgroundColor: isMyReady ? const Color(0xFF10B981) : AppColors.terra,
                             foregroundColor: Colors.white,
                             disabledBackgroundColor: isDark
-                                ? Colors.white.withValues(alpha: 0.12)
-                                : Colors.black.withValues(alpha: 0.10),
+                                ? Colors.white.withOpacity(0.12)
+                                : Colors.black.withOpacity(0.10),
                             disabledForegroundColor: isDark ? AppColors.darkSoft : AppColors.lightSoft,
                             elevation: 0,
                             shape: RoundedRectangleBorder(
@@ -666,7 +666,7 @@ class _WatchWaitingScreenState extends State<WatchWaitingScreen> {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: AppColors.terra.withValues(alpha: 0.12),
+                color: AppColors.terra.withOpacity(0.12),
                 shape: BoxShape.circle,
               ),
               child: const Icon(Icons.movie_filter_rounded, size: 36, color: AppColors.terra),
@@ -733,8 +733,8 @@ class _WatchWaitingScreenState extends State<WatchWaitingScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   color: isYouTube
-                      ? const Color(0xFFFF0000).withValues(alpha: 0.12)
-                      : (isWebUrl ? Colors.blueAccent.withValues(alpha: 0.12) : AppColors.terra.withValues(alpha: 0.12)),
+                      ? const Color(0xFFFF0000).withOpacity(0.12)
+                      : (isWebUrl ? Colors.blueAccent.withOpacity(0.12) : AppColors.terra.withOpacity(0.12)),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
@@ -768,7 +768,7 @@ class _WatchWaitingScreenState extends State<WatchWaitingScreen> {
                         width: 70,
                         height: 60,
                         decoration: BoxDecoration(
-                          color: AppColors.terra.withValues(alpha: 0.12),
+                          color: AppColors.terra.withOpacity(0.12),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Icon(

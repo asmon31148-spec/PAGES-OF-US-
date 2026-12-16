@@ -116,8 +116,8 @@ class ThemeModal extends StatelessWidget {
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
                   color: themeProvider.isEyeComfort
-                      ? palette.accentColor.withValues(alpha: 0.45)
-                      : (isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06)),
+                      ? palette.accentColor.withOpacity(0.45)
+                      : (isDark ? Colors.white10 : Colors.black.withOpacity(0.06)),
                 ),
               ),
               child: Row(
@@ -168,9 +168,9 @@ class ThemeModal extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 decoration: BoxDecoration(
-                  color: palette.accentColor.withValues(alpha: 0.12),
+                  color: palette.accentColor.withOpacity(0.12),
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: palette.accentColor.withValues(alpha: 0.3)),
+                  border: Border.all(color: palette.accentColor.withOpacity(0.3)),
                 ),
                 child: Row(
                   children: [
@@ -323,7 +323,7 @@ class ThemeModal extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 8),
           decoration: BoxDecoration(
             color: isSelected
-                ? (isDark ? Colors.white.withValues(alpha: 0.20) : Colors.white)
+                ? (isDark ? Colors.white.withOpacity(0.20) : Colors.white)
                 : Colors.transparent,
             borderRadius: BorderRadius.circular(12),
             border: isSelected

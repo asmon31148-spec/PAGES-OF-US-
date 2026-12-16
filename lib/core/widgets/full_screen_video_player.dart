@@ -675,7 +675,7 @@ class _FullScreenVideoPlayerState extends State<FullScreenVideoPlayer> {
                   Text(
                     widget.subtitle!,
                     style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.7),
+                      color: Colors.white.withOpacity(0.7),
                       fontSize: 12,
                     ),
                     maxLines: 1,
@@ -766,7 +766,7 @@ class _FullScreenVideoPlayerState extends State<FullScreenVideoPlayer> {
               inactiveTrackColor: Colors.white24,
               secondaryActiveTrackColor: Colors.white54,
               thumbColor: const Color(0xFFD4AF37),
-              overlayColor: const Color(0xFFD4AF37).withValues(alpha: 0.2),
+              overlayColor: const Color(0xFFD4AF37).withOpacity(0.2),
               thumbShape: RoundSliderThumbShape(
                 enabledThumbRadius: _isDragging ? 8 : 6,
                 elevation: 4,
@@ -819,7 +819,7 @@ class _FullScreenVideoPlayerState extends State<FullScreenVideoPlayer> {
                 Text(
                   durationMs > 0 ? _formatDuration(duration) : '--:--',
                   style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.65),
+                    color: Colors.white.withOpacity(0.65),
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
                     letterSpacing: 0.5,

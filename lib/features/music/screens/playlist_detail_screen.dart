@@ -126,15 +126,15 @@ class PlaylistDetailScreen extends StatelessWidget {
                                   borderRadius: BorderRadius.circular(24),
                                   gradient: LinearGradient(
                                     colors: [
-                                      currentPlaylist.coverColor.withValues(alpha: 0.7),
-                                      currentPlaylist.coverColor.withValues(alpha: 0.3),
+                                      currentPlaylist.coverColor.withOpacity(0.7),
+                                      currentPlaylist.coverColor.withOpacity(0.3),
                                     ],
                                     begin: Alignment.topLeft,
                                     end: Alignment.bottomRight,
                                   ),
                                   boxShadow: [
                                     BoxShadow(
-                                      color: currentPlaylist.coverColor.withValues(alpha: 0.35),
+                                      color: currentPlaylist.coverColor.withOpacity(0.35),
                                       blurRadius: 20,
                                       offset: const Offset(0, 4),
                                     ),
@@ -408,8 +408,8 @@ class PlaylistDetailScreen extends StatelessWidget {
                             audioProvider.deletePlaylist(currentPlaylist.id);
                             Navigator.pop(context);
                           },
-                          tintColor: Colors.red.withValues(alpha: 0.12),
-                          borderColor: const Color(0xFFF87171).withValues(alpha: 0.4),
+                          tintColor: Colors.red.withOpacity(0.12),
+                          borderColor: const Color(0xFFF87171).withOpacity(0.4),
                           padding: const EdgeInsets.symmetric(vertical: 12),
                           child: const Center(
                             child: Text(

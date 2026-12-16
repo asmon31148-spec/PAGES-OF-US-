@@ -280,12 +280,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             color: isDark
-                                ? Colors.white.withValues(alpha: 0.10)
-                                : Colors.black.withValues(alpha: 0.05),
+                                ? Colors.white.withOpacity(0.10)
+                                : Colors.black.withOpacity(0.05),
                             border: Border.all(
                               color: isDark
-                                  ? Colors.white.withValues(alpha: 0.12)
-                                  : Colors.black.withValues(alpha: 0.08),
+                                  ? Colors.white.withOpacity(0.12)
+                                  : Colors.black.withOpacity(0.08),
                               width: 0.8,
                             ),
                           ),
@@ -312,9 +312,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(14),
-                            color: Colors.redAccent.withValues(alpha: isDark ? 0.16 : 0.08),
+                            color: Colors.redAccent.withOpacity(isDark ? 0.16 : 0.08),
                             border: Border.all(
-                              color: Colors.redAccent.withValues(alpha: 0.28),
+                              color: Colors.redAccent.withOpacity(0.28),
                               width: 0.8,
                             ),
                           ),
@@ -616,7 +616,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ),
                         ),
                         style: OutlinedButton.styleFrom(
-                          side: BorderSide(color: AppColors.sage.withValues(alpha: 0.5)),
+                          side: BorderSide(color: AppColors.sage.withOpacity(0.5)),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                         ),
@@ -637,7 +637,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               style: TextStyle(fontSize: 11, color: soft),
                             ),
                             Text(
-                              space.pairCode,
+                              space!.pairCode,
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.bold,
@@ -802,7 +802,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                       decoration: BoxDecoration(
-                                        color: AppColors.terra.withValues(alpha: 0.15),
+                                        color: AppColors.terra.withOpacity(0.15),
                                         borderRadius: BorderRadius.circular(6),
                                       ),
                                       child: const Text(

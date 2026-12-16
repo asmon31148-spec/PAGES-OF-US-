@@ -212,9 +212,9 @@ class _WatchLobbyScreenState extends State<WatchLobbyScreen> {
                       width: 76,
                       height: 76,
                       decoration: BoxDecoration(
-                        color: AppColors.terra.withValues(alpha: 0.12),
+                        color: AppColors.terra.withOpacity(0.12),
                         shape: BoxShape.circle,
-                        border: Border.all(color: AppColors.terra.withValues(alpha: 0.3), width: 1.5),
+                        border: Border.all(color: AppColors.terra.withOpacity(0.3), width: 1.5),
                       ),
                       alignment: Alignment.center,
                       child: const Text(
@@ -339,12 +339,12 @@ class _WatchLobbyScreenState extends State<WatchLobbyScreen> {
                             height: 52,
                             padding: const EdgeInsets.symmetric(horizontal: 16),
                             decoration: BoxDecoration(
-                              color: isDark ? Colors.black.withValues(alpha: 0.3) : Colors.white,
+                              color: isDark ? Colors.black.withOpacity(0.3) : Colors.white,
                               borderRadius: BorderRadius.circular(14),
                               border: Border.all(
                                 color: _errorMessage != null
                                     ? Colors.redAccent
-                                    : AppColors.terra.withValues(alpha: 0.4),
+                                    : AppColors.terra.withOpacity(0.4),
                               ),
                             ),
                             alignment: Alignment.center,
@@ -365,7 +365,7 @@ class _WatchLobbyScreenState extends State<WatchLobbyScreen> {
                                 hintStyle: TextStyle(
                                   letterSpacing: 4,
                                   fontSize: 18,
-                                  color: soft.withValues(alpha: 0.4),
+                                  color: soft.withOpacity(0.4),
                                 ),
                                 border: InputBorder.none,
                                 isDense: true,

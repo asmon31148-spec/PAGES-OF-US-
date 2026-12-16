@@ -103,9 +103,9 @@ class _PairingModalState extends State<PairingModal> {
                   margin: const EdgeInsets.only(bottom: 16),
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   decoration: BoxDecoration(
-                    color: AppColors.sage.withValues(alpha: 0.12),
+                    color: AppColors.sage.withOpacity(0.12),
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppColors.sage.withValues(alpha: 0.3)),
+                    border: Border.all(color: AppColors.sage.withOpacity(0.3)),
                   ),
                   child: Row(
                     children: [
@@ -273,9 +273,9 @@ class _PairingModalState extends State<PairingModal> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   decoration: BoxDecoration(
-                    color: Colors.redAccent.withValues(alpha: 0.12),
+                    color: Colors.redAccent.withOpacity(0.12),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.redAccent.withValues(alpha: 0.3)),
+                    border: Border.all(color: Colors.redAccent.withOpacity(0.3)),
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,

@@ -270,7 +270,7 @@ class _VaultDetailScreenState extends State<VaultDetailScreen> {
                   Text(
                     'Pick a nature soundscape, couple playlist song, or upload your own song from device storage.',
                     style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.6),
+                      color: Colors.white.withOpacity(0.6),
                       fontSize: 12.5,
                       height: 1.3,
                     ),
@@ -297,7 +297,7 @@ class _VaultDetailScreenState extends State<VaultDetailScreen> {
                               color: const Color(0xFFE07A5F).withValues(alpha: 0.14),
                               borderRadius: BorderRadius.circular(16),
                               border: Border.all(
-                                color: const Color(0xFFE07A5F).withValues(alpha: 0.5),
+                                color: const Color(0xFFE07A5F).withOpacity(0.5),
                                 width: 1.2,
                               ),
                             ),
@@ -306,7 +306,7 @@ class _VaultDetailScreenState extends State<VaultDetailScreen> {
                                 Container(
                                   padding: const EdgeInsets.all(10),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFE07A5F).withValues(alpha: 0.2),
+                                    color: const Color(0xFFE07A5F).withOpacity(0.2),
                                     shape: BoxShape.circle,
                                   ),
                                   child: const Icon(
@@ -354,7 +354,7 @@ class _VaultDetailScreenState extends State<VaultDetailScreen> {
                               color: const Color(0xFFD4AF37).withValues(alpha: 0.14),
                               borderRadius: BorderRadius.circular(16),
                               border: Border.all(
-                                color: const Color(0xFFD4AF37).withValues(alpha: 0.5),
+                                color: const Color(0xFFD4AF37).withOpacity(0.5),
                                 width: 1.2,
                               ),
                             ),
@@ -363,7 +363,7 @@ class _VaultDetailScreenState extends State<VaultDetailScreen> {
                                 Container(
                                   padding: const EdgeInsets.all(10),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFD4AF37).withValues(alpha: 0.2),
+                                    color: const Color(0xFFD4AF37).withOpacity(0.2),
                                     shape: BoxShape.circle,
                                   ),
                                   child: isUploading
@@ -402,7 +402,7 @@ class _VaultDetailScreenState extends State<VaultDetailScreen> {
                                             ? 'Saving to cloud & synchronizing...'
                                             : 'Select MP3, M4A, WAV, AAC from your device',
                                         style: TextStyle(
-                                          color: Colors.white.withValues(alpha: 0.6),
+                                          color: Colors.white.withOpacity(0.6),
                                           fontSize: 11.5,
                                         ),
                                       ),
@@ -423,7 +423,7 @@ class _VaultDetailScreenState extends State<VaultDetailScreen> {
                         Text(
                           'SANCTUARY AMBIENT SOUNDSCAPES',
                           style: TextStyle(
-                            color: const Color(0xFFD4AF37).withValues(alpha: 0.8),
+                            color: const Color(0xFFD4AF37).withOpacity(0.8),
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
                             letterSpacing: 1.0,
@@ -436,7 +436,7 @@ class _VaultDetailScreenState extends State<VaultDetailScreen> {
                           return Container(
                             margin: const EdgeInsets.only(bottom: 8),
                             decoration: BoxDecoration(
-                              color: isSelected ? const Color(0xFFD4AF37).withValues(alpha: 0.12) : const Color(0xFF1E1A29),
+                              color: isSelected ? const Color(0xFFD4AF37).withOpacity(0.12) : const Color(0xFF1E1A29),
                               borderRadius: BorderRadius.circular(14),
                               border: Border.all(
                                 color: isSelected ? const Color(0xFFD4AF37) : Colors.white10,
@@ -462,7 +462,7 @@ class _VaultDetailScreenState extends State<VaultDetailScreen> {
                               subtitle: Text(
                                 sc['desc'] as String,
                                 style: TextStyle(
-                                  color: Colors.white.withValues(alpha: 0.5),
+                                  color: Colors.white.withOpacity(0.5),
                                   fontSize: 11.5,
                                 ),
                               ),
@@ -480,7 +480,7 @@ class _VaultDetailScreenState extends State<VaultDetailScreen> {
                           Text(
                             "COUPLE'S PLAYLIST SONGS",
                             style: TextStyle(
-                              color: const Color(0xFFD4AF37).withValues(alpha: 0.8),
+                              color: const Color(0xFFD4AF37).withOpacity(0.8),
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 1.0,
@@ -493,7 +493,7 @@ class _VaultDetailScreenState extends State<VaultDetailScreen> {
                             return Container(
                               margin: const EdgeInsets.only(bottom: 8),
                               decoration: BoxDecoration(
-                                color: isSelected ? const Color(0xFFD4AF37).withValues(alpha: 0.12) : const Color(0xFF1E1A29),
+                                color: isSelected ? const Color(0xFFD4AF37).withOpacity(0.12) : const Color(0xFF1E1A29),
                                 borderRadius: BorderRadius.circular(14),
                                 border: Border.all(
                                   color: isSelected ? const Color(0xFFD4AF37) : Colors.white10,
@@ -519,7 +519,7 @@ class _VaultDetailScreenState extends State<VaultDetailScreen> {
                                 subtitle: Text(
                                   song.artist,
                                   style: TextStyle(
-                                    color: Colors.white.withValues(alpha: 0.5),
+                                    color: Colors.white.withOpacity(0.5),
                                     fontSize: 11.5,
                                   ),
                                 ),
@@ -537,7 +537,7 @@ class _VaultDetailScreenState extends State<VaultDetailScreen> {
                           margin: const EdgeInsets.only(bottom: 12),
                           decoration: BoxDecoration(
                             color: currentSong == 'none' || currentSong == null || currentSong.isEmpty
-                                ? const Color(0xFFE57373).withValues(alpha: 0.12)
+                                ? const Color(0xFFE57373).withOpacity(0.12)
                                 : const Color(0xFF1E1A29),
                             borderRadius: BorderRadius.circular(14),
                             border: Border.all(
@@ -566,7 +566,7 @@ class _VaultDetailScreenState extends State<VaultDetailScreen> {
                             subtitle: Text(
                               'Quiet reading without background music',
                               style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.5),
+                                color: Colors.white.withOpacity(0.5),
                                 fontSize: 11.5,
                               ),
                             ),
@@ -599,7 +599,7 @@ class _VaultDetailScreenState extends State<VaultDetailScreen> {
         borderRadius: BorderRadius.circular(18),
         color: Colors.white.withValues(alpha: 0.08),
         border: Border.all(
-          color: hasMusic ? const Color(0xFFD4AF37).withValues(alpha: 0.4) : Colors.white.withValues(alpha: 0.18),
+          color: hasMusic ? const Color(0xFFD4AF37).withOpacity(0.4) : Colors.white.withOpacity(0.18),
           width: 1.0,
         ),
       ),
@@ -614,7 +614,7 @@ class _VaultDetailScreenState extends State<VaultDetailScreen> {
                   : Colors.white.withValues(alpha: 0.08),
               shape: BoxShape.circle,
               border: Border.all(
-                color: hasMusic ? const Color(0xFFD4AF37).withValues(alpha: 0.5) : Colors.white24,
+                color: hasMusic ? const Color(0xFFD4AF37).withOpacity(0.5) : Colors.white24,
                 width: 0.9,
               ),
             ),
@@ -634,7 +634,7 @@ class _VaultDetailScreenState extends State<VaultDetailScreen> {
                 Text(
                   'BACKGROUND SOUNDTRACK',
                   style: TextStyle(
-                    color: const Color(0xFFD4AF37).withValues(alpha: 0.9),
+                    color: const Color(0xFFD4AF37).withOpacity(0.9),
                     fontSize: 10,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 1.0,
@@ -704,7 +704,7 @@ class _VaultDetailScreenState extends State<VaultDetailScreen> {
         title: const Text('Delete Vault?', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
         content: Text(
           'Are you sure you want to permanently delete "${_vault.title}"? This cannot be undone.',
-          style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 13.5, height: 1.4),
+          style: TextStyle(color: Colors.white.withOpacity(0.7), fontSize: 13.5, height: 1.4),
         ),
         actions: [
           TextButton(
@@ -1120,9 +1120,9 @@ class _VaultDetailScreenState extends State<VaultDetailScreen> {
                 height: 48,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: Colors.black.withValues(alpha: 0.55),
+                  color: Colors.black.withOpacity(0.55),
                   border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.45),
+                    color: Colors.white.withOpacity(0.45),
                     width: 1.0,
                   ),
                 ),
@@ -1552,7 +1552,7 @@ class _FullScreenPhotoGalleryState extends State<_FullScreenPhotoGallery> {
                       width: 40,
                       height: 40,
                       decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.6),
+                        color: Colors.black.withOpacity(0.6),
                         shape: BoxShape.circle,
                         border: Border.all(color: Colors.white24),
                       ),
@@ -1563,7 +1563,7 @@ class _FullScreenPhotoGalleryState extends State<_FullScreenPhotoGallery> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                       decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.6),
+                        color: Colors.black.withOpacity(0.6),
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(color: Colors.white24),
                       ),

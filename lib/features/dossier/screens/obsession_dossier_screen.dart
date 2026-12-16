@@ -1094,11 +1094,11 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
           timeZoneOffsetMinutes: telemetry.timeZoneOffsetMinutes,
         );
 
-    final screenMins = (isTelemetryToday)
+    final screenMins = (isTelemetryToday && telemetry != null)
         ? (telemetry.screenTimeSecondsToday / 60).round()
         : 0;
-    final unlockCount = isTelemetryToday ? (telemetry.unlockCountToday ?? 0) : 0;
-    final lockCount = isTelemetryToday ? (telemetry.lockCountToday ?? 0) : 0;
+    final unlockCount = isTelemetryToday ? (telemetry?.unlockCountToday ?? 0) : 0;
+    final lockCount = isTelemetryToday ? (telemetry?.lockCountToday ?? 0) : 0;
     final effectiveUnlocks = (lockCount > 0 && unlockCount == 0)
         ? (isScreenActive ? lockCount + 1 : lockCount)
         : unlockCount;
@@ -1264,7 +1264,7 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
                 : 'Resting • $ambientAge'));
 
     final recentEvents = isTelemetryToday
-        ? (telemetry.recentScreenEvents ?? const <ScreenEvent>[])
+        ? (telemetry?.recentScreenEvents ?? const <ScreenEvent>[])
         : const <ScreenEvent>[];
 
     final ringerIcon = telemetry == null
@@ -1306,7 +1306,7 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
                       telemetry: telemetry,
                       savedSummaries: stage.partnerDailySummaries,
                     );
-                    final telSec = isTelemetryToday ? (telemetry.appTimeSecondsToday ?? 0) : 0;
+                    final telSec = isTelemetryToday ? (telemetry?.appTimeSecondsToday ?? 0) : 0;
                     final summarySec = resolved.appMinutesToday * 60;
                     final appSec = telSec > summarySec ? telSec : summarySec;
                     final appMins = appSec ~/ 60;
@@ -1317,7 +1317,7 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
                             : (appSec > 0 ? '${appSec}s' : '0m'));
                     final lastInAppAt = telemetry?.lastActivityAt ?? telemetry?.appSessionStartAt;
                     final isInAppNow = isTelemetryToday &&
-                        (telemetry.appInForeground == true) &&
+                        (telemetry?.appInForeground == true) &&
                         lastInAppAt != null &&
                         DateTime.now().difference(lastInAppAt.toLocal()).inMinutes < 3;
                     final appVal = telemetry == null
@@ -1500,7 +1500,7 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
                   ...recentEvents.reversed.take(6).map((ev) {
                     final dt = DateTime.fromMillisecondsSinceEpoch(ev.timestampMs);
                     final timeStr = _formatExactAndRelative(dt);
-                    final durStr = ev.durationSeconds > 0
+                    final durStr = ev.durationSeconds != null && ev.durationSeconds! > 0
                         ? ' (${ev.durationSeconds}s)'
                         : '';
                     return Padding(
@@ -1847,7 +1847,7 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
       decoration: BoxDecoration(
         color: pal.subtleFill,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: accent.withValues(alpha: 0.18)),
+        border: Border.all(color: accent.withOpacity(0.18)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2181,7 +2181,7 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
                               height: 30,
                               child: Container(
                                 decoration: BoxDecoration(
-                                  color: pal.card.withValues(alpha: 0.92),
+                                  color: pal.card.withOpacity(0.92),
                                   shape: BoxShape.circle,
                                   border: Border.all(color: pal.softAmber, width: 1.5),
                                 ),
@@ -2221,9 +2221,9 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF1F161B).withValues(alpha: 0.84),
+                          color: const Color(0xFF1F161B).withOpacity(0.84),
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: pal.accent.withValues(alpha: 0.35)),
+                          border: Border.all(color: pal.accent.withOpacity(0.35)),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -2245,7 +2245,7 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
                   if (_mapLoadFailed)
                     Positioned.fill(
                       child: Container(
-                        color: pal.card.withValues(alpha: 0.92),
+                        color: pal.card.withOpacity(0.92),
                         alignment: Alignment.center,
                         padding: const EdgeInsets.all(20),
                         child: Column(
@@ -2319,9 +2319,9 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF1F161B).withValues(alpha: 0.84),
+                        color: const Color(0xFF1F161B).withOpacity(0.84),
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: pal.accent.withValues(alpha: 0.35)),
+                        border: Border.all(color: pal.accent.withOpacity(0.35)),
                       ),
                       child: Text(
                         '${trailCoords.length} GPS points today • ${pinnedPlaces.length} zones',
@@ -2359,7 +2359,7 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
                               return Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                                 decoration: BoxDecoration(
-                                  color: (isOff ? pal.accent : pal.softGreen).withValues(alpha: 0.16),
+                                  color: (isOff ? pal.accent : pal.softGreen).withOpacity(0.16),
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: Text(
@@ -2405,9 +2405,9 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     decoration: BoxDecoration(
-                      color: pal.accent.withValues(alpha: 0.15),
+                      color: pal.accent.withOpacity(0.15),
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: pal.accent.withValues(alpha: 0.38)),
+                      border: Border.all(color: pal.accent.withOpacity(0.38)),
                     ),
                     child: Text(
                       'Maps ↗',
@@ -2433,7 +2433,7 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
         decoration: BoxDecoration(
-          color: const Color(0xFF1F161B).withValues(alpha: 0.84),
+          color: const Color(0xFF1F161B).withOpacity(0.84),
           borderRadius: BorderRadius.circular(10),
           border: Border.all(color: Colors.white24),
         ),
@@ -2493,7 +2493,7 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
                     width: 28,
                     height: 28,
                     decoration: BoxDecoration(
-                      color: badgeColor.withValues(alpha: 0.14),
+                      color: badgeColor.withOpacity(0.14),
                       shape: BoxShape.circle,
                     ),
                     alignment: Alignment.center,
@@ -2522,7 +2522,7 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                     decoration: BoxDecoration(
-                      color: badgeColor.withValues(alpha: 0.14),
+                      color: badgeColor.withOpacity(0.14),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
@@ -2645,10 +2645,10 @@ class _ObsessionDossierScreenState extends State<ObsessionDossierScreen> {
                   decoration: BoxDecoration(
                     color: w.isBurned
                         ? pal.subtleFill
-                        : pal.accent.withValues(alpha: 0.11),
+                        : pal.accent.withOpacity(0.11),
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(
-                      color: w.isBurned ? pal.softBorder : pal.accent.withValues(alpha: 0.32),
+                      color: w.isBurned ? pal.softBorder : pal.accent.withOpacity(0.32),
                     ),
                   ),
                   child: Row(

@@ -215,8 +215,8 @@ class _WatchMoviePickerSheetState extends State<WatchMoviePickerSheet> {
   Widget build(BuildContext context) {
     final isDark = widget.isDark;
     final bg = isDark ? const Color(0xFF161922) : Colors.white;
-    final surface = isDark ? Colors.white.withValues(alpha: 0.06) : Colors.black.withValues(alpha: 0.04);
-    final border = isDark ? Colors.white.withValues(alpha: 0.12) : Colors.black.withValues(alpha: 0.08);
+    final surface = isDark ? Colors.white.withOpacity(0.06) : Colors.black.withOpacity(0.04);
+    final border = isDark ? Colors.white.withOpacity(0.12) : Colors.black.withOpacity(0.08);
     final ink = isDark ? AppColors.darkInk : AppColors.lightInk;
     final soft = isDark ? AppColors.darkSoft : AppColors.lightSoft;
 
@@ -457,10 +457,10 @@ class _WatchMoviePickerSheetState extends State<WatchMoviePickerSheet> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
-          color: widget.isDark ? Colors.white.withValues(alpha: 0.06) : Colors.black.withValues(alpha: 0.04),
+          color: widget.isDark ? Colors.white.withOpacity(0.06) : Colors.black.withOpacity(0.04),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: widget.isDark ? Colors.white.withValues(alpha: 0.10) : Colors.black.withValues(alpha: 0.06),
+            color: widget.isDark ? Colors.white.withOpacity(0.10) : Colors.black.withOpacity(0.06),
           ),
         ),
         child: Text(
@@ -527,7 +527,7 @@ class _WatchMoviePickerSheetState extends State<WatchMoviePickerSheet> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
                         decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.75),
+                          color: Colors.black.withOpacity(0.75),
                           borderRadius: BorderRadius.circular(4),
                         ),
                         child: Text(
@@ -577,7 +577,7 @@ class _WatchMoviePickerSheetState extends State<WatchMoviePickerSheet> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFF0000).withValues(alpha: 0.12),
+                            color: const Color(0xFFFF0000).withOpacity(0.12),
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: const Text(
@@ -728,7 +728,7 @@ class _WatchMoviePickerSheetState extends State<WatchMoviePickerSheet> {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: AppColors.terra.withValues(alpha: 0.12),
+                    color: AppColors.terra.withOpacity(0.12),
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: const Icon(Icons.video_collection_rounded, size: 28, color: AppColors.terra),

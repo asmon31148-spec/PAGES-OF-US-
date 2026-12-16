@@ -236,7 +236,7 @@ class _StageAtmosphereCardState extends State<StageAtmosphereCard> {
                   style: TextStyle(
                     fontSize: 11.5,
                     fontStyle: FontStyle.italic,
-                    color: isDark ? AppColors.terra.withValues(alpha: 0.9) : AppColors.terra,
+                    color: isDark ? AppColors.terra.withOpacity(0.9) : AppColors.terra,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -264,10 +264,10 @@ class _StageAtmosphereCardState extends State<StageAtmosphereCard> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
             decoration: BoxDecoration(
-              color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.white.withValues(alpha: 0.64),
+              color: isDark ? Colors.white.withOpacity(0.08) : Colors.white.withOpacity(0.64),
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: isDark ? Colors.white.withValues(alpha: 0.16) : Colors.white.withValues(alpha: 0.75),
+                color: isDark ? Colors.white.withOpacity(0.16) : Colors.white.withOpacity(0.75),
                 width: 1.0,
               ),
             ),

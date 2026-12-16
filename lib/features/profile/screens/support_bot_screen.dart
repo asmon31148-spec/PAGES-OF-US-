@@ -165,12 +165,12 @@ class _SupportBotScreenState extends State<SupportBotScreen> {
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             color: isDark
-                                ? Colors.white.withValues(alpha: 0.10)
-                                : Colors.black.withValues(alpha: 0.05),
+                                ? Colors.white.withOpacity(0.10)
+                                : Colors.black.withOpacity(0.05),
                             border: Border.all(
                               color: isDark
-                                  ? Colors.white.withValues(alpha: 0.12)
-                                  : Colors.black.withValues(alpha: 0.08),
+                                  ? Colors.white.withOpacity(0.12)
+                                  : Colors.black.withOpacity(0.08),
                               width: 0.8,
                             ),
                           ),

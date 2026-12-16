@@ -298,7 +298,7 @@ class _JourneyStatsCardState extends State<JourneyStatsCard>
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
-                          color: AppColors.sage.withValues(alpha: 0.16),
+                          color: AppColors.sage.withOpacity(0.16),
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: const Text(
@@ -325,7 +325,7 @@ class _JourneyStatsCardState extends State<JourneyStatsCard>
                               height: 7,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: AppColors.terra.withValues(alpha: 0.6),
+                                color: AppColors.terra.withOpacity(0.6),
                               ),
                             ),
                             const SizedBox(width: 5),
@@ -350,8 +350,8 @@ class _JourneyStatsCardState extends State<JourneyStatsCard>
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
                           color: isMovingNow
-                              ? AppColors.terra.withValues(alpha: 0.16)
-                              : AppColors.sage.withValues(alpha: 0.16),
+                              ? AppColors.terra.withOpacity(0.16)
+                              : AppColors.sage.withOpacity(0.16),
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Row(
@@ -454,11 +454,11 @@ class _JourneyStatsCardState extends State<JourneyStatsCard>
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: isDark
-                    ? Colors.white.withValues(alpha: 0.05)
-                    : Colors.black.withValues(alpha: 0.04),
+                    ? Colors.white.withOpacity(0.05)
+                    : Colors.black.withOpacity(0.04),
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
-                  color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.08),
+                  color: isDark ? Colors.white.withOpacity(0.08) : Colors.black.withOpacity(0.08),
                 ),
               ),
               child: Column(
@@ -506,7 +506,7 @@ class _JourneyStatsCardState extends State<JourneyStatsCard>
                           Container(
                             padding: const EdgeInsets.all(6),
                             decoration: BoxDecoration(
-                              color: AppColors.sage.withValues(alpha: 0.15),
+                              color: AppColors.sage.withOpacity(0.15),
                               shape: BoxShape.circle,
                             ),
                             child: const Text('🏡', style: TextStyle(fontSize: 13)),
@@ -553,7 +553,7 @@ class _JourneyStatsCardState extends State<JourneyStatsCard>
                                           Container(
                                             padding: const EdgeInsets.all(4),
                                             decoration: BoxDecoration(
-                                              color: AppColors.terra.withValues(alpha: 0.12),
+                                              color: AppColors.terra.withOpacity(0.12),
                                               shape: BoxShape.circle,
                                             ),
                                             child: const Icon(
@@ -565,7 +565,7 @@ class _JourneyStatsCardState extends State<JourneyStatsCard>
                                           Container(
                                             width: 1.5,
                                             height: 14,
-                                            color: AppColors.terra.withValues(alpha: 0.35),
+                                            color: AppColors.terra.withOpacity(0.35),
                                           ),
                                         ],
                                       ),
@@ -615,7 +615,7 @@ class _JourneyStatsCardState extends State<JourneyStatsCard>
                                           padding: const EdgeInsets.all(5),
                                           decoration: BoxDecoration(
                                             color: (stop.isCurrent ? AppColors.terra : AppColors.sage)
-                                                .withValues(alpha: 0.18),
+                                                .withOpacity(0.18),
                                             shape: BoxShape.circle,
                                           ),
                                           child: Text(stop.icon, style: const TextStyle(fontSize: 11)),
@@ -652,7 +652,7 @@ class _JourneyStatsCardState extends State<JourneyStatsCard>
                                                 Container(
                                                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
                                                   decoration: BoxDecoration(
-                                                    color: AppColors.terra.withValues(alpha: 0.18),
+                                                    color: AppColors.terra.withOpacity(0.18),
                                                     borderRadius: BorderRadius.circular(6),
                                                   ),
                                                   child: const Text(
@@ -694,8 +694,8 @@ class _JourneyStatsCardState extends State<JourneyStatsCard>
     final initial = name.isNotEmpty ? name[0].toUpperCase() : 'P';
     return Container(
       color: isPartner
-          ? AppColors.terra.withValues(alpha: 0.2)
-          : AppColors.sage.withValues(alpha: 0.2),
+          ? AppColors.terra.withOpacity(0.2)
+          : AppColors.sage.withOpacity(0.2),
       child: Center(
         child: Text(
           initial,

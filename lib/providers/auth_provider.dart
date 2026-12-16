@@ -259,7 +259,7 @@ class AuthProvider extends ChangeNotifier {
             profile.spaceId!.isNotEmpty &&
             profile.spaceId != _user!.spaceId) {
           _user = profile;
-          await LocalCacheService.setCachedUser(profile.toJson());
+          await LocalCacheService.setCachedUser(profile!.toJson());
           final spaceData = await FirebaseService.getSpace(profile.spaceId!);
           if (spaceData != null) {
             _space = spaceData;
@@ -268,7 +268,7 @@ class AuthProvider extends ChangeNotifier {
           }
         } else {
           _user = profile;
-          await LocalCacheService.setCachedUser(profile.toJson());
+          await LocalCacheService.setCachedUser(profile!.toJson());
         }
         if (profile.partnerId != null && profile.partnerId!.isNotEmpty && (_partner == null || _partner!.id != profile.partnerId)) {
           _listenToPartner(profile.partnerId!);
@@ -398,54 +398,56 @@ class AuthProvider extends ChangeNotifier {
         }
       }
 
-      _user = profile;
-      await LocalCacheService.setCachedUser(profile.toJson());
+      if (profile != null) {
+        _user = profile;
+        await LocalCacheService.setCachedUser(profile!.toJson());
 
-      // Automatically ensure the user has a permanent sanctuary space & invite code
-      SpaceModel? spaceData;
-      if (profile.spaceId != null && profile.spaceId!.isNotEmpty) {
-        try {
-          spaceData = await FirebaseService.getSpace(profile.spaceId!);
-        } catch (e) {
-          debugPrint('[AuthProvider] getSpace note: $e');
+        // Automatically ensure the user has a permanent sanctuary space & invite code
+        SpaceModel? spaceData;
+        if (profile.spaceId != null && profile.spaceId!.isNotEmpty) {
+          try {
+            spaceData = await FirebaseService.getSpace(profile.spaceId!);
+          } catch (e) {
+            debugPrint('[AuthProvider] getSpace note: $e');
+          }
         }
-      }
 
-      if (spaceData == null) {
-        try {
-          spaceData = await FirebaseService.ensureUserSpace(profile);
-          profile = profile.copyWith(spaceId: spaceData.id);
-        } catch (e) {
-          debugPrint('[AuthProvider] ensureUserSpace note: $e');
+        if (spaceData == null) {
+          try {
+            spaceData = await FirebaseService.ensureUserSpace(profile);
+            profile = profile.copyWith(spaceId: spaceData.id);
+          } catch (e) {
+            debugPrint('[AuthProvider] ensureUserSpace note: $e');
+          }
         }
-      }
 
-      _user = profile;
-      _space = spaceData;
-      await LocalCacheService.setCachedUser(profile!.toJson());
-      if (spaceData != null) {
-        await LocalCacheService.setCachedSpace(spaceData.toJson());
-        unawaited(SupabaseService.syncSpaceToSupabase(
-          spaceId: spaceData.id,
-          members: spaceData.members,
-          pairCode: spaceData.pairCode,
-          name: spaceData.name,
-        ));
-        _listenToSpace(spaceData.id, canonicalUid);
-        _listenToUser(canonicalUid);
+        _user = profile;
+        _space = spaceData;
+        await LocalCacheService.setCachedUser(profile!.toJson());
+        if (spaceData != null) {
+          await LocalCacheService.setCachedSpace(spaceData.toJson());
+          unawaited(SupabaseService.syncSpaceToSupabase(
+            spaceId: spaceData.id,
+            members: spaceData.members,
+            pairCode: spaceData.pairCode,
+            name: spaceData.name,
+          ));
+          _listenToSpace(spaceData.id, canonicalUid);
+          _listenToUser(canonicalUid);
 
-        // Fetch partner if present
-        final partnerId = spaceData.members.firstWhere(
-          (m) => m != canonicalUid,
-          orElse: () => '',
+          // Fetch partner if present
+          final partnerId = spaceData.members.firstWhere(
+            (m) => m != canonicalUid,
+            orElse: () => '',
+          );
+          _listenToPartner(partnerId);
+        }
+
+        NotificationService.scheduleDailyLivingSanctuaryCadence(
+          userNickname: _user?.nickname,
+          partnerNickname: _partner?.nickname,
         );
-        _listenToPartner(partnerId);
       }
-
-      NotificationService.scheduleDailyLivingSanctuaryCadence(
-        userNickname: _user?.nickname,
-        partnerNickname: _partner?.nickname,
-      );
     } catch (e) {
       debugPrint('Error in refreshUserData: $e');
     }

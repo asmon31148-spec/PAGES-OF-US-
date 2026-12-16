@@ -169,7 +169,7 @@ class WatchControlsOverlayState extends State<WatchControlsOverlay> {
       onLongPressCancel: () => widget.onSpeedUpEnd?.call(),
       child: Container(
         decoration: BoxDecoration(
-          color: Colors.black.withValues(alpha: 0.32),
+          color: Colors.black.withOpacity(0.32),
         ),
         child: SafeArea(
           child: Column(
@@ -189,9 +189,9 @@ class WatchControlsOverlayState extends State<WatchControlsOverlay> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                         decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.55),
+                          color: Colors.black.withOpacity(0.55),
                           borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+                          border: Border.all(color: Colors.white.withOpacity(0.18)),
                         ),
                         child: const Row(
                           mainAxisSize: MainAxisSize.min,
@@ -242,9 +242,9 @@ class WatchControlsOverlayState extends State<WatchControlsOverlay> {
                         child: Container(
                           padding: const EdgeInsets.all(6.5),
                           decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.55),
+                            color: Colors.black.withOpacity(0.55),
                             shape: BoxShape.circle,
-                            border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
+                            border: Border.all(color: Colors.white.withOpacity(0.2)),
                           ),
                           child: const Icon(
                             Icons.touch_app_rounded,
@@ -266,9 +266,9 @@ class WatchControlsOverlayState extends State<WatchControlsOverlay> {
                           return Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                             decoration: BoxDecoration(
-                              color: Colors.black.withValues(alpha: 0.6),
+                              color: Colors.black.withOpacity(0.6),
                               borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.4)),
+                              border: Border.all(color: const Color(0xFF10B981).withOpacity(0.4)),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
@@ -321,10 +321,10 @@ class WatchControlsOverlayState extends State<WatchControlsOverlay> {
                         child: Container(
                           padding: const EdgeInsets.all(7),
                           decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.5),
+                            color: Colors.black.withOpacity(0.5),
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.2),
+                              color: Colors.white.withOpacity(0.2),
                             ),
                           ),
                           child: const Icon(
@@ -350,10 +350,10 @@ class WatchControlsOverlayState extends State<WatchControlsOverlay> {
                             padding: const EdgeInsets.all(7),
                             decoration: BoxDecoration(
                               color: widget.isChatVisible
-                                  ? AppColors.terra.withValues(alpha: 0.8)
-                                  : Colors.black.withValues(alpha: 0.5),
+                                  ? AppColors.terra.withOpacity(0.8)
+                                  : Colors.black.withOpacity(0.5),
                               shape: BoxShape.circle,
-                              border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
+                              border: Border.all(color: Colors.white.withOpacity(0.2)),
                             ),
                             child: Icon(
                               widget.isChatVisible
@@ -400,9 +400,9 @@ class WatchControlsOverlayState extends State<WatchControlsOverlay> {
                         child: Container(
                           padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.48),
+                            color: Colors.black.withOpacity(0.48),
                             shape: BoxShape.circle,
-                            border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+                            border: Border.all(color: Colors.white.withOpacity(0.18)),
                           ),
                           child: const Icon(
                             Icons.replay_10_rounded,
@@ -423,10 +423,10 @@ class WatchControlsOverlayState extends State<WatchControlsOverlay> {
                         child: Container(
                           padding: const EdgeInsets.all(13),
                           decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.62),
+                            color: Colors.black.withOpacity(0.62),
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: AppColors.terra.withValues(alpha: 0.9),
+                              color: AppColors.terra.withOpacity(0.9),
                               width: 1.8,
                             ),
                           ),
@@ -449,9 +449,9 @@ class WatchControlsOverlayState extends State<WatchControlsOverlay> {
                         child: Container(
                           padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.48),
+                            color: Colors.black.withOpacity(0.48),
                             shape: BoxShape.circle,
-                            border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+                            border: Border.all(color: Colors.white.withOpacity(0.18)),
                           ),
                           child: const Icon(
                             Icons.forward_10_rounded,
@@ -475,9 +475,9 @@ class WatchControlsOverlayState extends State<WatchControlsOverlay> {
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                           decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.65),
+                            color: Colors.black.withOpacity(0.65),
                             borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
+                            border: Border.all(color: Colors.white.withOpacity(0.2)),
                           ),
                           child: const Row(
                             mainAxisSize: MainAxisSize.min,
@@ -522,7 +522,7 @@ class WatchControlsOverlayState extends State<WatchControlsOverlay> {
                           child: SliderTheme(
                             data: SliderTheme.of(context).copyWith(
                               activeTrackColor: AppColors.terra,
-                              inactiveTrackColor: Colors.white.withValues(alpha: 0.25),
+                              inactiveTrackColor: Colors.white.withOpacity(0.25),
                               thumbColor: AppColors.terra,
                               trackHeight: 3,
                               thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
@@ -555,7 +555,7 @@ class WatchControlsOverlayState extends State<WatchControlsOverlay> {
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
-                            color: Colors.white.withValues(alpha: 0.7),
+                            color: Colors.white.withOpacity(0.7),
                           ),
                         ),
                         if (widget.onSelectQuality != null && widget.qualityLabel != null) ...[
@@ -568,9 +568,9 @@ class WatchControlsOverlayState extends State<WatchControlsOverlay> {
                             child: Container(
                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                               decoration: BoxDecoration(
-                                color: Colors.black.withValues(alpha: 0.55),
+                                color: Colors.black.withOpacity(0.55),
                                 borderRadius: BorderRadius.circular(6),
-                                border: Border.all(color: Colors.white.withValues(alpha: 0.24)),
+                                border: Border.all(color: Colors.white.withOpacity(0.24)),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
@@ -596,9 +596,9 @@ class WatchControlsOverlayState extends State<WatchControlsOverlay> {
                             child: Container(
                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                               decoration: BoxDecoration(
-                                color: Colors.black.withValues(alpha: 0.55),
+                                color: Colors.black.withOpacity(0.55),
                                 borderRadius: BorderRadius.circular(6),
-                                border: Border.all(color: Colors.white.withValues(alpha: 0.24)),
+                                border: Border.all(color: Colors.white.withOpacity(0.24)),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
@@ -664,9 +664,9 @@ class WatchControlsOverlayState extends State<WatchControlsOverlay> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(
-          color: Colors.black.withValues(alpha: 0.6),
+          color: Colors.black.withOpacity(0.6),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
+          border: Border.all(color: Colors.white.withOpacity(0.15)),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,

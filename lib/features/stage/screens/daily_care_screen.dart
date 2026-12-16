@@ -277,7 +277,7 @@ class _DailyCareScreenState extends State<DailyCareScreen> with SingleTickerProv
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(
-                          color: AppColors.rose.withValues(alpha: 0.12),
+                          color: AppColors.rose.withOpacity(0.12),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: const Text(
@@ -600,7 +600,7 @@ class _DailyCareScreenState extends State<DailyCareScreen> with SingleTickerProv
                 height: 60,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: AppColors.terra.withValues(alpha: 0.12),
+                  color: AppColors.terra.withOpacity(0.12),
                 ),
                 alignment: Alignment.center,
                 child: const Text('💌', style: TextStyle(fontSize: 26)),
@@ -1208,7 +1208,7 @@ class _DailyCareScreenState extends State<DailyCareScreen> with SingleTickerProv
                             child: ActionChip(
                               avatar: Text(p['icon']!),
                               label: Text(p['title']!, style: const TextStyle(fontSize: 11)),
-                              backgroundColor: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.04),
+                              backgroundColor: isDark ? Colors.white10 : Colors.black.withOpacity(0.04),
                               onPressed: () {
                                 setModalState(() {
                                   titleController.text = p['title']!;
@@ -1277,7 +1277,7 @@ class _DailyCareScreenState extends State<DailyCareScreen> with SingleTickerProv
 
                     // Time Slot Dropdown
                     DropdownButtonFormField<String>(
-                      initialValue: selectedTimeSlot,
+                      value: selectedTimeSlot,
                       decoration: InputDecoration(
                         labelText: 'Time Slot Category',
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
@@ -1344,10 +1344,10 @@ class _DailyCareScreenState extends State<DailyCareScreen> with SingleTickerProv
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
                                   decoration: BoxDecoration(
-                                    color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.04),
+                                    color: isDark ? Colors.white.withOpacity(0.08) : Colors.black.withOpacity(0.04),
                                     borderRadius: BorderRadius.circular(12),
                                     border: Border.all(
-                                      color: isDark ? Colors.white.withValues(alpha: 0.15) : Colors.black.withValues(alpha: 0.12),
+                                      color: isDark ? Colors.white.withOpacity(0.15) : Colors.black.withOpacity(0.12),
                                       width: 1,
                                     ),
                                   ),
@@ -1394,8 +1394,8 @@ class _DailyCareScreenState extends State<DailyCareScreen> with SingleTickerProv
                                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                                     decoration: BoxDecoration(
                                       color: scheduledTime.toUpperCase().contains('AM')
-                                          ? AppColors.gold.withValues(alpha: 0.25)
-                                          : (isDark ? Colors.white.withValues(alpha: 0.06) : Colors.black.withValues(alpha: 0.03)),
+                                          ? AppColors.gold.withOpacity(0.25)
+                                          : (isDark ? Colors.white.withOpacity(0.06) : Colors.black.withOpacity(0.03)),
                                       borderRadius: BorderRadius.circular(10),
                                       border: Border.all(
                                         color: scheduledTime.toUpperCase().contains('AM')
@@ -1434,8 +1434,8 @@ class _DailyCareScreenState extends State<DailyCareScreen> with SingleTickerProv
                                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                                     decoration: BoxDecoration(
                                       color: scheduledTime.toUpperCase().contains('PM')
-                                          ? Colors.purple.withValues(alpha: 0.25)
-                                          : (isDark ? Colors.white.withValues(alpha: 0.06) : Colors.black.withValues(alpha: 0.03)),
+                                          ? Colors.purple.withOpacity(0.25)
+                                          : (isDark ? Colors.white.withOpacity(0.06) : Colors.black.withOpacity(0.03)),
                                       borderRadius: BorderRadius.circular(10),
                                       border: Border.all(
                                         color: scheduledTime.toUpperCase().contains('PM')

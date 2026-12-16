@@ -139,10 +139,10 @@ class _DatePlannerCardState extends State<DatePlannerCard> {
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF141722).withValues(alpha: 0.65) : Colors.white.withValues(alpha: 0.55),
+          color: isDark ? const Color(0xFF141722).withOpacity(0.65) : Colors.white.withOpacity(0.55),
           borderRadius: BorderRadius.circular(24),
           border: Border.all(
-            color: isDark ? Colors.white.withValues(alpha: 0.12) : Colors.white.withValues(alpha: 0.70),
+            color: isDark ? Colors.white.withOpacity(0.12) : Colors.white.withOpacity(0.70),
             width: 1.0,
           ),
         ),
@@ -153,7 +153,7 @@ class _DatePlannerCardState extends State<DatePlannerCard> {
               height: 42,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: (isDark ? Colors.white : Colors.black).withValues(alpha: 0.06),
+                color: (isDark ? Colors.white : Colors.black).withOpacity(0.06),
               ),
               child: const Icon(Icons.location_off_rounded, size: 20, color: AppColors.terra),
             ),
@@ -190,10 +190,10 @@ class _DatePlannerCardState extends State<DatePlannerCard> {
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF141722).withValues(alpha: 0.78) : Colors.white.withValues(alpha: 0.66),
+        color: isDark ? const Color(0xFF141722).withOpacity(0.78) : Colors.white.withOpacity(0.66),
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
-          color: isDark ? Colors.white.withValues(alpha: 0.16) : Colors.white.withValues(alpha: 0.78),
+          color: isDark ? Colors.white.withOpacity(0.16) : Colors.white.withOpacity(0.78),
           width: 1.0,
         ),
       ),
@@ -233,13 +233,13 @@ class _DatePlannerCardState extends State<DatePlannerCard> {
                   padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                   decoration: BoxDecoration(
                     color: _forceHalfwayMode
-                        ? AppColors.terra.withValues(alpha: 0.18)
-                        : (isDark ? Colors.white.withValues(alpha: 0.08) : Colors.white.withValues(alpha: 0.75)),
+                        ? AppColors.terra.withOpacity(0.18)
+                        : (isDark ? Colors.white.withOpacity(0.08) : Colors.white.withOpacity(0.75)),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
                       color: _forceHalfwayMode
-                          ? AppColors.terra.withValues(alpha: 0.50)
-                          : (isDark ? Colors.white.withValues(alpha: 0.14) : Colors.white),
+                          ? AppColors.terra.withOpacity(0.50)
+                          : (isDark ? Colors.white.withOpacity(0.14) : Colors.white),
                       width: 0.8,
                     ),
                   ),
@@ -272,10 +272,10 @@ class _DatePlannerCardState extends State<DatePlannerCard> {
           // 2. Input Field with Send Button
           Container(
             decoration: BoxDecoration(
-              color: isDark ? Colors.white.withValues(alpha: 0.06) : Colors.white.withValues(alpha: 0.65),
+              color: isDark ? Colors.white.withOpacity(0.06) : Colors.white.withOpacity(0.65),
               borderRadius: BorderRadius.circular(18),
               border: Border.all(
-                color: isDark ? Colors.white.withValues(alpha: 0.14) : Colors.white.withValues(alpha: 0.75),
+                color: isDark ? Colors.white.withOpacity(0.14) : Colors.white.withOpacity(0.75),
                 width: 0.8,
               ),
             ),
@@ -382,10 +382,10 @@ class _DatePlannerCardState extends State<DatePlannerCard> {
                 margin: const EdgeInsets.symmetric(vertical: 8),
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white.withValues(alpha: 0.60),
+                  color: isDark ? Colors.white.withOpacity(0.04) : Colors.white.withOpacity(0.60),
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
-                    color: isDark ? Colors.white.withValues(alpha: 0.10) : Colors.white.withValues(alpha: 0.65),
+                    color: isDark ? Colors.white.withOpacity(0.10) : Colors.white.withOpacity(0.65),
                   ),
                 ),
                 child: Column(
@@ -488,10 +488,10 @@ class _DatePlannerCardState extends State<DatePlannerCard> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
-          color: isDark ? Colors.white.withValues(alpha: 0.06) : Colors.white.withValues(alpha: 0.60),
+          color: isDark ? Colors.white.withOpacity(0.06) : Colors.white.withOpacity(0.60),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: isDark ? Colors.white.withValues(alpha: 0.12) : Colors.white.withValues(alpha: 0.70),
+            color: isDark ? Colors.white.withOpacity(0.12) : Colors.white.withOpacity(0.70),
             width: 0.8,
           ),
         ),
@@ -525,13 +525,13 @@ class _DatePlannerCardState extends State<DatePlannerCard> {
         padding: const EdgeInsets.all(13),
         decoration: BoxDecoration(
           color: place.isRecommended
-              ? (isDark ? AppColors.terra.withValues(alpha: 0.12) : AppColors.terra.withValues(alpha: 0.08))
-              : (isDark ? Colors.white.withValues(alpha: 0.05) : Colors.white.withValues(alpha: 0.62)),
+              ? (isDark ? AppColors.terra.withOpacity(0.12) : AppColors.terra.withOpacity(0.08))
+              : (isDark ? Colors.white.withOpacity(0.05) : Colors.white.withOpacity(0.62)),
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
             color: place.isRecommended
-                ? AppColors.terra.withValues(alpha: 0.50)
-                : (isDark ? Colors.white.withValues(alpha: 0.12) : Colors.white.withValues(alpha: 0.75)),
+                ? AppColors.terra.withOpacity(0.50)
+                : (isDark ? Colors.white.withOpacity(0.12) : Colors.white.withOpacity(0.75)),
             width: place.isRecommended ? 1.0 : 0.8,
           ),
         ),
@@ -563,9 +563,9 @@ class _DatePlannerCardState extends State<DatePlannerCard> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF1E8E3E).withValues(alpha: 0.18),
+                      color: const Color(0xFF1E8E3E).withOpacity(0.18),
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: const Color(0xFF1E8E3E).withValues(alpha: 0.50)),
+                      border: Border.all(color: const Color(0xFF1E8E3E).withOpacity(0.50)),
                     ),
                     child: const Row(
                       mainAxisSize: MainAxisSize.min,
@@ -639,13 +639,13 @@ class _DatePlannerCardState extends State<DatePlannerCard> {
                             margin: const EdgeInsets.only(right: 6),
                             decoration: BoxDecoration(
                               color: saved
-                                  ? AppColors.sage.withValues(alpha: 0.18)
-                                  : Colors.amber.withValues(alpha: 0.14),
+                                  ? AppColors.sage.withOpacity(0.18)
+                                  : Colors.amber.withOpacity(0.14),
                               borderRadius: BorderRadius.circular(8),
                               border: Border.all(
                                 color: saved
-                                    ? AppColors.sage.withValues(alpha: 0.5)
-                                    : Colors.amber.withValues(alpha: 0.4),
+                                    ? AppColors.sage.withOpacity(0.5)
+                                    : Colors.amber.withOpacity(0.4),
                                 width: 0.8,
                               ),
                             ),
@@ -689,7 +689,7 @@ class _DatePlannerCardState extends State<DatePlannerCard> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
-                          color: AppColors.terra.withValues(alpha: 0.14),
+                          color: AppColors.terra.withOpacity(0.14),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: const Row(
@@ -804,7 +804,7 @@ class _DatePlannerCardState extends State<DatePlannerCard> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
               decoration: BoxDecoration(
-                color: (isDark ? Colors.black : Colors.white).withValues(alpha: 0.08),
+                color: (isDark ? Colors.black : Colors.white).withOpacity(0.08),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Column(
@@ -859,7 +859,7 @@ class _DatePlannerCardState extends State<DatePlannerCard> {
                 style: TextStyle(
                   fontSize: 10.5,
                   fontStyle: FontStyle.italic,
-                  color: isDark ? AppColors.terra.withValues(alpha: 0.9) : AppColors.terra,
+                  color: isDark ? AppColors.terra.withOpacity(0.9) : AppColors.terra,
                 ),
               ),
             ],
@@ -890,7 +890,7 @@ class _DatePlannerCardState extends State<DatePlannerCard> {
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
                 border: Border(
                   top: BorderSide(
-                    color: isDark ? Colors.white.withValues(alpha: 0.25) : Colors.black.withValues(alpha: 0.1),
+                    color: isDark ? Colors.white.withOpacity(0.25) : Colors.black.withOpacity(0.1),
                     width: 1.2,
                   ),
                 ),
@@ -906,7 +906,7 @@ class _DatePlannerCardState extends State<DatePlannerCard> {
                       width: 40,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: Colors.grey.withValues(alpha: 0.4),
+                        color: Colors.grey.withOpacity(0.4),
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -920,7 +920,7 @@ class _DatePlannerCardState extends State<DatePlannerCard> {
                       Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: AppColors.terra.withValues(alpha: 0.14),
+                          color: AppColors.terra.withOpacity(0.14),
                           borderRadius: BorderRadius.circular(14),
                         ),
                         child: Text(place.categoryIcon, style: const TextStyle(fontSize: 24)),
@@ -964,7 +964,7 @@ class _DatePlannerCardState extends State<DatePlannerCard> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                           decoration: BoxDecoration(
-                            color: Colors.amber.withValues(alpha: 0.15),
+                            color: Colors.amber.withOpacity(0.15),
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Row(
@@ -982,7 +982,7 @@ class _DatePlannerCardState extends State<DatePlannerCard> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                           decoration: BoxDecoration(
-                            color: (place.isGoogleVerified ? const Color(0xFF1E8E3E) : AppColors.sage).withValues(alpha: 0.15),
+                            color: (place.isGoogleVerified ? const Color(0xFF1E8E3E) : AppColors.sage).withOpacity(0.15),
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Row(
@@ -1005,7 +1005,7 @@ class _DatePlannerCardState extends State<DatePlannerCard> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                         decoration: BoxDecoration(
-                          color: (place.isOpenNow ? AppColors.sage : Colors.orangeAccent).withValues(alpha: 0.15),
+                          color: (place.isOpenNow ? AppColors.sage : Colors.orangeAccent).withOpacity(0.15),
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Text(
@@ -1026,10 +1026,10 @@ class _DatePlannerCardState extends State<DatePlannerCard> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: (isDark ? Colors.black : Colors.white).withValues(alpha: 0.1),
+                      color: (isDark ? Colors.black : Colors.white).withOpacity(0.1),
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
-                        color: isDark ? Colors.white.withValues(alpha: 0.12) : Colors.black.withValues(alpha: 0.08),
+                        color: isDark ? Colors.white.withOpacity(0.12) : Colors.black.withOpacity(0.08),
                       ),
                     ),
                     child: Column(
@@ -1086,7 +1086,7 @@ class _DatePlannerCardState extends State<DatePlannerCard> {
                       width: double.infinity,
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: AppColors.terra.withValues(alpha: 0.1),
+                        color: AppColors.terra.withOpacity(0.1),
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: Row(
@@ -1131,7 +1131,7 @@ class _DatePlannerCardState extends State<DatePlannerCard> {
                             foregroundColor: isDark ? AppColors.darkInk : AppColors.lightInk,
                             minimumSize: const Size.fromHeight(46),
                             side: BorderSide(
-                              color: isDark ? Colors.white.withValues(alpha: 0.2) : Colors.black.withValues(alpha: 0.15),
+                              color: isDark ? Colors.white.withOpacity(0.2) : Colors.black.withOpacity(0.15),
                             ),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                           ),
@@ -1190,7 +1190,7 @@ class _DatePlannerCardState extends State<DatePlannerCard> {
         Container(
           height: 68,
           decoration: BoxDecoration(
-            color: (isDark ? Colors.white : Colors.black).withValues(alpha: 0.04),
+            color: (isDark ? Colors.white : Colors.black).withOpacity(0.04),
             borderRadius: BorderRadius.circular(16),
           ),
         ),

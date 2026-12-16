@@ -330,7 +330,7 @@ class _LetterboxSubviewState extends State<LetterboxSubview> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
                         decoration: BoxDecoration(
-                          color: badgeTextColor.withValues(alpha: isDark ? 0.22 : 0.12),
+                          color: badgeTextColor.withOpacity(isDark ? 0.22 : 0.12),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
@@ -428,7 +428,7 @@ class _LetterboxSubviewState extends State<LetterboxSubview> {
             borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
             border: Border(
               top: BorderSide(
-                color: isDark ? Colors.white.withValues(alpha: 0.20) : Colors.black.withValues(alpha: 0.08),
+                color: isDark ? Colors.white.withOpacity(0.20) : Colors.black.withOpacity(0.08),
                 width: 1.2,
               ),
             ),
@@ -526,7 +526,7 @@ class _LetterboxSubviewState extends State<LetterboxSubview> {
                   borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
                   border: Border(
                     top: BorderSide(
-                      color: isDark ? Colors.white.withValues(alpha: 0.20) : Colors.black.withValues(alpha: 0.08),
+                      color: isDark ? Colors.white.withOpacity(0.20) : Colors.black.withOpacity(0.08),
                       width: 1.2,
                     ),
                   ),
@@ -554,7 +554,7 @@ class _LetterboxSubviewState extends State<LetterboxSubview> {
                     ),
                     const SizedBox(height: 10),
                     DropdownButtonFormField<String>(
-                      initialValue: category,
+                      value: category,
                       dropdownColor: isDark ? AppColors.darkSurface : AppColors.lightSurface,
                       decoration: InputDecoration(
                         labelText: 'Envelope Prompt / Occasion',
