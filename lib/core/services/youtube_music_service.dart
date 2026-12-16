@@ -631,6 +631,19 @@ class YoutubeMusicService {
       if (!qLower.contains('status') && titleL.contains('whatsapp status')) {
         s -= 25;
       }
+      if (!qLower.contains('gaming') && artistL.contains('gaming')) {
+        s -= 30;
+      }
+      if (!qLower.contains('secretly') && !qLower.contains('married') && titleL.contains('secretly')) {
+        s -= 28;
+      }
+      if (!qLower.contains('vs') && (titleL.contains(' vs ') || titleL.contains(' vs.'))) {
+        s -= 22;
+      }
+      if (!qLower.contains('reaction') && !qLower.contains('interview') &&
+          (titleL.contains('reaction') || titleL.contains('interview') || titleL.contains('roast'))) {
+        s -= 22;
+      }
       // Only break ties in favor of instant 320kbps Saavn stream when relevance is high
       if (t.id.startsWith('saavn_') && matched >= (terms.length + 1) ~/ 2) {
         s += 6;
@@ -1037,7 +1050,7 @@ class YoutubeMusicService {
       return null;
     }
 
-    final results = await Future.wait<String?>([
+    return _firstNonNull([
       queryClient(
         ua: vrUa,
         clientPayload: const {
@@ -1061,8 +1074,7 @@ class YoutubeMusicService {
           'gl': 'US',
         },
       ),
-    ]);
-    return results.firstWhere((u) => u != null && u.isNotEmpty, orElse: () => null);
+    ], timeout: const Duration(seconds: 5));
   }
 
   Future<String?> _firstNonNull(

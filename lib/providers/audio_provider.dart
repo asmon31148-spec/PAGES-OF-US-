@@ -1054,7 +1054,7 @@ class AudioProvider extends ChangeNotifier {
       if (_playbackSpeed != 1.0) {
         unawaited(_songPlayer.setPlaybackRate(_playbackSpeed).catchError((_) {}));
       }
-      if (playUrl.startsWith('http')) {
+      if (playUrl.startsWith('http') && song.durationSeconds <= 900) {
         unawaited(AudioCacheService.cacheSongById(song.id, playUrl));
       }
 

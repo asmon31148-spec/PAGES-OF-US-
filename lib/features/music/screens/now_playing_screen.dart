@@ -104,15 +104,14 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                       child: Column(
                 children: [
-                  // 1. Top Bar: Dismiss Chevron, Header Source Label, Queue Icon
+                  // 1. Top Bar: Dismiss Chevron, Header Source Label, Speed/Sleep/Queue
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       GestureDetector(
                         onTap: () => Navigator.pop(context),
                         child: Container(
-                          width: 42,
-                          height: 42,
+                          width: 38,
+                          height: 38,
                           decoration: BoxDecoration(
                             color: palette.flatSurfaceColor(isDark),
                             shape: BoxShape.circle,
@@ -121,34 +120,46 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                           child: Icon(
                             Icons.keyboard_arrow_down_rounded,
                             color: palette.primaryText,
-                            size: 28,
+                            size: 24,
                           ),
                         ),
                       ),
-                      Column(
-                        children: [
-                          Text(
-                            'PLAYING FROM SANCTUARY',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 1.5,
-                              color: palette.accentColor,
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'PLAYING FROM SANCTUARY',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 1.3,
+                                color: palette.accentColor,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            currentSong.isLocal
-                                ? 'Offline Storage'
-                                : (currentSong.addedBy.isNotEmpty ? currentSong.addedBy : 'YouTube Music'),
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: palette.secondaryText,
-                              fontWeight: FontWeight.w500,
+                            const SizedBox(height: 2),
+                            Text(
+                              currentSong.isLocal
+                                  ? 'Offline Storage'
+                                  : (currentSong.addedBy.isNotEmpty &&
+                                          !currentSong.addedBy.toLowerCase().contains('youtube')
+                                      ? currentSong.addedBy
+                                      : 'Sanctuary Audio'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: palette.secondaryText,
+                                fontWeight: FontWeight.w500,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
+                      const SizedBox(width: 8),
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -158,10 +169,10 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                               audioProvider.cyclePlaybackSpeed();
                             },
                             child: Container(
-                              height: 42,
-                              padding: const EdgeInsets.symmetric(horizontal: 10),
+                              height: 36,
+                              padding: const EdgeInsets.symmetric(horizontal: 9),
                               decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(21),
+                                borderRadius: BorderRadius.circular(18),
                                 color: (audioProvider.playbackSpeed - 1.0).abs() > 0.01
                                     ? palette.accentColor.withValues(alpha: 0.18)
                                     : palette.flatSurfaceColor(isDark),
@@ -175,7 +186,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                                 child: Text(
                                   '${audioProvider.playbackSpeed}x',
                                   style: TextStyle(
-                                    fontSize: 11.5,
+                                    fontSize: 11,
                                     fontWeight: FontWeight.bold,
                                     color: (audioProvider.playbackSpeed - 1.0).abs() > 0.01
                                         ? palette.accentColor
@@ -189,10 +200,10 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                           GestureDetector(
                             onTap: () => _showSleepTimerSheet(context, audioProvider, palette, isDark),
                             child: Container(
-                              height: 42,
-                              padding: const EdgeInsets.symmetric(horizontal: 10),
+                              height: 36,
+                              padding: const EdgeInsets.symmetric(horizontal: 9),
                               decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(21),
+                                borderRadius: BorderRadius.circular(18),
                                 color: (audioProvider.sleepTimerRemaining != null ||
                                         audioProvider.sleepAtEndOfTrack)
                                     ? palette.accentColor.withValues(alpha: 0.18)
@@ -213,7 +224,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                                             audioProvider.sleepAtEndOfTrack)
                                         ? palette.accentColor
                                         : palette.primaryText,
-                                    size: 18,
+                                    size: 17,
                                   ),
                                   if (audioProvider.sleepTimerRemaining != null) ...[
                                     const SizedBox(width: 4),
@@ -240,12 +251,12 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                               ),
                             ),
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: 6),
                           GestureDetector(
                             onTap: () => _showQueueBottomSheet(context, audioProvider),
                             child: Container(
-                              width: 42,
-                              height: 42,
+                              width: 38,
+                              height: 38,
                               decoration: BoxDecoration(
                                 color: palette.flatSurfaceColor(isDark),
                                 shape: BoxShape.circle,
@@ -254,7 +265,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                               child: Icon(
                                 Icons.queue_music_rounded,
                                 color: palette.primaryText,
-                                size: 22,
+                                size: 20,
                               ),
                             ),
                           ),
@@ -300,19 +311,26 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(28),
                         child: currentSong.thumbnailUrl != null && currentSong.thumbnailUrl!.isNotEmpty
-                            ? CachedNetworkImage(
-                                imageUrl: currentSong.thumbnailUrl!,
-                                fit: BoxFit.cover,
-                                placeholder: (_, __) => Container(
-                                  color: coverColor,
-                                  child: const Center(
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: Colors.white,
+                            ? Container(
+                                color: isDark
+                                    ? const Color(0xFF12141C)
+                                    : coverColor.withValues(alpha: 0.14),
+                                child: CachedNetworkImage(
+                                  imageUrl: currentSong.thumbnailUrl!,
+                                  fit: currentSong.thumbnailUrl!.contains('ytimg.com')
+                                      ? BoxFit.contain
+                                      : BoxFit.cover,
+                                  placeholder: (_, __) => Container(
+                                    color: coverColor,
+                                    child: const Center(
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Colors.white,
+                                      ),
                                     ),
                                   ),
+                                  errorWidget: (_, __, ___) => _buildFallbackVinyl(coverColor),
                                 ),
-                                errorWidget: (_, __, ___) => _buildFallbackVinyl(coverColor),
                               )
                             : _buildFallbackVinyl(coverColor),
                       ),
@@ -334,10 +352,11 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                               isBuffering
                                   ? (audioProvider.bufferingSongTitle ?? currentSong.title)
                                   : currentSong.title,
-                              maxLines: 1,
+                              maxLines: 3,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: 20,
+                                fontSize: 18.5,
+                                height: 1.22,
                                 fontWeight: FontWeight.bold,
                                 color: palette.primaryText,
                                 letterSpacing: -0.3,

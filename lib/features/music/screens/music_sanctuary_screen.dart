@@ -796,171 +796,14 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
     required String query,
   }) {
     final audioProvider = context.read<AudioProvider>();
-    final themeProv = context.read<ThemeProvider>();
-    final palette = themeProv.currentPalette;
-    final isDark = themeProv.isDark;
-
-    GlassSheet.show(
-      context,
-      title: title,
-      maxHeight: 0.78,
-      child: FutureBuilder<List<YoutubeTrack>>(
-        future: audioProvider.fetchCategoryTracks(query),
-        builder: (ctx, snap) {
-          if (snap.connectionState == ConnectionState.waiting) {
-            return Padding(
-              padding: const EdgeInsets.symmetric(vertical: 48),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  CircularProgressIndicator(color: palette.accentColor, strokeWidth: 2.5),
-                  const SizedBox(height: 14),
-                  Text(
-                    'Curating $title...',
-                    style: TextStyle(color: palette.secondaryText, fontSize: 13),
-                  ),
-                ],
-              ),
-            );
-          }
-
-          final tracks = snap.data ?? const <YoutubeTrack>[];
-          if (tracks.isEmpty) {
-            return Padding(
-              padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 24),
-              child: Text(
-                'No tracks found for "$title". Please try again in a moment.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: palette.secondaryText, fontSize: 13.5),
-              ),
-            );
-          }
-
-          return Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(18, 8, 18, 10),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        '$subtitle · ${tracks.length} songs',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: palette.secondaryText, fontSize: 12),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: palette.accentColor,
-                        foregroundColor: palette.onAccentText,
-                        elevation: 0,
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                        minimumSize: Size.zero,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      ),
-                      onPressed: () {
-                        Navigator.pop(ctx);
-                        audioProvider.playCategoryTrack(tracks, 0);
-                      },
-                      icon: const Icon(Icons.play_arrow_rounded, size: 17),
-                      label: const Text('Play All', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                    ),
-                    const SizedBox(width: 6),
-                    OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: palette.primaryText,
-                        side: BorderSide(color: palette.crispBorderColor(isDark)),
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                        minimumSize: Size.zero,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      ),
-                      onPressed: () {
-                        audioProvider.queueCategoryTracks(tracks);
-                        Navigator.pop(ctx);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text('Queued ${tracks.length} songs from $title ✨'),
-                            duration: const Duration(seconds: 2),
-                            behavior: SnackBarBehavior.floating,
-                          ),
-                        );
-                      },
-                      icon: const Icon(Icons.queue_music_rounded, size: 16),
-                      label: const Text('Queue', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-                    ),
-                  ],
-                ),
-              ),
-              Divider(color: palette.crispBorderColor(isDark), height: 1),
-              Flexible(
-                child: ListView.separated(
-                  shrinkWrap: true,
-                  padding: const EdgeInsets.symmetric(vertical: 6),
-                  itemCount: tracks.length,
-                  separatorBuilder: (_, __) => Divider(
-                    color: palette.crispBorderColor(isDark).withValues(alpha: 0.45),
-                    height: 1,
-                    indent: 72,
-                  ),
-                  itemBuilder: (_, idx) {
-                    final t = tracks[idx];
-                    return ListTile(
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
-                      leading: ClipRRect(
-                        borderRadius: BorderRadius.circular(10),
-                        child: t.thumbnailUrl.isNotEmpty
-                            ? CachedNetworkImage(
-                                imageUrl: t.thumbnailUrl,
-                                width: 46,
-                                height: 46,
-                                fit: BoxFit.cover,
-                                errorWidget: (_, __, ___) => Container(
-                                  width: 46,
-                                  height: 46,
-                                  color: palette.subtleFillColor(isDark),
-                                  child: Icon(Icons.music_note_rounded, color: palette.accentColor),
-                                ),
-                              )
-                            : Container(
-                                width: 46,
-                                height: 46,
-                                color: palette.subtleFillColor(isDark),
-                                child: Icon(Icons.music_note_rounded, color: palette.accentColor),
-                              ),
-                      ),
-                      title: Text(
-                        t.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: palette.primaryText,
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      subtitle: Text(
-                        '${t.artist} · ${t.durationFormatted}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: palette.secondaryText, fontSize: 11.5),
-                      ),
-                      trailing: Icon(Icons.play_circle_fill_rounded, color: palette.accentColor, size: 28),
-                      onTap: () {
-                        Navigator.pop(ctx);
-                        audioProvider.playCategoryTrack(tracks, idx);
-                      },
-                    );
-                  },
-                ),
-              ),
-            ],
-          );
-        },
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => _VibeStationFullScreen(
+          title: title,
+          subtitle: subtitle,
+          query: query,
+          audioProvider: audioProvider,
+        ),
       ),
     );
   }
@@ -3788,6 +3631,230 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
           },
         );
       },
+    );
+  }
+}
+
+class _VibeStationFullScreen extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final String query;
+  final AudioProvider audioProvider;
+
+  const _VibeStationFullScreen({
+    required this.title,
+    required this.subtitle,
+    required this.query,
+    required this.audioProvider,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final themeProv = context.watch<ThemeProvider>();
+    final palette = themeProv.currentPalette;
+    final isDark = themeProv.isDark;
+
+    return Scaffold(
+      backgroundColor: palette.canvasBackground,
+      body: SharedLivingThemeBackground(
+        child: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+                child: Row(
+                  children: [
+                    GestureDetector(
+                      onTap: () => Navigator.pop(context),
+                      child: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: palette.flatSurfaceColor(isDark),
+                          shape: BoxShape.circle,
+                          border: Border.all(color: palette.crispBorderColor(isDark)),
+                        ),
+                        child: Icon(
+                          Icons.arrow_back_ios_new_rounded,
+                          size: 18,
+                          color: palette.primaryText,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                              color: palette.primaryText,
+                            ),
+                          ),
+                          Text(
+                            subtitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: palette.secondaryText,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: FutureBuilder<List<YoutubeTrack>>(
+                  future: audioProvider.fetchCategoryTracks(query),
+                  builder: (ctx, snap) {
+                    if (snap.connectionState == ConnectionState.waiting) {
+                      return Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            CircularProgressIndicator(color: palette.accentColor, strokeWidth: 2.5),
+                            const SizedBox(height: 14),
+                            Text(
+                              'Curating $title...',
+                              style: TextStyle(color: palette.secondaryText, fontSize: 13),
+                            ),
+                          ],
+                        ),
+                      );
+                    }
+
+                    final tracks = snap.data ?? const <YoutubeTrack>[];
+                    if (tracks.isEmpty) {
+                      return Center(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 24),
+                          child: Text(
+                            'No tracks found for "$title". Please try again in a moment.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: palette.secondaryText, fontSize: 13.5),
+                          ),
+                        ),
+                      );
+                    }
+
+                    return Column(
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(18, 6, 18, 10),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  '${tracks.length} tracks curated for you',
+                                  style: TextStyle(color: palette.secondaryText, fontSize: 12.5),
+                                ),
+                              ),
+                              ElevatedButton.icon(
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: palette.accentColor,
+                                  foregroundColor: palette.onAccentText,
+                                  elevation: 0,
+                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                ),
+                                onPressed: () => audioProvider.playCategoryTrack(tracks, 0),
+                                icon: const Icon(Icons.play_arrow_rounded, size: 18),
+                                label: const Text('Play All', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
+                              ),
+                              const SizedBox(width: 8),
+                              OutlinedButton.icon(
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: palette.primaryText,
+                                  side: BorderSide(color: palette.crispBorderColor(isDark)),
+                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                ),
+                                onPressed: () {
+                                  audioProvider.queueCategoryTracks(tracks);
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text('Queued ${tracks.length} songs from $title ✨'),
+                                      duration: const Duration(seconds: 2),
+                                      behavior: SnackBarBehavior.floating,
+                                    ),
+                                  );
+                                },
+                                icon: const Icon(Icons.queue_music_rounded, size: 17),
+                                label: const Text('Queue', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Divider(color: palette.crispBorderColor(isDark), height: 1),
+                        Expanded(
+                          child: ListView.separated(
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            itemCount: tracks.length,
+                            separatorBuilder: (_, __) => Divider(
+                              color: palette.crispBorderColor(isDark).withValues(alpha: 0.45),
+                              height: 1,
+                              indent: 72,
+                            ),
+                            itemBuilder: (_, idx) {
+                              final t = tracks[idx];
+                              return ListTile(
+                                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                                leading: ClipRRect(
+                                  borderRadius: BorderRadius.circular(10),
+                                  child: t.thumbnailUrl.isNotEmpty
+                                      ? CachedNetworkImage(
+                                          imageUrl: t.thumbnailUrl,
+                                          width: 50,
+                                          height: 50,
+                                          fit: BoxFit.cover,
+                                        )
+                                      : Container(
+                                          width: 50,
+                                          height: 50,
+                                          color: palette.flatSurfaceColor(isDark),
+                                          child: Icon(Icons.music_note_rounded, color: palette.accentColor),
+                                        ),
+                                ),
+                                title: Text(
+                                  t.title,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: palette.primaryText,
+                                  ),
+                                ),
+                                subtitle: Text(
+                                  t.artist,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(fontSize: 12, color: palette.secondaryText),
+                                ),
+                                trailing: Icon(Icons.play_circle_fill_rounded, color: palette.accentColor, size: 28),
+                                onTap: () => audioProvider.playCategoryTrack(tracks, idx),
+                              );
+                            },
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
