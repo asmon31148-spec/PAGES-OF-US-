@@ -163,6 +163,7 @@ class _TactileTapState extends State<TactileTap> {
 class StitchedBorderPainter extends CustomPainter {
   final Color color;
   final double radius;
+  final BorderRadius? borderRadius;
   final double strokeWidth;
   final double dashLength;
   final double dashGap;
@@ -171,6 +172,7 @@ class StitchedBorderPainter extends CustomPainter {
   const StitchedBorderPainter({
     required this.color,
     this.radius = 22.0,
+    this.borderRadius,
     this.strokeWidth = 1.15,
     this.dashLength = 5.0,
     this.dashGap = 3.5,
@@ -187,10 +189,23 @@ class StitchedBorderPainter extends CustomPainter {
     );
     if (rect.width <= 0 || rect.height <= 0) return;
 
-    final rrect = RRect.fromRectAndRadius(
-      rect,
-      Radius.circular((radius - inset * 0.6).clamp(4.0, radius)),
-    );
+    final RRect rrect;
+    if (borderRadius != null) {
+      Radius shrink(Radius r) =>
+          Radius.circular((r.x - inset * 0.6).clamp(2.0, r.x));
+      rrect = RRect.fromRectAndCorners(
+        rect,
+        topLeft: shrink(borderRadius!.topLeft),
+        topRight: shrink(borderRadius!.topRight),
+        bottomLeft: shrink(borderRadius!.bottomLeft),
+        bottomRight: shrink(borderRadius!.bottomRight),
+      );
+    } else {
+      rrect = RRect.fromRectAndRadius(
+        rect,
+        Radius.circular((radius - inset * 0.6).clamp(4.0, radius)),
+      );
+    }
     final path = Path()..addRRect(rrect);
     final paint = Paint()
       ..color = color
@@ -212,6 +227,7 @@ class StitchedBorderPainter extends CustomPainter {
   bool shouldRepaint(covariant StitchedBorderPainter oldDelegate) =>
       oldDelegate.color != color ||
       oldDelegate.radius != radius ||
+      oldDelegate.borderRadius != borderRadius ||
       oldDelegate.inset != inset;
 }
 

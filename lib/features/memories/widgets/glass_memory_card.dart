@@ -161,73 +161,69 @@ class GlassMemoryCard extends StatelessWidget {
                 ],
               ),
             ),
-            // Book Cover Page Frame (partial theme border around cover art)
+            // Book Cover Page Frame (consistent full-bleed cover art + aligned theme border)
             Expanded(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(5, 6, 6, 6),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF141722) : const Color(0xFF1E1B18),
-                    borderRadius: innerCoverRadius,
-                    border: Border.all(
-                      color: palette.accentColor.withValues(alpha: 0.38),
-                      width: 1.0,
+              child: CustomPaint(
+                foregroundPainter: stitched
+                    ? StitchedBorderPainter(
+                        color: palette.crispBorderColor(isDark).withValues(alpha: 0.78),
+                        borderRadius: innerCoverRadius,
+                        inset: 3.0,
+                        dashLength: 4.5,
+                        dashGap: 3.2,
+                        strokeWidth: 1.05,
+                      )
+                    : null,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(6, 6, 6, 6),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: isDark ? const Color(0xFF141722) : const Color(0xFF1E1B18),
+                      borderRadius: innerCoverRadius,
+                      border: Border.all(
+                        color: palette.accentColor.withValues(alpha: 0.38),
+                        width: 1.0,
+                      ),
                     ),
-                  ),
-                  child: ClipRRect(
-                    borderRadius: innerCoverRadius,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        // 1. Unified Media Surface
-                        if (isPhoto && photoCover.isNotEmpty)
-                          Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              // Blurred darkened copy filling the entire cover
-                              ImageFiltered(
-                                imageFilter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-                                child: CachedNetworkImage(
+                    child: ClipRRect(
+                      borderRadius: innerCoverRadius,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          // 1. Unified Full-Bleed Book Cover Media Surface
+                          if (isPhoto && photoCover.isNotEmpty)
+                            Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                CachedNetworkImage(
                                   imageUrl: photoCover,
-                                  memCacheWidth: 300,
+                                  memCacheWidth: 600,
                                   fit: BoxFit.cover,
+                                  alignment: const Alignment(0, -0.15),
                                   placeholder: (_, __) => Container(
                                     color: isDark ? const Color(0xFF141722) : const Color(0xFF26211C),
+                                    child: const Center(
+                                      child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.terra),
+                                    ),
                                   ),
                                   errorWidget: (_, __, ___) => Container(
                                     color: isDark ? const Color(0xFF141722) : const Color(0xFF26211C),
-                                  ),
-                                ),
-                              ),
-                              Container(color: Colors.black.withValues(alpha: 0.28)),
-                              Container(color: typeTintOverlay),
-                              // Full uncropped photo/cover centered in BoxFit.contain
-                              Padding(
-                                padding: const EdgeInsets.fromLTRB(6, 6, 6, 44),
-                                child: Center(
-                                  child: CachedNetworkImage(
-                                    imageUrl: photoCover,
-                                    memCacheWidth: 600,
-                                    fit: BoxFit.contain,
-                                    placeholder: (_, __) => const Center(
-                                      child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.terra),
-                                    ),
-                                    errorWidget: (_, __, ___) => Icon(
+                                    child: Icon(
                                       Icons.broken_image,
                                       size: 28,
                                       color: Colors.white.withValues(alpha: 0.45),
                                     ),
                                   ),
                                 ),
-                              ),
-                              // Multi-photo album badge when a photo memory has > 1 photo
-                              if (memory.mediaParts.length > 1)
-                                Positioned(
-                                  top: 8,
-                                  left: 8,
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                                    decoration: BoxDecoration(
+                                Container(color: typeTintOverlay),
+                                // Multi-photo album badge when a photo memory has > 1 photo
+                                if (memory.mediaParts.length > 1)
+                                  Positioned(
+                                    top: 8,
+                                    left: 8,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                                      decoration: BoxDecoration(
                                       color: Colors.black.withValues(alpha: 0.60),
                                       borderRadius: BorderRadius.circular(999),
                                       border: Border.all(
@@ -259,30 +255,14 @@ class GlassMemoryCard extends StatelessWidget {
                 fit: StackFit.expand,
                 children: [
                   if (videoThumb.isNotEmpty) ...[
-                    ImageFiltered(
-                      imageFilter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-                      child: CachedNetworkImage(
-                        imageUrl: videoThumb,
-                        memCacheWidth: 300,
-                        fit: BoxFit.cover,
-                        placeholder: (_, __) => Container(color: const Color(0xFF131B29)),
-                        errorWidget: (_, __, ___) => Container(color: const Color(0xFF131B29)),
-                      ),
+                    CachedNetworkImage(
+                      imageUrl: videoThumb,
+                      memCacheWidth: 600,
+                      fit: BoxFit.cover,
+                      placeholder: (_, __) => Container(color: const Color(0xFF131B29)),
+                      errorWidget: (_, __, ___) => Container(color: const Color(0xFF131B29)),
                     ),
-                    Container(color: Colors.black.withValues(alpha: 0.30)),
                     Container(color: typeTintOverlay),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(6, 6, 6, 42),
-                      child: Center(
-                        child: CachedNetworkImage(
-                          imageUrl: videoThumb,
-                          memCacheWidth: 600,
-                          fit: BoxFit.contain,
-                          placeholder: (_, __) => const SizedBox.shrink(),
-                          errorWidget: (_, __, ___) => const SizedBox.shrink(),
-                        ),
-                      ),
-                    ),
                   ] else ...[
                     Container(
                       color: isDark ? const Color(0xFF161C28) : const Color(0xFF232C3D),
@@ -696,20 +676,11 @@ class GlassMemoryCard extends StatelessWidget {
     ),
     ),
     ),
+    ),
     ],
     ),
     ),
     );
-
-    if (stitched) {
-      content = CustomPaint(
-        foregroundPainter: StitchedBorderPainter(
-          color: palette.crispBorderColor(isDark).withValues(alpha: 0.78),
-          radius: radius,
-        ),
-        child: content,
-      );
-    }
 
     if (aspectRatio != null) {
       content = AspectRatio(aspectRatio: aspectRatio!, child: content);
