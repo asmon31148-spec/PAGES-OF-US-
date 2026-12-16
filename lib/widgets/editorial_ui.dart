@@ -236,10 +236,10 @@ class _LinenCardTexturePainter extends CustomPainter {
     final p = Paint()
       ..color = threadColor
       ..strokeWidth = 0.6;
-    for (double x = 0; x < size.width; x += 6.5) {
+    for (double x = 0; x < size.width; x += 11.0) {
       canvas.drawLine(Offset(x, 0), Offset(x, size.height), p);
     }
-    for (double y = 0; y < size.height; y += 6.5) {
+    for (double y = 0; y < size.height; y += 11.0) {
       canvas.drawLine(Offset(0, y), Offset(size.width, y), p);
     }
     canvas.restore();
@@ -715,15 +715,19 @@ class EditorialCard extends StatelessWidget {
       );
     }
 
+    final boundedContent = RepaintBoundary(child: content);
+
     if (onTap == null) {
-      return margin != null ? Padding(padding: margin!, child: content) : content;
+      return margin != null
+          ? Padding(padding: margin!, child: boundedContent)
+          : boundedContent;
     }
 
     return Padding(
       padding: margin ?? EdgeInsets.zero,
       child: TactileTap(
         onTap: onTap,
-        child: content,
+        child: boundedContent,
       ),
     );
   }

@@ -64,64 +64,58 @@ class _DirectionalTabViewState extends State<DirectionalTabView>
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _animation,
-      builder: (context, _) {
-        final t = _controller.isAnimating ? _animation.value : 1.0;
-        final isTransitioning = _previousIndex != null && _controller.isAnimating;
+    final isTransitioning = _previousIndex != null && _controller.isAnimating;
 
-        return Stack(
-          fit: StackFit.expand,
-          children: List.generate(widget.children.length, (index) {
-            final isCurrent = index == _activeIndex;
-            final isPrevious = isTransitioning && index == _previousIndex;
+    return Stack(
+      fit: StackFit.expand,
+      children: List.generate(widget.children.length, (index) {
+        final isCurrent = index == _activeIndex;
+        final isPrevious = isTransitioning && index == _previousIndex;
 
-            if (!isCurrent && !isPrevious) {
-              return Offstage(
-                offstage: true,
-                child: TickerMode(
-                  enabled: false,
-                  child: widget.children[index],
-                ),
-              );
-            }
+        if (!isCurrent && !isPrevious) {
+          return Offstage(
+            offstage: true,
+            child: TickerMode(
+              enabled: false,
+              child: widget.children[index],
+            ),
+          );
+        }
 
-            if (!isTransitioning && isCurrent) {
-              return KeyedSubtree(
-                key: ValueKey<int>(index),
-                child: TickerMode(
-                  enabled: true,
-                  child: widget.children[index],
-                ),
-              );
-            }
+        if (!isTransitioning && isCurrent) {
+          return KeyedSubtree(
+            key: ValueKey<int>(index),
+            child: TickerMode(
+              enabled: true,
+              child: widget.children[index],
+            ),
+          );
+        }
 
-            // During slide transition:
-            // Entering tab slides from +0.20*direction -> 0.0 and fades 0.0 -> 1.0
-            // Exiting tab slides from 0.0 -> -0.16*direction and fades 1.0 -> 0.0
-            final double dx = isCurrent
-                ? (1.0 - t) * 0.20 * _direction
-                : -t * 0.16 * _direction;
-            final double opacity = isCurrent
-                ? Curves.easeOut.transform(t)
-                : (1.0 - Curves.easeIn.transform(t));
+        // Hardware-accelerated SlideTransition + FadeTransition (zero saveLayer / rebuilds)
+        final slideAnim = Tween<Offset>(
+          begin: isCurrent ? Offset(0.18 * _direction, 0) : Offset.zero,
+          end: isCurrent ? Offset.zero : Offset(-0.14 * _direction, 0),
+        ).animate(_animation);
 
-            return IgnorePointer(
-              ignoring: !isCurrent,
-              child: FractionalTranslation(
-                translation: Offset(dx, 0),
-                child: Opacity(
-                  opacity: opacity.clamp(0.0, 1.0),
-                  child: TickerMode(
-                    enabled: isCurrent,
-                    child: widget.children[index],
-                  ),
-                ),
+        final fadeAnim = isCurrent
+            ? _animation
+            : Tween<double>(begin: 1.0, end: 0.0).animate(_animation);
+
+        return IgnorePointer(
+          ignoring: !isCurrent,
+          child: SlideTransition(
+            position: slideAnim,
+            child: FadeTransition(
+              opacity: fadeAnim,
+              child: TickerMode(
+                enabled: isCurrent,
+                child: widget.children[index],
               ),
-            );
-          }),
+            ),
+          ),
         );
-      },
+      }),
     );
   }
 }

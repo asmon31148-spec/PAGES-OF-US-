@@ -324,6 +324,7 @@ class _MainNavigationScaffoldState extends State<MainNavigationScaffold> with Wi
   }
 
   DateTime? _pausedAt;
+  DateTime? _lastLifecycleSyncAt;
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
@@ -339,15 +340,20 @@ class _MainNavigationScaffoldState extends State<MainNavigationScaffold> with Wi
           _loadedTabs.add(0);
         });
       }
-      final auth = context.read<AuthProvider>();
-      if (auth.user != null) {
-        auth.refreshUserData(auth.user!.id);
+      final now = DateTime.now();
+      if (_lastLifecycleSyncAt == null ||
+          now.difference(_lastLifecycleSyncAt!).inSeconds >= 30) {
+        _lastLifecycleSyncAt = now;
+        final auth = context.read<AuthProvider>();
+        if (auth.user != null) {
+          auth.refreshUserData(auth.user!.id);
+        }
+        context.read<WorldProvider>().syncHardwareStepsAndLocationNow();
+        context.read<MemoriesProvider>().refreshAll();
+        context.read<VaultProvider>().refreshVaults();
+        context.read<StageProvider>().refreshSharedStageData();
+        UpdateService.checkAndPrompt(context);
       }
-      context.read<WorldProvider>().syncHardwareStepsAndLocationNow();
-      context.read<MemoriesProvider>().refreshAll();
-      context.read<VaultProvider>().refreshVaults();
-      context.read<StageProvider>().refreshSharedStageData();
-      UpdateService.checkAndPrompt(context);
     } else if (state == AppLifecycleState.paused) {
       _pausedAt = DateTime.now();
       DeviceStatusService.recordAppLifecycleForeground(false);

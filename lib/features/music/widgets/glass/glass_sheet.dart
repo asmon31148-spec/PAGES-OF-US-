@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../../providers/theme_provider.dart';
@@ -62,27 +61,25 @@ class GlassSheet extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: const BorderRadius.vertical(top: Radius.circular(GlassTokens.radiusSheet)),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: GlassTokens.blurStrong, sigmaY: GlassTokens.blurStrong),
-          child: Container(
-            decoration: BoxDecoration(
-              color: palette.cardBackground.withValues(alpha: isDark ? 0.94 : 0.97),
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(GlassTokens.radiusSheet)),
-              border: Border(
-                top: BorderSide(color: palette.crispBorderColor(isDark), width: 1.2),
-                left: BorderSide(color: palette.crispBorderColor(isDark).withValues(alpha: 0.5), width: 1),
-                right: BorderSide(color: palette.crispBorderColor(isDark).withValues(alpha: 0.5), width: 1),
-              ),
+        child: Container(
+          decoration: BoxDecoration(
+            color: palette.cardBackground.withValues(alpha: isDark ? 0.96 : 0.98),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(GlassTokens.radiusSheet)),
+            border: Border(
+              top: BorderSide(color: palette.crispBorderColor(isDark), width: 1.2),
+              left: BorderSide(color: palette.crispBorderColor(isDark).withValues(alpha: 0.5), width: 1),
+              right: BorderSide(color: palette.crispBorderColor(isDark).withValues(alpha: 0.5), width: 1),
             ),
-            child: SafeArea(
-              top: false,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Drag Handle Pill
-                  Center(
-                    child: Container(
-                      margin: const EdgeInsets.only(top: 10, bottom: 8),
+          ),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Drag Handle Pill
+                Center(
+                  child: Container(
+                    margin: const EdgeInsets.only(top: 10, bottom: 8),
                       width: 36,
                       height: 4,
                       decoration: BoxDecoration(
@@ -123,7 +120,6 @@ class GlassSheet extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
+      );
   }
 }

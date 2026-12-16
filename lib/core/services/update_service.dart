@@ -27,7 +27,7 @@ class UpdateInfo {
 
 class UpdateService {
   // Fallback version in case native platform package info is unreachable
-  static const String fallbackCurrentVersion = '1.0.242';
+  static const String fallbackCurrentVersion = '1.0.243';
   static const String currentVersion = fallbackCurrentVersion;
 
   // Distribution repository
