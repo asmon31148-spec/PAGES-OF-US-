@@ -470,16 +470,116 @@ class YoutubeMusicService {
     final ytMusic = parallelResults[1];
     final ytFull = parallelResults[2];
 
-    final combined = <YoutubeTrack>[];
-    final maxLen = [saavn.length, ytMusic.length, ytFull.length].reduce(
-      (a, b) => a > b ? a : b,
+    final combined = <YoutubeTrack>[...saavn, ...ytMusic, ...ytFull];
+    final deduped = _deduplicateTracks(combined);
+    return rankSearchResults(deduped, cleanQuery);
+  }
+
+  /// Parses an InnerTube bullet-separated subtitle into `(artist, durationSeconds)`.
+  static ({String artist, int durationSeconds}) parseInnerTubeSubtitle(
+    String subtitle, {
+    String fallbackArtist = 'YouTube Music',
+  }) {
+    final parts = subtitle
+        .split('•')
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+
+    int durationSec = 200;
+    final durRegex = RegExp(r'^(?:\d+:)?\d{1,2}:\d{2}$');
+    final viewsRegex = RegExp(r'(views|plays|watching)$', caseSensitive: false);
+    final dateRegex = RegExp(
+      r'^(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{1,2}(?:,\s*\d{4})?$|^\d+\s+(?:day|week|month|year|hour|minute)s?\s+ago$',
+      caseSensitive: false,
     );
-    for (var i = 0; i < maxLen; i++) {
-      if (i < saavn.length) combined.add(saavn[i]);
-      if (i < ytMusic.length) combined.add(ytMusic[i]);
-      if (i < ytFull.length) combined.add(ytFull[i]);
+    const typeTokens = {
+      'song',
+      'video',
+      'podcast',
+      'episode',
+      'album',
+      'single',
+      'ep',
+      'live',
+    };
+
+    String? bestArtist;
+    for (final p in parts) {
+      if (durRegex.hasMatch(p)) {
+        final segs = p.split(':').map(int.tryParse).toList();
+        if (segs.every((s) => s != null)) {
+          if (segs.length == 2) {
+            durationSec = segs[0]! * 60 + segs[1]!;
+          } else if (segs.length == 3) {
+            durationSec = segs[0]! * 3600 + segs[1]! * 60 + segs[2]!;
+          }
+        }
+        continue;
+      }
+      if (typeTokens.contains(p.toLowerCase())) continue;
+      if (viewsRegex.hasMatch(p)) continue;
+      if (dateRegex.hasMatch(p)) continue;
+      bestArtist ??= p;
     }
-    return _deduplicateTracks(combined);
+
+    return (
+      artist: (bestArtist != null && bestArtist.isNotEmpty)
+          ? bestArtist
+          : fallbackArtist,
+      durationSeconds: durationSec,
+    );
+  }
+
+  /// Ranks merged JioSaavn + YouTube Music + Full YouTube results by query relevance.
+  static List<YoutubeTrack> rankSearchResults(
+    List<YoutubeTrack> tracks,
+    String query,
+  ) {
+    final qLower = query.trim().toLowerCase();
+    final terms = qLower
+        .split(RegExp(r'\s+'))
+        .where((t) => t.length >= 2)
+        .toList();
+    if (terms.isEmpty) return tracks;
+
+    int score(YoutubeTrack t) {
+      final titleL = t.title.toLowerCase();
+      final artistL = t.artist.toLowerCase();
+      final combinedL = '$titleL $artistL';
+      var s = 0;
+      if (titleL == qLower) s += 60;
+      if (titleL.contains(qLower)) s += 35;
+
+      var matched = 0;
+      for (final term in terms) {
+        if (titleL.contains(term)) {
+          matched++;
+          s += 18;
+        } else if (artistL.contains(term)) {
+          matched++;
+          s += 14;
+        } else if (combinedL.contains(term)) {
+          matched++;
+          s += 10;
+        }
+      }
+      if (matched == terms.length) s += 30;
+      // Only break ties in favor of instant 320kbps Saavn stream when relevance is high
+      if (t.id.startsWith('saavn_') && matched >= (terms.length + 1) ~/ 2) {
+        s += 4;
+      }
+      return s;
+    }
+
+    final indexed = tracks.asMap().entries.toList();
+    indexed.sort((a, b) {
+      final sa = score(a.value);
+      final sb = score(b.value);
+      if (sb != sa) return sb.compareTo(sa);
+      return a.key.compareTo(b.key);
+    });
+    return indexed.map((e) => e.value).toList();
   }
 
   /// Searches the full YouTube video catalog (podcasts, mixes, live sessions, covers, etc.)
@@ -618,13 +718,13 @@ class YoutubeMusicService {
         );
 
         if (title.isNotEmpty && videoId != null && videoId.isNotEmpty) {
-          final artist = subtitle.contains('•') ? subtitle.split('•')[1].trim() : subtitle;
+          final parsed = parseInnerTubeSubtitle(subtitle);
           tracks.add(
             YoutubeTrack(
               id: videoId,
               title: title,
-              artist: artist.isNotEmpty ? artist : 'YouTube Music',
-              durationSeconds: 210,
+              artist: parsed.artist,
+              durationSeconds: parsed.durationSeconds,
               thumbnailUrl: thumb,
             ),
           );
@@ -667,13 +767,13 @@ class YoutubeMusicService {
                   item['navigationEndpoint']?['watchEndpoint']?['videoId']?.toString();
 
               if (title.isNotEmpty && videoId != null && videoId.isNotEmpty) {
-                final artist = subtitle.contains('•') ? subtitle.split('•')[1].trim() : subtitle;
+                final parsed = parseInnerTubeSubtitle(subtitle);
                 tracks.add(
                   YoutubeTrack(
                     id: videoId,
                     title: title,
-                    artist: artist.isNotEmpty ? artist : 'YouTube Music',
-                    durationSeconds: 200,
+                    artist: parsed.artist,
+                    durationSeconds: parsed.durationSeconds,
                     thumbnailUrl: thumb,
                   ),
                 );

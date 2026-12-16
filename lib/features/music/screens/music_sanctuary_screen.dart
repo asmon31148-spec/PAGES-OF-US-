@@ -84,7 +84,8 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final audioProvider = context.watch<AudioProvider>();
+    final audioProvider = context.read<AudioProvider>();
+    final allowBg = context.select<AudioProvider, bool>((a) => a.allowBackgroundPlayback);
     final themeProvider = context.watch<ThemeProvider>();
     final isDark = themeProvider.isDark;
     final palette = themeProvider.currentPalette;
@@ -168,10 +169,10 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
                         },
                         child: Center(
                           child: Icon(
-                            audioProvider.allowBackgroundPlayback
+                            allowBg
                                 ? Icons.headphones_rounded
                                 : Icons.headphones_outlined,
-                            color: audioProvider.allowBackgroundPlayback
+                            color: allowBg
                                 ? palette.accentColor
                                 : palette.secondaryText,
                             size: 20,

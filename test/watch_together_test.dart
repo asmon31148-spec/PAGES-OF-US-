@@ -82,5 +82,43 @@ void main() {
         'dQw4w9WgXcQ',
       );
     });
+
+    test('parseInnerTubeSubtitle skips dates/views/types and parses real durations', () {
+      final res = YoutubeMusicService.parseInnerTubeSubtitle(
+        'Podcast • Sep 1 • Andrew Huberman • 1:42:10',
+      );
+      expect(res.artist, 'Andrew Huberman');
+      expect(res.durationSeconds, 6130);
+
+      final song = YoutubeMusicService.parseInnerTubeSubtitle(
+        'Song • Arijit Singh • 4:28',
+      );
+      expect(song.artist, 'Arijit Singh');
+      expect(song.durationSeconds, 268);
+    });
+
+    test('rankSearchResults puts exact multi-term matches ahead of partial matches', () {
+      final tracks = [
+        YoutubeTrack(
+          id: 'saavn_1',
+          title: "Andrew's Arrival",
+          artist: 'Ravi Basrur',
+          durationSeconds: 81,
+          thumbnailUrl: '',
+        ),
+        YoutubeTrack(
+          id: 'yt_1',
+          title: 'Andrew Huberman Podcast: Sleep & Focus',
+          artist: 'Huberman Lab',
+          durationSeconds: 3600,
+          thumbnailUrl: '',
+        ),
+      ];
+      final ranked = YoutubeMusicService.rankSearchResults(
+        tracks,
+        'Andrew Huberman podcast',
+      );
+      expect(ranked.first.id, 'yt_1');
+    });
   });
 }
