@@ -96,12 +96,14 @@ class AudioCacheService {
         return file.path;
       }
 
-      // Download and save locally with timeout so network issues never stall prefetching
+      // Download and save atomically via .tmp -> rename so partial writes never corrupt audio
       final response = await http
           .get(Uri.parse(cleanUrl))
           .timeout(const Duration(seconds: 15));
       if (response.statusCode == 200 && response.bodyBytes.length > 512) {
-        await file.writeAsBytes(response.bodyBytes);
+        final tmpFile = File('${file.path}.tmp');
+        await tmpFile.writeAsBytes(response.bodyBytes, flush: true);
+        await tmpFile.rename(file.path);
         _memoryCache[cleanUrl] = file.path;
 
         // Background LRU cleanup check if storage exceeded
@@ -144,14 +146,71 @@ class AudioCacheService {
     });
   }
 
+  static int _stableHash(String input) {
+    var hash = 0x811c9dc5;
+    for (final unit in input.codeUnits) {
+      hash ^= unit;
+      hash = (hash * 0x01000193) & 0x7FFFFFFF;
+    }
+    return hash;
+  }
+
+  /// Checks if a music track is already pre-cached on disk by its stable [trackId].
+  static Future<String?> getLocalSongCacheIfPresent(String trackId) async {
+    final cleanId = trackId.trim();
+    if (cleanId.isEmpty) return null;
+    try {
+      final tempDir = await getTemporaryDirectory();
+      final file = File('${tempDir.path}/audio_cache/song_${_stableHash(cleanId)}.m4a');
+      if (await file.exists() && await file.length() > 4096) {
+        return file.path;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  /// Pre-caches a resolved song stream (up to 20 MB) atomically so next-track playback is instant.
+  static Future<void> cacheSongById(String trackId, String streamUrl) async {
+    final cleanId = trackId.trim();
+    final cleanUrl = streamUrl.trim();
+    if (cleanId.isEmpty || !cleanUrl.startsWith('http')) return;
+    if (_prefetchingUrls.contains(cleanId)) return;
+    _prefetchingUrls.add(cleanId);
+    try {
+      final tempDir = await getTemporaryDirectory();
+      final cacheDir = Directory('${tempDir.path}/audio_cache');
+      if (!await cacheDir.exists()) {
+        await cacheDir.create(recursive: true);
+      }
+      final file = File('${cacheDir.path}/song_${_stableHash(cleanId)}.m4a');
+      if (await file.exists() && await file.length() > 4096) return;
+
+      final response = await http
+          .get(Uri.parse(cleanUrl))
+          .timeout(const Duration(seconds: 18));
+      if (response.statusCode == 200 &&
+          response.bodyBytes.length > 4096 &&
+          response.bodyBytes.length <= 20 * 1024 * 1024) {
+        final tmpFile = File('${file.path}.tmp');
+        await tmpFile.writeAsBytes(response.bodyBytes, flush: true);
+        await tmpFile.rename(file.path);
+        _checkAndCleanCache(cacheDir);
+      }
+    } catch (_) {
+    } finally {
+      _prefetchingUrls.remove(cleanId);
+    }
+  }
+
   static String _generateFilename(String url) {
     final path = (Uri.tryParse(url)?.path ?? url).toLowerCase();
+    final h = _stableHash(url);
     for (final ext in const ['.m4a', '.aac', '.mp3', '.wav', '.ogg', '.webm']) {
       if (path.endsWith(ext)) {
-        return '${url.hashCode.abs()}$ext';
+        return '$h$ext';
       }
     }
-    return '${url.hashCode.abs()}.m4a';
+    return '$h.m4a';
   }
 
   /// Least-Recently-Used (LRU) automatic storage maintenance

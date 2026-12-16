@@ -47,6 +47,10 @@ class _InlineLyricsSectionState extends State<InlineLyricsSection> {
     }
   }
 
+  int _lastAutoScrolledIdx = -1;
+  bool _autoScroll = true;
+  final Map<int, GlobalKey> _lineKeys = {};
+
   Future<void> _loadLyrics() async {
     final lines = await LrcLyricsService.instance.fetchLyrics(
       title: widget.title,
@@ -59,6 +63,8 @@ class _InlineLyricsSectionState extends State<InlineLyricsSection> {
       _lyrics = lines;
       _hasNonLatinScript = hasDevanagari;
       _isLoading = false;
+      _lastAutoScrolledIdx = -1;
+      _lineKeys.clear();
     });
   }
 
@@ -90,6 +96,36 @@ class _InlineLyricsSectionState extends State<InlineLyricsSection> {
                   ),
                 ),
               ),
+              if (_lyrics.isNotEmpty)
+                GestureDetector(
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    setState(() => _autoScroll = !_autoScroll);
+                  },
+                  child: Container(
+                    margin: const EdgeInsets.only(right: 6),
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: _autoScroll
+                          ? palette.accentColor.withValues(alpha: 0.16)
+                          : palette.subtleFillColor(isDark),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: _autoScroll
+                            ? palette.accentColor
+                            : palette.crispBorderColor(isDark),
+                      ),
+                    ),
+                    child: Text(
+                      'Auto',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        color: _autoScroll ? palette.accentColor : palette.secondaryText,
+                      ),
+                    ),
+                  ),
+                ),
               if (_hasNonLatinScript)
                 _ScriptModeToggle(
                   mode: _scriptMode,
@@ -137,11 +173,31 @@ class _InlineLyricsSectionState extends State<InlineLyricsSection> {
                     break;
                   }
                 }
+                if (_autoScroll &&
+                    activeIdx >= 0 &&
+                    activeIdx != _lastAutoScrolledIdx) {
+                  _lastAutoScrolledIdx = activeIdx;
+                  final k = _lineKeys[activeIdx];
+                  if (k != null) {
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      final ctx = k.currentContext;
+                      if (ctx != null && mounted) {
+                        Scrollable.ensureVisible(
+                          ctx,
+                          alignment: 0.42,
+                          duration: const Duration(milliseconds: 300),
+                          curve: Curves.easeOutCubic,
+                        );
+                      }
+                    });
+                  }
+                }
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     for (int idx = 0; idx < _lyrics.length; idx++)
                       _LyricLineTile(
+                        key: _lineKeys.putIfAbsent(idx, () => GlobalKey()),
                         line: _lyrics[idx],
                         isActive: idx == activeIdx,
                         isPast: idx < activeIdx,
@@ -228,6 +284,7 @@ class _LyricLineTile extends StatelessWidget {
   final VoidCallback onTap;
 
   const _LyricLineTile({
+    super.key,
     required this.line,
     required this.isActive,
     required this.isPast,

@@ -11,6 +11,7 @@ import '../../../core/services/music_download_service.dart';
 import '../../../core/services/youtube_music_service.dart';
 import '../widgets/music_interactive_scrubber.dart';
 import '../widgets/lyrics_sheet.dart';
+import '../widgets/youtube_music_search_sheet.dart';
 import 'listen_together_screen.dart';
 
 class NowPlayingScreen extends StatefulWidget {
@@ -151,6 +152,40 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
+                          GestureDetector(
+                            onTap: () {
+                              HapticFeedback.selectionClick();
+                              audioProvider.cyclePlaybackSpeed();
+                            },
+                            child: Container(
+                              height: 42,
+                              padding: const EdgeInsets.symmetric(horizontal: 10),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(21),
+                                color: (audioProvider.playbackSpeed - 1.0).abs() > 0.01
+                                    ? palette.accentColor.withValues(alpha: 0.18)
+                                    : palette.flatSurfaceColor(isDark),
+                                border: Border.all(
+                                  color: (audioProvider.playbackSpeed - 1.0).abs() > 0.01
+                                      ? palette.accentColor
+                                      : palette.crispBorderColor(isDark),
+                                ),
+                              ),
+                              child: Center(
+                                child: Text(
+                                  '${audioProvider.playbackSpeed}x',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.bold,
+                                    color: (audioProvider.playbackSpeed - 1.0).abs() > 0.01
+                                        ? palette.accentColor
+                                        : palette.primaryText,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
                           GestureDetector(
                             onTap: () => _showSleepTimerSheet(context, audioProvider, palette, isDark),
                             child: Container(
@@ -309,14 +344,37 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                               ),
                             ),
                             const SizedBox(height: 4),
-                            Text(
-                              currentSong.artist,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 14,
-                                color: palette.secondaryText,
-                                fontWeight: FontWeight.w500,
+                            GestureDetector(
+                              onTap: () {
+                                if (currentSong.artist.trim().isNotEmpty) {
+                                  YoutubeMusicSearchSheet.show(
+                                    context,
+                                    initialQuery: currentSong.artist.trim(),
+                                  );
+                                }
+                              },
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      currentSong.artist,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        color: palette.secondaryText,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 3),
+                                  Icon(
+                                    Icons.chevron_right_rounded,
+                                    size: 16,
+                                    color: palette.secondaryText,
+                                  ),
+                                ],
                               ),
                             ),
                           ],

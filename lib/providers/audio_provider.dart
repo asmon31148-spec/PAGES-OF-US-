@@ -12,6 +12,7 @@ import '../core/services/music_download_service.dart';
 import '../core/services/audio_handler.dart';
 import '../core/services/local_cache_service.dart';
 import '../core/services/device_status_service.dart';
+import '../core/services/audio_cache_service.dart';
 import '../data/services/firebase_service.dart';
 import '../data/services/supabase_service.dart';
 import 'auth_provider.dart';
@@ -78,6 +79,20 @@ class AudioProvider extends ChangeNotifier {
   bool _sleepAtEndOfTrack = false;
   Duration? get sleepTimerRemaining => _sleepTimerRemaining;
   bool get sleepAtEndOfTrack => _sleepAtEndOfTrack;
+
+  // Playback Speed (useful for 2h+ podcasts & lofi)
+  double _playbackSpeed = 1.0;
+  double get playbackSpeed => _playbackSpeed;
+
+  Future<void> cyclePlaybackSpeed() async {
+    const speeds = [1.0, 1.25, 1.5, 0.85];
+    final idx = speeds.indexWhere((s) => (s - _playbackSpeed).abs() < 0.01);
+    _playbackSpeed = speeds[(idx + 1) % speeds.length];
+    notifyListeners();
+    try {
+      await _songPlayer.setPlaybackRate(_playbackSpeed);
+    } catch (_) {}
+  }
 
   // Listen Together host/shared control & reactions
   String? _remoteControlHostUid;
@@ -466,7 +481,13 @@ class AudioProvider extends ChangeNotifier {
               nextYt.isNotEmpty &&
               _prefetchedNextTrackId != nextYt) {
             _prefetchedNextTrackId = nextYt;
-            unawaited(YoutubeMusicService.instance.getAudioStreamUrl(nextYt).catchError((_) => null));
+            unawaited(
+              YoutubeMusicService.instance.getAudioStreamUrl(nextYt).then((url) {
+                if (url != null && url.isNotEmpty) {
+                  unawaited(AudioCacheService.cacheSongById(nextTrack.id, url));
+                }
+              }).catchError((_) {}),
+            );
           }
         }
       }
@@ -929,14 +950,20 @@ class AudioProvider extends ChangeNotifier {
       final song = currentSong;
       if (song.id == 'empty') return;
 
-      // 1. Check local download cache first (0ms latency, zero data)
-      String? localPath = song.isLocal ? song.audioUrl : MusicDownloadService.instance.getLocalFilePath(song.id);
+      // 1. Check local download & pre-buffer disk cache first (0ms latency, zero data)
+      String? localPath = song.isLocal
+          ? song.audioUrl
+          : (MusicDownloadService.instance.getLocalFilePath(song.id) ??
+              await AudioCacheService.getLocalSongCacheIfPresent(song.id));
       if (localPath != null && File(localPath).existsSync()) {
         if (sessionId != _playSessionId) return;
         _isSongBuffering = false;
         _bufferingSongTitle = null;
         await _songPlayer.setVolume(1.0);
         await _songPlayer.play(DeviceFileSource(localPath));
+        if (_playbackSpeed != 1.0) {
+          unawaited(_songPlayer.setPlaybackRate(_playbackSpeed).catchError((_) {}));
+        }
         if (sessionId != _playSessionId) return;
         _isSongPlaying = true;
         _syncNotificationState();
@@ -1001,6 +1028,12 @@ class AudioProvider extends ChangeNotifier {
       final targetSource = _resolveSource(playUrl, isLocal: false);
       await _songPlayer.setVolume(1.0);
       await _songPlayer.play(targetSource);
+      if (_playbackSpeed != 1.0) {
+        unawaited(_songPlayer.setPlaybackRate(_playbackSpeed).catchError((_) {}));
+      }
+      if (playUrl.startsWith('http')) {
+        unawaited(AudioCacheService.cacheSongById(song.id, playUrl));
+      }
 
       if (sessionId != _playSessionId) return;
 
