@@ -233,7 +233,7 @@ class _TimelineSubviewState extends State<TimelineSubview> {
           padding: const EdgeInsets.symmetric(vertical: 6.5),
           decoration: BoxDecoration(
             color: isSelected
-                ? (isDark ? Colors.white.withOpacity(0.18) : Colors.white)
+                ? (isDark ? Colors.white.withValues(alpha: 0.18) : Colors.white)
                 : Colors.transparent,
             borderRadius: BorderRadius.circular(13),
             border: isSelected
@@ -357,7 +357,7 @@ class _TimelineSubviewState extends State<TimelineSubview> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
                           decoration: BoxDecoration(
-                            color: branchColor.withOpacity(0.12),
+                            color: branchColor.withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
@@ -476,7 +476,7 @@ class _TimelineSubviewState extends State<TimelineSubview> {
                                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                     decoration: BoxDecoration(
                                       color: isPlaying
-                                          ? branchColor.withOpacity(0.18)
+                                          ? branchColor.withValues(alpha: 0.18)
                                           : (isDark ? AppColors.darkCard : AppColors.lightCard),
                                       borderRadius: BorderRadius.circular(12),
                                       border: Border.all(
@@ -567,14 +567,14 @@ class _TimelineSubviewState extends State<TimelineSubview> {
                               style: TextStyle(
                                 fontSize: 10,
                                 fontWeight: FontWeight.w500,
-                                color: branchColor.withOpacity(0.8),
+                                color: branchColor.withValues(alpha: 0.8),
                               ),
                             ),
                             const SizedBox(width: 2),
                             Icon(
                               Icons.arrow_forward_ios_rounded,
                               size: 9,
-                              color: branchColor.withOpacity(0.8),
+                              color: branchColor.withValues(alpha: 0.8),
                             ),
                           ],
                         ),
@@ -1114,8 +1114,7 @@ class _AddMilestoneModalSheetState extends State<_AddMilestoneModalSheet> {
                                   onPrimary: Colors.white,
                                   surface: Color(0xFF1E2222),
                                   onSurface: Colors.white,
-                                ),
-                                dialogBackgroundColor: const Color(0xFF1E2222),
+                                ), dialogTheme: DialogThemeData(backgroundColor: const Color(0xFF1E2222)),
                               )
                             : ThemeData.light().copyWith(
                                 colorScheme: const ColorScheme.light(
@@ -1123,8 +1122,7 @@ class _AddMilestoneModalSheetState extends State<_AddMilestoneModalSheet> {
                                   onPrimary: Colors.white,
                                   surface: Colors.white,
                                   onSurface: Color(0xFF1E2222),
-                                ),
-                                dialogBackgroundColor: Colors.white,
+                                ), dialogTheme: DialogThemeData(backgroundColor: Colors.white),
                               ),
                         child: child!,
                       );
@@ -1262,7 +1260,7 @@ class _AddMilestoneModalSheetState extends State<_AddMilestoneModalSheet> {
                               ? Colors.redAccent
                               : (_attachedAudio != null ? AppColors.terra : (isDark ? AppColors.darkBorder : AppColors.lightBorder)),
                         ),
-                        backgroundColor: _isRecording ? Colors.redAccent.withOpacity(0.1) : null,
+                        backgroundColor: _isRecording ? Colors.redAccent.withValues(alpha: 0.1) : null,
                       ),
                       icon: Icon(
                         _isRecording
@@ -1324,7 +1322,7 @@ class _AddMilestoneModalSheetState extends State<_AddMilestoneModalSheet> {
                         decoration: BoxDecoration(
                           color: isDark ? AppColors.darkCard : AppColors.lightCard,
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: AppColors.terra.withOpacity(0.4)),
+                          border: Border.all(color: AppColors.terra.withValues(alpha: 0.4)),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,

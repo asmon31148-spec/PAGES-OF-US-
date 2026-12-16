@@ -49,7 +49,7 @@ class ThemePickerScreen extends StatelessWidget {
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: isDark ? Colors.white.withOpacity(0.12) : Colors.black.withOpacity(0.06),
+                          color: isDark ? Colors.white.withValues(alpha: 0.12) : Colors.black.withValues(alpha: 0.06),
                         ),
                         child: Icon(
                           Icons.arrow_back_ios_new_rounded,
@@ -228,7 +228,7 @@ class ThemePickerScreen extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: palette.accentColor.withOpacity(0.14),
+                color: palette.accentColor.withValues(alpha: 0.14),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Text(
@@ -267,7 +267,7 @@ class ThemePickerScreen extends StatelessWidget {
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
-        color: isDark ? Colors.white.withOpacity(0.08) : Colors.black.withOpacity(0.05),
+        color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.05),
       ),
       child: Row(
         children: modes.map((m) {

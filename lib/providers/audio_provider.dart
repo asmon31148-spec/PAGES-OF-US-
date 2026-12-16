@@ -594,30 +594,42 @@ class AudioProvider extends ChangeNotifier {
   /// Prefetches the next upcoming track's audio stream in the background
   /// Ensures 0ms instant transition when advancing to the next track!
   void _prefetchUpcomingTrack() {
-    if (_songs.isEmpty) return;
-    final nextIdx = (_currentSongIndex + 1) % _songs.length;
-    final nextTrack = _songs[nextIdx];
+    if (_songs.length <= 1) return;
+    final count = _songs.length > 2 ? 2 : 1;
+    for (int offset = 1; offset <= count; offset++) {
+      final targetIdx = (_currentSongIndex + offset) % _songs.length;
+      final targetTrack = _songs[targetIdx];
+      if (targetTrack.isLocal) continue;
 
-    // If already stored locally on device, no network prefetch needed
-    if (nextTrack.isLocal) return;
-    final localPath = MusicDownloadService.instance.getLocalFilePath(nextTrack.id);
-    if (localPath != null && File(localPath).existsSync()) return;
+      final localPath =
+          MusicDownloadService.instance.getLocalFilePath(targetTrack.id);
+      if (localPath != null && File(localPath).existsSync()) continue;
 
-    // If stream URL is already verified fresh, skip
-    if (YoutubeMusicService.isStreamFresh(nextTrack.audioUrl)) return;
-
-    // Asynchronously resolve fresh audio stream without blocking UI thread
-    final trackId = nextTrack.youtubeId ?? nextTrack.id;
-    YoutubeMusicService.instance.getAudioStreamUrl(trackId).then((freshUrl) {
-      if (freshUrl != null && freshUrl.isNotEmpty) {
-        final currentNextIdx = (_currentSongIndex + 1) % _songs.length;
-        if (currentNextIdx < _songs.length && _songs[currentNextIdx].id == nextTrack.id) {
-          _songs[currentNextIdx] = nextTrack.copyWith(audioUrl: freshUrl);
+      if (YoutubeMusicService.isStreamFresh(targetTrack.audioUrl)) {
+        if (targetTrack.audioUrl.startsWith('http')) {
+          unawaited(
+            AudioCacheService.cacheSongById(targetTrack.id, targetTrack.audioUrl),
+          );
         }
+        continue;
       }
-    }).catchError((e) {
-      debugPrint('[AudioProvider] Prefetch error for ${nextTrack.title}: $e');
-    });
+
+      final trackId = targetTrack.youtubeId ?? targetTrack.id;
+      unawaited(
+        YoutubeMusicService.instance.getAudioStreamUrl(trackId).then((freshUrl) {
+          if (freshUrl != null && freshUrl.isNotEmpty) {
+            if (targetIdx < _songs.length && _songs[targetIdx].id == targetTrack.id) {
+              _songs[targetIdx] = targetTrack.copyWith(audioUrl: freshUrl);
+            }
+            if (freshUrl.startsWith('http')) {
+              unawaited(AudioCacheService.cacheSongById(targetTrack.id, freshUrl));
+            }
+          }
+        }).catchError((e) {
+          debugPrint('[AudioProvider] Prefetch error for ${targetTrack.title}: $e');
+        }),
+      );
+    }
   }
 
   /// Plays a track from YouTube Music or local offline cache

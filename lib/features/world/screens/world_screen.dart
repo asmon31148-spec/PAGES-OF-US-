@@ -520,7 +520,7 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
                         LatLng(myLoc.lat, myLoc.lng),
                         LatLng(partnerLoc.lat, partnerLoc.lng),
                       ],
-                      color: AppColors.terra.withOpacity(0.85),
+                      color: AppColors.terra.withValues(alpha: 0.85),
                       strokeWidth: 3.5,
                     ),
                   ],
@@ -535,7 +535,7 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
                         point: LatLng(p.lat, p.lng),
                         radius: p.radiusMeters,
                         useRadiusInMeter: true,
-                        color: AppColors.sage.withOpacity(0.15),
+                        color: AppColors.sage.withValues(alpha: 0.15),
                         borderColor: AppColors.sage,
                         borderStrokeWidth: 1.5,
                       );
@@ -626,7 +626,7 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
                   children: [
                     if (isFullScreen) ...[
                       Material(
-                        color: (isDark ? const Color(0xFF191823) : Colors.white).withOpacity(0.92),
+                        color: (isDark ? const Color(0xFF191823) : Colors.white).withValues(alpha: 0.92),
                         shape: const CircleBorder(),
                         elevation: 4,
                         child: InkWell(
@@ -655,7 +655,7 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
                       ),
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                       decoration: BoxDecoration(
-                        color: (isDark ? const Color(0xFF191823) : Colors.white).withOpacity(0.92),
+                        color: (isDark ? const Color(0xFF191823) : Colors.white).withValues(alpha: 0.92),
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
                           color: isDark ? Colors.white12 : Colors.black12,
@@ -697,7 +697,7 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     decoration: BoxDecoration(
-                      color: (isDark ? const Color(0xFF191823) : Colors.white).withOpacity(0.95),
+                      color: (isDark ? const Color(0xFF191823) : Colors.white).withValues(alpha: 0.95),
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
                         color: isDark ? Colors.white12 : Colors.black12,
@@ -748,7 +748,7 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
                     backgroundColor: Theme.of(context).colorScheme.primary,
                     foregroundColor: Theme.of(context).colorScheme.onPrimary,
                     onPressed: () {
-                      if (partnerLoc != null && (partnerLoc.lat != 0.0 || partnerLoc.lng != 0.0)) {
+                      if ((partnerLoc.lat != 0.0 || partnerLoc.lng != 0.0)) {
                         _animatedMapMove(LatLng(partnerLoc.lat, partnerLoc.lng), 16.0);
                         ScaffoldMessenger.of(context).hideCurrentSnackBar();
                         ScaffoldMessenger.of(context).showSnackBar(
@@ -909,7 +909,7 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
           decoration: BoxDecoration(
-            color: (isDark ? const Color(0xFF191823) : Colors.white).withOpacity(0.96),
+            color: (isDark ? const Color(0xFF191823) : Colors.white).withValues(alpha: 0.96),
             borderRadius: BorderRadius.circular(10),
             border: Border.all(color: AppColors.terra, width: 1.2),
           ),
@@ -986,7 +986,7 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
               height: 44,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: color.withOpacity(0.22),
+                color: color.withValues(alpha: 0.22),
               ),
             ),
 
@@ -1202,8 +1202,8 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
                         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
                         decoration: BoxDecoration(
                           color: isPartnerLive
-                              ? AppColors.sage.withOpacity(0.18)
-                              : (isDark ? Colors.white10 : Colors.black.withOpacity(0.06)),
+                              ? AppColors.sage.withValues(alpha: 0.18)
+                              : (isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06)),
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Row(
@@ -1449,7 +1449,7 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
-                      color: AppColors.terra.withOpacity(0.12),
+                      color: AppColors.terra.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: const Row(
@@ -1493,7 +1493,7 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
-                  color: (isDark ? Colors.white10 : Colors.black.withOpacity(0.05)),
+                  color: (isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.05)),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
@@ -1924,7 +1924,7 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
                               leading: Container(
                                 padding: const EdgeInsets.all(8),
                                 decoration: BoxDecoration(
-                                  color: AppColors.terra.withOpacity(0.12),
+                                  color: AppColors.terra.withValues(alpha: 0.12),
                                   shape: BoxShape.circle,
                                 ),
                                 child: const Icon(Icons.location_on, size: 18, color: AppColors.terra),
@@ -2087,7 +2087,7 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
                     height: 34,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: Colors.amber.withOpacity(0.16),
+                      color: Colors.amber.withValues(alpha: 0.16),
                     ),
                     child: const Icon(Icons.star_rounded, size: 18, color: Colors.amber),
                   ),
@@ -2136,13 +2136,13 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
                 padding: const EdgeInsets.all(11),
                 decoration: BoxDecoration(
                   color: item.isVisited
-                      ? AppColors.sage.withOpacity(isDark ? 0.14 : 0.10)
-                      : (isDark ? Colors.white.withOpacity(0.04) : Colors.white.withOpacity(0.55)),
+                      ? AppColors.sage.withValues(alpha: isDark ? 0.14 : 0.10)
+                      : (isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white.withValues(alpha: 0.55)),
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
                     color: item.isVisited
-                        ? AppColors.sage.withOpacity(0.45)
-                        : (isDark ? Colors.white.withOpacity(0.10) : Colors.black.withOpacity(0.06)),
+                        ? AppColors.sage.withValues(alpha: 0.45)
+                        : (isDark ? Colors.white.withValues(alpha: 0.10) : Colors.black.withValues(alpha: 0.06)),
                   ),
                 ),
                 child: Column(
@@ -2212,7 +2212,7 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
                             decoration: BoxDecoration(
                               color: item.isVisited
                                   ? AppColors.sage
-                                  : (isDark ? Colors.white.withOpacity(0.08) : Colors.black.withOpacity(0.05)),
+                                  : (isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.05)),
                               borderRadius: BorderRadius.circular(10),
                               border: Border.all(
                                 color: item.isVisited ? AppColors.sage : (isDark ? Colors.white24 : Colors.black12),
@@ -2254,7 +2254,7 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                             decoration: BoxDecoration(
-                              color: AppColors.terra.withOpacity(0.14),
+                              color: AppColors.terra.withValues(alpha: 0.14),
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: const Row(
@@ -2285,7 +2285,7 @@ class _WorldScreenState extends State<WorldScreen> with TickerProviderStateMixin
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                             decoration: BoxDecoration(
-                              color: isDark ? Colors.white.withOpacity(0.07) : Colors.black.withOpacity(0.05),
+                              color: isDark ? Colors.white.withValues(alpha: 0.07) : Colors.black.withValues(alpha: 0.05),
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: Text(

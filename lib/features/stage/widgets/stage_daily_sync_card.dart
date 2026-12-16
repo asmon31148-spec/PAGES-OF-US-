@@ -178,7 +178,7 @@ class _StageDailySyncCardState extends State<StageDailySyncCard> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
                       decoration: BoxDecoration(
-                        color: isDark ? Colors.white10 : Colors.black.withOpacity(0.05),
+                        color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.05),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Row(
@@ -213,7 +213,7 @@ class _StageDailySyncCardState extends State<StageDailySyncCard> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
                       decoration: BoxDecoration(
-                        color: isDark ? Colors.white10 : Colors.black.withOpacity(0.05),
+                        color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.05),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Row(
@@ -446,7 +446,7 @@ class _StageDailySyncCardState extends State<StageDailySyncCard> {
                         ],
                         Text(
                           bothAnswered
-                              ? partnerAnswer!
+                              ? partnerAnswer
                               : 'Waiting for $partnerNickname\'s answer to unseal...',
                           style: TextStyle(
                             fontSize: 12.5,

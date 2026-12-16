@@ -230,7 +230,7 @@ class _VaultScreenState extends State<VaultScreen> {
 
     showDialog(
       context: context,
-      barrierColor: Colors.black.withOpacity(0.55),
+      barrierColor: Colors.black.withValues(alpha: 0.55),
       builder: (ctx) => StatefulBuilder(
         builder: (context, setDialogState) {
           return Dialog(
@@ -523,7 +523,7 @@ class _VaultScreenState extends State<VaultScreen> {
               style: TextStyle(
                 color: isActive
                     ? (isDark ? Colors.white : accentColor)
-                    : (isDark ? Colors.white.withOpacity(0.75) : const Color(0xFF52525B)),
+                    : (isDark ? Colors.white.withValues(alpha: 0.75) : const Color(0xFF52525B)),
                 fontSize: 12,
                 fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
                 letterSpacing: 0.2,
@@ -540,7 +540,7 @@ class _VaultScreenState extends State<VaultScreen> {
   Future<void> _confirmDeleteVaultFromGrid(VaultItem vault, String spaceId) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      barrierColor: Colors.black.withOpacity(0.65),
+      barrierColor: Colors.black.withValues(alpha: 0.65),
       builder: (ctx) => Dialog(
           backgroundColor: Colors.transparent,
           insetPadding: const EdgeInsets.symmetric(horizontal: 24),
@@ -562,8 +562,8 @@ class _VaultScreenState extends State<VaultScreen> {
                   height: 54,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: const Color(0xFFE57373).withOpacity(0.18),
-                    border: Border.all(color: const Color(0xFFE57373).withOpacity(0.4), width: 1.2),
+                    color: const Color(0xFFE57373).withValues(alpha: 0.18),
+                    border: Border.all(color: const Color(0xFFE57373).withValues(alpha: 0.4), width: 1.2),
                   ),
                   child: const Icon(Icons.delete_forever_rounded, color: Color(0xFFE57373), size: 28),
                 ),
@@ -573,7 +573,7 @@ class _VaultScreenState extends State<VaultScreen> {
                 Text(
                   'Are you sure you want to permanently delete "${vault.title}"? This will remove the vault and its memories for both partners.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.white.withOpacity(0.72), fontSize: 13.5, height: 1.4),
+                  style: TextStyle(color: Colors.white.withValues(alpha: 0.72), fontSize: 13.5, height: 1.4),
                 ),
                 const SizedBox(height: 24),
                 Row(
@@ -715,7 +715,7 @@ class _VaultScreenState extends State<VaultScreen> {
                 fit: BoxFit.cover,
                 alignment: Alignment.topCenter,
                 placeholder: (_, __) => Container(
-                  color: Color(vault.colorValue).withOpacity(0.6),
+                  color: Color(vault.colorValue).withValues(alpha: 0.6),
                   child: const Center(
                     child: CircularProgressIndicator(
                       strokeWidth: 1.5,
@@ -885,7 +885,7 @@ class _VaultScreenState extends State<VaultScreen> {
             Text(
               'Lock memories for later',
               style: TextStyle(
-                color: isDark ? Colors.white.withOpacity(0.55) : const Color(0xFF71717A),
+                color: isDark ? Colors.white.withValues(alpha: 0.55) : const Color(0xFF71717A),
                 fontSize: 11,
               ),
             ),

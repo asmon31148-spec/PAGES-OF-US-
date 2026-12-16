@@ -179,19 +179,19 @@ class _MemoryStackViewState extends State<MemoryStackView> {
                   ),
                   prefixIcon: const Icon(Icons.search, size: 18),
                   filled: true,
-                  fillColor: isDark ? Colors.white.withOpacity(0.08) : Colors.white.withOpacity(0.64),
+                  fillColor: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.white.withValues(alpha: 0.64),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(18),
                     borderSide: BorderSide(
-                      color: isDark ? Colors.white.withOpacity(0.14) : Colors.white.withOpacity(0.75),
+                      color: isDark ? Colors.white.withValues(alpha: 0.14) : Colors.white.withValues(alpha: 0.75),
                       width: 0.8,
                     ),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(18),
                     borderSide: BorderSide(
-                      color: isDark ? Colors.white.withOpacity(0.14) : Colors.white.withOpacity(0.75),
+                      color: isDark ? Colors.white.withValues(alpha: 0.14) : Colors.white.withValues(alpha: 0.75),
                       width: 0.8,
                     ),
                   ),
@@ -771,9 +771,9 @@ class _MemoryStackViewState extends State<MemoryStackView> {
                   height: 52,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: Colors.black.withOpacity(0.55),
+                    color: Colors.black.withValues(alpha: 0.55),
                     border: Border.all(
-                      color: Colors.white.withOpacity(0.5),
+                      color: Colors.white.withValues(alpha: 0.5),
                       width: 1.0,
                     ),
                   ),
@@ -794,7 +794,7 @@ class _MemoryStackViewState extends State<MemoryStackView> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                   decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.65),
+                    color: Colors.black.withValues(alpha: 0.65),
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(color: Colors.white24, width: 0.8),
                   ),
@@ -951,13 +951,13 @@ class _MemoryStackViewState extends State<MemoryStackView> {
             Icon(
               Icons.movie_creation_outlined,
               size: 40,
-              color: Colors.white.withOpacity(0.35),
+              color: Colors.white.withValues(alpha: 0.35),
             ),
             const SizedBox(height: 6),
             Text(
               memory.title.isNotEmpty ? memory.title : 'Memory Film',
               style: TextStyle(
-                color: Colors.white.withOpacity(0.75),
+                color: Colors.white.withValues(alpha: 0.75),
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
               ),

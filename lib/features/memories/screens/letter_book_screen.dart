@@ -520,7 +520,7 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
               width: 36,
               height: 4,
               decoration: BoxDecoration(
-                color: subtextColor.withOpacity(0.3),
+                color: subtextColor.withValues(alpha: 0.3),
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -550,7 +550,7 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                 shrinkWrap: true,
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                 itemCount: letters.length,
-                separatorBuilder: (_, __) => Divider(color: subtextColor.withOpacity(0.12), height: 1),
+                separatorBuilder: (_, __) => Divider(color: subtextColor.withValues(alpha: 0.12), height: 1),
                 itemBuilder: (_, idx) {
                   final l = letters[idx];
                   final selected = idx == _currentIndex;
@@ -558,7 +558,7 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                     dense: true,
                     leading: CircleAvatar(
                       radius: 14,
-                      backgroundColor: _getSealColor(l.sealType).withOpacity(0.18),
+                      backgroundColor: _getSealColor(l.sealType).withValues(alpha: 0.18),
                       child: Text(
                         _toRoman(idx + 1),
                         style: TextStyle(
@@ -672,7 +672,7 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                           height: 36,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: isPaperDark ? Colors.white.withOpacity(0.10) : Colors.black.withOpacity(0.06),
+                            color: isPaperDark ? Colors.white.withValues(alpha: 0.10) : Colors.black.withValues(alpha: 0.06),
                           ),
                           child: Icon(
                             _isWriting ? Icons.close_rounded : Icons.arrow_back_ios_new_rounded,
@@ -1456,7 +1456,7 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
-                    Colors.black.withOpacity(isPaperDark ? 0.30 : 0.06),
+                    Colors.black.withValues(alpha: isPaperDark ? 0.30 : 0.06),
                     Colors.transparent,
                   ],
                 ),
@@ -1485,7 +1485,7 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
                           decoration: BoxDecoration(
-                            color: sealColor.withOpacity(0.12),
+                            color: sealColor.withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
@@ -1524,12 +1524,12 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                     const SizedBox(height: 16),
                     Row(
                       children: [
-                        Expanded(child: Divider(color: subtextColor.withOpacity(0.18), thickness: 1)),
+                        Expanded(child: Divider(color: subtextColor.withValues(alpha: 0.18), thickness: 1)),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 10),
-                          child: Text('✦ ⋆⋅♥⋅⋆ ✦', style: TextStyle(fontSize: 11, color: sealColor.withOpacity(0.8))),
+                          child: Text('✦ ⋆⋅♥⋅⋆ ✦', style: TextStyle(fontSize: 11, color: sealColor.withValues(alpha: 0.8))),
                         ),
-                        Expanded(child: Divider(color: subtextColor.withOpacity(0.18), thickness: 1)),
+                        Expanded(child: Divider(color: subtextColor.withValues(alpha: 0.18), thickness: 1)),
                       ],
                     ),
                     const SizedBox(height: 20),
@@ -1603,7 +1603,7 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
           color: paperBg,
           borderRadius: BorderRadius.circular(24),
           border: Border.all(
-            color: isPaperDark ? Colors.white.withOpacity(0.12) : Colors.black.withOpacity(0.09),
+            color: isPaperDark ? Colors.white.withValues(alpha: 0.12) : Colors.black.withValues(alpha: 0.09),
           ),
         ),
         child: Center(
@@ -1628,8 +1628,8 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                   height: 78,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: sealColor.withOpacity(0.16),
-                    border: Border.all(color: sealColor.withOpacity(0.45), width: 2),
+                    color: sealColor.withValues(alpha: 0.16),
+                    border: Border.all(color: sealColor.withValues(alpha: 0.45), width: 2),
                   ),
                   child: const Center(child: Text('🔒', style: TextStyle(fontSize: 32))),
                 ),
@@ -1653,9 +1653,9 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
                   decoration: BoxDecoration(
-                    color: AppColors.gold.withOpacity(0.12),
+                    color: AppColors.gold.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: AppColors.gold.withOpacity(0.35)),
+                    border: Border.all(color: AppColors.gold.withValues(alpha: 0.35)),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,

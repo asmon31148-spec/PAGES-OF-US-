@@ -242,9 +242,8 @@ class WatchVideoService {
     ];
 
     for (final headers in headerOptions) {
-      final client = HttpClient()..connectionTimeout = const Duration(seconds: 3);
       try {
-        final req = await client.getUrl(Uri.parse(url));
+        final req = await _proxyClient.getUrl(Uri.parse(url));
         req.followRedirects = true;
         req.maxRedirects = 5;
         headers.forEach((k, v) => req.headers.set(k, v));
@@ -258,8 +257,6 @@ class WatchVideoService {
         }
       } catch (_) {
         // Try next header profile
-      } finally {
-        client.close(force: true);
       }
     }
     return null;
@@ -403,21 +400,26 @@ class WatchVideoService {
     return merged;
   }
 
-  /// Ad-free Piped public backend fallback when YouTube blocks direct InnerTube calls.
+  /// Ad-free Piped + Invidious public backend fallback when YouTube blocks direct InnerTube calls.
   Future<List<WatchStreamSource>> _tryPipedFallbackStreams(String videoId) async {
     const pipedHosts = [
       'https://pipedapi.kavin.rocks',
       'https://pipedapi.adminforge.de',
       'https://api.piped.private.coffee',
     ];
-    final hostResults = await Future.wait(pipedHosts.map((host) async {
+    const invidiousHosts = [
+      'https://yt.chocolatemoo53.com',
+      'https://inv.nadeko.net',
+    ];
+
+    Future<List<WatchStreamSource>> queryPiped(String host) async {
       try {
         final res = await http
             .get(Uri.parse('$host/streams/$videoId'))
             .timeout(const Duration(seconds: 4));
-        if (res.statusCode != 200) return <WatchStreamSource>[];
+        if (res.statusCode != 200) return const [];
         final data = jsonDecode(res.body);
-        if (data is! Map) return <WatchStreamSource>[];
+        if (data is! Map) return const [];
 
         final out = <WatchStreamSource>[];
         final hls = data['hls']?.toString();
@@ -452,13 +454,72 @@ class WatchVideoService {
         }
         return out;
       } catch (_) {
-        return <WatchStreamSource>[];
+        return const [];
       }
-    }));
-    for (final list in hostResults) {
-      if (list.isNotEmpty) return list;
     }
-    return [];
+
+    Future<List<WatchStreamSource>> queryInvidious(String host) async {
+      try {
+        final res = await http
+            .get(Uri.parse('$host/api/v1/videos/$videoId'),
+                headers: const {'User-Agent': 'Mozilla/5.0'})
+            .timeout(const Duration(seconds: 5));
+        if (res.statusCode != 200) return const [];
+        final data = jsonDecode(res.body);
+        if (data is! Map) return const [];
+
+        final out = <WatchStreamSource>[];
+        final formatStreams = data['formatStreams'] as List?;
+        if (formatStreams != null) {
+          final valid = formatStreams
+              .whereType<Map>()
+              .where((s) => (s['url']?.toString().startsWith('http') ?? false))
+              .toList()
+            ..sort((a, b) {
+              final ah = int.tryParse(a['resolution']?.toString().replaceAll(RegExp(r'[^0-9]'), '') ?? '0') ?? 0;
+              final bh = int.tryParse(b['resolution']?.toString().replaceAll(RegExp(r'[^0-9]'), '') ?? '0') ?? 0;
+              return bh.compareTo(ah);
+            });
+          for (int i = 0; i < valid.length && i < 3; i++) {
+            final s = valid[i];
+            final resStr = s['resolution']?.toString() ?? '360p';
+            final h = int.tryParse(resStr.replaceAll(RegExp(r'[^0-9]'), '')) ?? 360;
+            out.add(WatchStreamSource(
+              url: s['url'].toString(),
+              label: 'inv_mp4_$i',
+              qualityLabel: resStr,
+              resolutionHeight: h,
+            ));
+          }
+        }
+        return out;
+      } catch (_) {
+        return const [];
+      }
+    }
+
+    final futures = <Future<List<WatchStreamSource>>>[
+      ...pipedHosts.map(queryPiped),
+      ...invidiousHosts.map(queryInvidious),
+    ];
+    final completer = Completer<List<WatchStreamSource>>();
+    var remaining = futures.length;
+    for (final f in futures) {
+      f.then((list) {
+        if (!completer.isCompleted && list.isNotEmpty) {
+          completer.complete(list);
+        }
+      }).catchError((_) {}).whenComplete(() {
+        remaining--;
+        if (remaining == 0 && !completer.isCompleted) {
+          completer.complete(const []);
+        }
+      });
+    }
+    return completer.future.timeout(
+      const Duration(seconds: 6),
+      onTimeout: () => const [],
+    );
   }
 
   /// Parses #EXT-X-STREAM-INF variants from an HLS master playlist and orders highest HD first.

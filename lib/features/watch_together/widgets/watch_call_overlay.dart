@@ -170,7 +170,7 @@ class _WatchCallOverlayState extends State<WatchCallOverlay> {
           constraints: const BoxConstraints(maxWidth: 380),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
           decoration: BoxDecoration(
-            color: const Color(0xFF18181B).withOpacity(0.97),
+            color: const Color(0xFF18181B).withValues(alpha: 0.97),
             borderRadius: BorderRadius.circular(24),
             border: Border.all(color: const Color(0xFF10B981), width: 2),
           ),
@@ -182,7 +182,7 @@ class _WatchCallOverlayState extends State<WatchCallOverlay> {
                 children: [
                   CircleAvatar(
                     radius: 22,
-                    backgroundColor: AppColors.terra.withOpacity(0.3),
+                    backgroundColor: AppColors.terra.withValues(alpha: 0.3),
                     backgroundImage: widget.partnerAvatarUrl != null && widget.partnerAvatarUrl!.isNotEmpty
                         ? CachedNetworkImageProvider(widget.partnerAvatarUrl!)
                         : null,
@@ -273,9 +273,9 @@ class _WatchCallOverlayState extends State<WatchCallOverlay> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: Colors.black.withOpacity(0.85),
+          color: Colors.black.withValues(alpha: 0.85),
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: AppColors.terra.withOpacity(0.6), width: 1.2),
+          border: Border.all(color: AppColors.terra.withValues(alpha: 0.6), width: 1.2),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -338,7 +338,7 @@ class _WatchCallOverlayState extends State<WatchCallOverlay> {
             color: Colors.black,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: Colors.white.withOpacity(0.35),
+              color: Colors.white.withValues(alpha: 0.35),
               width: 1.5,
             ),
           ),
@@ -404,7 +404,7 @@ class _WatchCallOverlayState extends State<WatchCallOverlay> {
                         child: DecoratedBox(
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: Colors.white.withOpacity(0.28), width: 1.0),
+                            border: Border.all(color: Colors.white.withValues(alpha: 0.28), width: 1.0),
                           ),
                         ),
                       ),
@@ -433,7 +433,7 @@ class _WatchCallOverlayState extends State<WatchCallOverlay> {
                           child: Container(
                             padding: const EdgeInsets.all(5),
                             decoration: BoxDecoration(
-                              color: isMuted ? Colors.redAccent.withOpacity(0.85) : Colors.black.withOpacity(0.55),
+                              color: isMuted ? Colors.redAccent.withValues(alpha: 0.85) : Colors.black.withValues(alpha: 0.55),
                               shape: BoxShape.circle,
                             ),
                             child: Icon(
@@ -450,7 +450,7 @@ class _WatchCallOverlayState extends State<WatchCallOverlay> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(
-                        color: Colors.black.withOpacity(0.35),
+                        color: Colors.black.withValues(alpha: 0.35),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: const Icon(
@@ -466,7 +466,7 @@ class _WatchCallOverlayState extends State<WatchCallOverlay> {
                       child: Container(
                         padding: const EdgeInsets.all(5),
                         decoration: BoxDecoration(
-                          color: Colors.black.withOpacity(0.55),
+                          color: Colors.black.withValues(alpha: 0.55),
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(
@@ -488,7 +488,7 @@ class _WatchCallOverlayState extends State<WatchCallOverlay> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.55),
+                      color: Colors.black.withValues(alpha: 0.55),
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
@@ -511,7 +511,7 @@ class _WatchCallOverlayState extends State<WatchCallOverlay> {
                   child: Container(
                     height: 32,
                     decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.65),
+                      color: Colors.black.withValues(alpha: 0.65),
                     ),
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     child: Row(
@@ -624,7 +624,7 @@ class _WatchCallOverlayState extends State<WatchCallOverlay> {
           decoration: BoxDecoration(
             color: const Color(0xFF141414),
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: Colors.white.withOpacity(0.22), width: 1.0),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.22), width: 1.0),
           ),
           clipBehavior: Clip.antiAlias,
           child: Column(
@@ -632,7 +632,7 @@ class _WatchCallOverlayState extends State<WatchCallOverlay> {
               // Compact Draggable Header
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                color: Colors.black.withOpacity(0.75),
+                color: Colors.black.withValues(alpha: 0.75),
                 child: Row(
                   children: [
                     const Icon(Icons.drag_indicator_rounded, color: Colors.white54, size: 15),
@@ -675,7 +675,7 @@ class _WatchCallOverlayState extends State<WatchCallOverlay> {
                       child: Container(
                         padding: const EdgeInsets.all(4),
                         decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.14),
+                          color: Colors.white.withValues(alpha: 0.14),
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(Icons.swap_horiz_rounded, size: 13, color: Colors.white70),
@@ -687,7 +687,7 @@ class _WatchCallOverlayState extends State<WatchCallOverlay> {
                       child: Container(
                         padding: const EdgeInsets.all(4),
                         decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.16),
+                          color: Colors.white.withValues(alpha: 0.16),
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(Icons.close_fullscreen_rounded, size: 13, color: Colors.white),
@@ -794,7 +794,7 @@ class _WatchCallOverlayState extends State<WatchCallOverlay> {
                               child: DecoratedBox(
                                 decoration: BoxDecoration(
                                   borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(color: Colors.white.withOpacity(0.28), width: 1.0),
+                                  border: Border.all(color: Colors.white.withValues(alpha: 0.28), width: 1.0),
                                 ),
                               ),
                             ),
@@ -804,7 +804,7 @@ class _WatchCallOverlayState extends State<WatchCallOverlay> {
                               child: Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
                                 decoration: BoxDecoration(
-                                  color: Colors.black.withOpacity(0.65),
+                                  color: Colors.black.withValues(alpha: 0.65),
                                   borderRadius: BorderRadius.circular(4),
                                 ),
                                 child: Text(
@@ -828,7 +828,7 @@ class _WatchCallOverlayState extends State<WatchCallOverlay> {
               // Compact Bottom Call Action Controls
               Container(
                 padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 10),
-                color: Colors.black.withOpacity(0.82),
+                color: Colors.black.withValues(alpha: 0.82),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
@@ -842,7 +842,7 @@ class _WatchCallOverlayState extends State<WatchCallOverlay> {
                           },
                           child: CircleAvatar(
                             radius: 15,
-                            backgroundColor: muted ? Colors.redAccent : Colors.white.withOpacity(0.2),
+                            backgroundColor: muted ? Colors.redAccent : Colors.white.withValues(alpha: 0.2),
                             child: Icon(
                               muted ? Icons.mic_off_rounded : Icons.mic_rounded,
                               size: 16,
@@ -862,7 +862,7 @@ class _WatchCallOverlayState extends State<WatchCallOverlay> {
                           },
                           child: CircleAvatar(
                             radius: 15,
-                            backgroundColor: cameraOff ? Colors.redAccent : Colors.white.withOpacity(0.2),
+                            backgroundColor: cameraOff ? Colors.redAccent : Colors.white.withValues(alpha: 0.2),
                             child: Icon(
                               cameraOff ? Icons.videocam_off_rounded : Icons.videocam_rounded,
                               size: 16,
@@ -879,7 +879,7 @@ class _WatchCallOverlayState extends State<WatchCallOverlay> {
                       },
                       child: CircleAvatar(
                         radius: 15,
-                        backgroundColor: Colors.white.withOpacity(0.2),
+                        backgroundColor: Colors.white.withValues(alpha: 0.2),
                         child: const Icon(Icons.cameraswitch_rounded, size: 16, color: Colors.white),
                       ),
                     ),
@@ -913,7 +913,7 @@ class _WatchCallOverlayState extends State<WatchCallOverlay> {
           children: [
             CircleAvatar(
               radius: compact ? 18 : 30,
-              backgroundColor: AppColors.terra.withOpacity(0.3),
+              backgroundColor: AppColors.terra.withValues(alpha: 0.3),
               backgroundImage: widget.partnerAvatarUrl != null && widget.partnerAvatarUrl!.isNotEmpty
                   ? CachedNetworkImageProvider(widget.partnerAvatarUrl!)
                   : null,

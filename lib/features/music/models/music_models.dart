@@ -38,7 +38,7 @@ class SongItem {
       'artist': artist,
       'durationSeconds': durationSeconds,
       'audioUrl': audioUrl,
-      'coverColor': coverColor.value,
+      'coverColor': coverColor.toARGB32(),
       'isLocal': isLocal,
       'addedBy': addedBy,
       'thumbnailUrl': thumbnailUrl,
@@ -121,7 +121,7 @@ class PlaylistItem {
     return {
       'id': id,
       'title': title,
-      'coverColor': coverColor.value,
+      'coverColor': coverColor.toARGB32(),
       'songIds': songIds,
     };
   }

@@ -66,7 +66,7 @@ class _TogetherScreenState extends State<TogetherScreen>
         context.select<ThemeProvider, ThemePalette>((t) => t.currentPalette);
     final isPlaying = context.select<AudioProvider, bool>((a) => a.isPlaying);
     final currentTrack =
-        context.select<AudioProvider, String?>((a) => a.currentSong?.title);
+        context.select<AudioProvider, String?>((a) => a.currentSong.title);
     final partnerName = context.select<AuthProvider, String?>(
       (a) => a.partner?.nickname,
     );

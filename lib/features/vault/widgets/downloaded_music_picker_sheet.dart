@@ -58,7 +58,7 @@ class DownloadedMusicPickerSheet extends StatelessWidget {
                     width: 32,
                     height: 32,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFD4AF37).withOpacity(0.18),
+                      color: const Color(0xFFD4AF37).withValues(alpha: 0.18),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     alignment: Alignment.center,
@@ -174,9 +174,9 @@ class DownloadedMusicPickerSheet extends StatelessWidget {
                         trailing: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFD4AF37).withOpacity(0.18),
+                            color: const Color(0xFFD4AF37).withValues(alpha: 0.18),
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: const Color(0xFFD4AF37).withOpacity(0.4)),
+                            border: Border.all(color: const Color(0xFFD4AF37).withValues(alpha: 0.4)),
                           ),
                           child: const Text(
                             'Select',

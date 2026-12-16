@@ -217,7 +217,7 @@ class _BlindPromptStudioModalState extends State<BlindPromptStudioModal>
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
                 border: Border(
                   top: BorderSide(
-                    color: isDark ? Colors.white.withOpacity(0.18) : Colors.black12,
+                    color: isDark ? Colors.white.withValues(alpha: 0.18) : Colors.black12,
                     width: 1.2,
                   ),
                 ),
@@ -242,7 +242,7 @@ class _BlindPromptStudioModalState extends State<BlindPromptStudioModal>
                       Container(
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
-                          color: accentColor.withOpacity(0.15),
+                          color: accentColor.withValues(alpha: 0.15),
                           shape: BoxShape.circle,
                         ),
                         child: Icon(Icons.psychology_rounded, size: 22, color: accentColor),
@@ -277,7 +277,7 @@ class _BlindPromptStudioModalState extends State<BlindPromptStudioModal>
                     width: double.infinity,
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: isDark ? Colors.white.withOpacity(0.06) : Colors.black.withOpacity(0.04),
+                      color: isDark ? Colors.white.withValues(alpha: 0.06) : Colors.black.withValues(alpha: 0.04),
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
                         color: isDark ? Colors.white12 : Colors.black12,
@@ -407,7 +407,7 @@ class _BlindPromptStudioModalState extends State<BlindPromptStudioModal>
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 6, vertical: 2),
                                 decoration: BoxDecoration(
-                                  color: accentColor.withOpacity(0.14),
+                                  color: accentColor.withValues(alpha: 0.14),
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: Text(
@@ -442,8 +442,8 @@ class _BlindPromptStudioModalState extends State<BlindPromptStudioModal>
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           color: isDark
-                              ? Colors.white.withOpacity(0.12)
-                              : Colors.black.withOpacity(0.06),
+                              ? Colors.white.withValues(alpha: 0.12)
+                              : Colors.black.withValues(alpha: 0.06),
                           border: Border.all(
                             color: isDark ? Colors.white12 : Colors.black12,
                           ),
@@ -463,8 +463,8 @@ class _BlindPromptStudioModalState extends State<BlindPromptStudioModal>
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           color: isDark
-                              ? Colors.white.withOpacity(0.12)
-                              : Colors.black.withOpacity(0.06),
+                              ? Colors.white.withValues(alpha: 0.12)
+                              : Colors.black.withValues(alpha: 0.06),
                           border: Border.all(
                             color: isDark ? Colors.white12 : Colors.black12,
                           ),
@@ -487,8 +487,8 @@ class _BlindPromptStudioModalState extends State<BlindPromptStudioModal>
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
                   color: isDark
-                      ? Colors.white.withOpacity(0.08)
-                      : Colors.white.withOpacity(0.55),
+                      ? Colors.white.withValues(alpha: 0.08)
+                      : Colors.white.withValues(alpha: 0.55),
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
                     color: isDark ? Colors.white12 : Colors.black12,
@@ -578,10 +578,10 @@ class _BlindPromptStudioModalState extends State<BlindPromptStudioModal>
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(
                     color: isSelected
-                        ? accentColor.withOpacity(0.20)
+                        ? accentColor.withValues(alpha: 0.20)
                         : (isDark
-                            ? Colors.white.withOpacity(0.06)
-                            : Colors.white.withOpacity(0.60)),
+                            ? Colors.white.withValues(alpha: 0.06)
+                            : Colors.white.withValues(alpha: 0.60)),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
                       color: isSelected ? accentColor : (isDark ? Colors.white12 : Colors.black12),
@@ -653,10 +653,10 @@ class _BlindPromptStudioModalState extends State<BlindPromptStudioModal>
                         const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
                     decoration: BoxDecoration(
                       color: isSelected
-                          ? accentColor.withOpacity(0.20)
+                          ? accentColor.withValues(alpha: 0.20)
                           : (isDark
-                              ? Colors.white.withOpacity(0.06)
-                              : Colors.white.withOpacity(0.60)),
+                              ? Colors.white.withValues(alpha: 0.06)
+                              : Colors.white.withValues(alpha: 0.60)),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
                         color: isSelected ? accentColor : (isDark ? Colors.white12 : Colors.black12),
@@ -730,10 +730,10 @@ class _BlindPromptStudioModalState extends State<BlindPromptStudioModal>
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(
                     color: isSelected
-                        ? accentColor.withOpacity(0.20)
+                        ? accentColor.withValues(alpha: 0.20)
                         : (isDark
-                            ? Colors.white.withOpacity(0.06)
-                            : Colors.white.withOpacity(0.60)),
+                            ? Colors.white.withValues(alpha: 0.06)
+                            : Colors.white.withValues(alpha: 0.60)),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
                       color: isSelected ? accentColor : (isDark ? Colors.white12 : Colors.black12),
@@ -813,8 +813,8 @@ class _BlindPromptStudioModalState extends State<BlindPromptStudioModal>
               ),
               filled: true,
               fillColor: isDark
-                  ? Colors.white.withOpacity(0.08)
-                  : Colors.white.withOpacity(0.70),
+                  ? Colors.white.withValues(alpha: 0.08)
+                  : Colors.white.withValues(alpha: 0.70),
               contentPadding:
                   const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               suffixIcon: ValueListenableBuilder<TextEditingValue>(
@@ -914,8 +914,8 @@ class _BlindPromptStudioModalState extends State<BlindPromptStudioModal>
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   color: isDark
-                      ? Colors.white.withOpacity(0.08)
-                      : Colors.white.withOpacity(0.70),
+                      ? Colors.white.withValues(alpha: 0.08)
+                      : Colors.white.withValues(alpha: 0.70),
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
                     color: isDark ? Colors.white12 : Colors.black12,
@@ -1017,8 +1017,8 @@ class _BlindPromptStudioModalState extends State<BlindPromptStudioModal>
               ),
               filled: true,
               fillColor: isDark
-                  ? Colors.white.withOpacity(0.08)
-                  : Colors.white.withOpacity(0.70),
+                  ? Colors.white.withValues(alpha: 0.08)
+                  : Colors.white.withValues(alpha: 0.70),
               contentPadding: const EdgeInsets.all(14),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16),
@@ -1068,10 +1068,10 @@ class _BlindPromptStudioModalState extends State<BlindPromptStudioModal>
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                   decoration: BoxDecoration(
                     color: isSelected
-                        ? accentColor.withOpacity(0.20)
+                        ? accentColor.withValues(alpha: 0.20)
                         : (isDark
-                            ? Colors.white.withOpacity(0.06)
-                            : Colors.white.withOpacity(0.60)),
+                            ? Colors.white.withValues(alpha: 0.06)
+                            : Colors.white.withValues(alpha: 0.60)),
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(
                       color: isSelected
@@ -1155,8 +1155,8 @@ class _BlindPromptStudioModalState extends State<BlindPromptStudioModal>
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 decoration: BoxDecoration(
                   color: isDark
-                      ? Colors.white.withOpacity(0.06)
-                      : Colors.white.withOpacity(0.60),
+                      ? Colors.white.withValues(alpha: 0.06)
+                      : Colors.white.withValues(alpha: 0.60),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
                       color: isDark ? Colors.white10 : Colors.black12),
@@ -1232,8 +1232,8 @@ class _BlindPromptStudioModalState extends State<BlindPromptStudioModal>
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   color: isDark
-                      ? Colors.white.withOpacity(0.07)
-                      : Colors.white.withOpacity(0.65),
+                      ? Colors.white.withValues(alpha: 0.07)
+                      : Colors.white.withValues(alpha: 0.65),
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
                       color: isDark ? Colors.white10 : Colors.black12),
@@ -1312,8 +1312,8 @@ class _BlindPromptStudioModalState extends State<BlindPromptStudioModal>
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
           color: isDark
-              ? Colors.white.withOpacity(0.06)
-              : Colors.white.withOpacity(0.55),
+              ? Colors.white.withValues(alpha: 0.06)
+              : Colors.white.withValues(alpha: 0.55),
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
             color: isDark ? Colors.white12 : Colors.black12,
@@ -1345,8 +1345,8 @@ class _BlindPromptStudioModalState extends State<BlindPromptStudioModal>
           color: isSelected
               ? accentColor
               : (isDark
-                  ? Colors.white.withOpacity(0.07)
-                  : Colors.white.withOpacity(0.60)),
+                  ? Colors.white.withValues(alpha: 0.07)
+                  : Colors.white.withValues(alpha: 0.60)),
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
             color: isSelected ? accentColor : Colors.transparent,
@@ -1387,7 +1387,7 @@ class _BlindPromptStudioModalState extends State<BlindPromptStudioModal>
                 height: 64,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: accentColor.withOpacity(0.14),
+                  color: accentColor.withValues(alpha: 0.14),
                 ),
                 alignment: Alignment.center,
                 child: const Text('📜', style: TextStyle(fontSize: 28)),
@@ -1428,8 +1428,8 @@ class _BlindPromptStudioModalState extends State<BlindPromptStudioModal>
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: isDark
-                ? Colors.white.withOpacity(0.08)
-                : Colors.white.withOpacity(0.65),
+                ? Colors.white.withValues(alpha: 0.08)
+                : Colors.white.withValues(alpha: 0.65),
             borderRadius: BorderRadius.circular(18),
             border: Border.all(color: isDark ? Colors.white10 : Colors.black12),
           ),
@@ -1476,8 +1476,8 @@ class _BlindPromptStudioModalState extends State<BlindPromptStudioModal>
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
                     color: isDark
-                        ? Colors.white.withOpacity(0.06)
-                        : Colors.white.withOpacity(0.85),
+                        ? Colors.white.withValues(alpha: 0.06)
+                        : Colors.white.withValues(alpha: 0.85),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Row(

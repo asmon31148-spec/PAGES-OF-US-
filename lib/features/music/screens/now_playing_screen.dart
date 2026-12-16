@@ -285,13 +285,13 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                         borderRadius: BorderRadius.circular(28),
                         boxShadow: [
                           BoxShadow(
-                            color: coverColor.withOpacity(0.35),
+                            color: coverColor.withValues(alpha: 0.35),
                             blurRadius: 36,
                             spreadRadius: 2,
                             offset: const Offset(0, 14),
                           ),
                           BoxShadow(
-                            color: Colors.black.withOpacity(0.6),
+                            color: Colors.black.withValues(alpha: 0.6),
                             blurRadius: 18,
                             offset: const Offset(0, 8),
                           ),
@@ -709,7 +709,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
           height: 100,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: Colors.black.withOpacity(0.4),
+            color: Colors.black.withValues(alpha: 0.4),
             border: Border.all(color: Colors.white24, width: 2),
           ),
           child: const Center(

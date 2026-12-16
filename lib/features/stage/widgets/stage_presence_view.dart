@@ -70,7 +70,7 @@ class StagePresenceView extends StatelessWidget {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
             side: BorderSide(
-              color: AppColors.terra.withOpacity(0.35),
+              color: AppColors.terra.withValues(alpha: 0.35),
               width: 1,
             ),
           ),
@@ -125,7 +125,7 @@ class StagePresenceView extends StatelessWidget {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
             side: BorderSide(
-              color: const Color(0xFFE07A5F).withOpacity(0.5),
+              color: const Color(0xFFE07A5F).withValues(alpha: 0.5),
               width: 1,
             ),
           ),
@@ -231,10 +231,13 @@ class StagePresenceView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = context.watch<ThemeProvider>().isDark;
+    final themeProv = context.watch<ThemeProvider>();
+    final isDark = themeProv.isDark;
     final authProvider = context.watch<AuthProvider>();
     final stageProvider = context.watch<StageProvider>();
-    final worldProvider = context.watch<WorldProvider>();
+    final partnerWeather = context.select<WorldProvider, dynamic>(
+      (w) => w.partnerWeather,
+    );
 
     final user = authProvider.user;
     final partner = authProvider.partner;
@@ -244,7 +247,6 @@ class StagePresenceView extends StatelessWidget {
     final isPulsing = stageProvider.isPulsing;
 
     // Atmospheric living glow reflecting partner's sky
-    final partnerWeather = worldProvider.partnerWeather;
     Color skyGlow = Colors.transparent;
     if (partnerWeather != null) {
       if ((partnerWeather.weatherCode >= 51 && partnerWeather.weatherCode <= 67) ||
@@ -257,7 +259,7 @@ class StagePresenceView extends StatelessWidget {
       }
     }
 
-    final palette = context.watch<ThemeProvider>().currentPalette;
+    final palette = themeProv.currentPalette;
     final isHelloSent = isPulsing;
 
     return EditorialCard(
@@ -623,7 +625,7 @@ class StagePresenceView extends StatelessWidget {
                             height: 60,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: AppColors.sageLight.withOpacity(0.12),
+                              color: AppColors.sageLight.withValues(alpha: 0.12),
                               border: Border.all(
                                 color: AppColors.sageLight,
                                 style: BorderStyle.solid,
@@ -831,7 +833,7 @@ class _StagePulseBeaconState extends State<StagePulseBeacon>
                 if (!isPulsing)
                   Builder(
                     builder: (ctx) {
-                      final pal = ctx.watch<ThemeProvider>().currentPalette;
+                      final pal = ctx.read<ThemeProvider>().currentPalette;
                       if (pal.surfaceStyle == ThemeSurfaceStyle.kawaiiBlush) {
                         return CustomPaint(
                           size: const Size(68, 68),
@@ -869,7 +871,7 @@ class _StagePulseBeaconState extends State<StagePulseBeacon>
                     turns: _rotationAnimation,
                     child: Builder(
                       builder: (ctx) {
-                        final pal = ctx.watch<ThemeProvider>().currentPalette;
+                        final pal = ctx.read<ThemeProvider>().currentPalette;
                         final accent = pal.accentColor;
                         return Container(
                           width: 52,
@@ -944,7 +946,7 @@ class _PulseRipplePainter extends CustomPainter {
       final opacity = ((1.0 - curved) * 0.65).clamp(0.0, 1.0);
 
       final strokePaint = Paint()
-        ..color = color.withOpacity(opacity * (1.0 - (i * 0.2)))
+        ..color = color.withValues(alpha: opacity * (1.0 - (i * 0.2)))
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.2 + (1.0 - curved) * 1.5;
 
@@ -954,7 +956,7 @@ class _PulseRipplePainter extends CustomPainter {
       if (i == 0 && curved < 0.5) {
         final glowPaint = Paint()
           ..color =
-              color.withOpacity((0.14 * (1.0 - curved * 2)).clamp(0.0, 1.0))
+              color.withValues(alpha: (0.14 * (1.0 - curved * 2)).clamp(0.0, 1.0))
           ..style = PaintingStyle.fill;
         canvas.drawCircle(center, radius, glowPaint);
       }

@@ -520,9 +520,9 @@ class _NewVaultScreenState extends State<NewVaultScreen> {
                   style: const TextStyle(color: Colors.white, fontSize: 16),
                   decoration: InputDecoration(
                     hintText: 'E.g., Our First Paris Trip',
-                    hintStyle: TextStyle(color: Colors.white.withOpacity(0.35)),
+                    hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.35)),
                     helperText: 'Give this vault a meaningful name',
-                    helperStyle: TextStyle(color: Colors.white.withOpacity(0.4), fontSize: 12),
+                    helperStyle: TextStyle(color: Colors.white.withValues(alpha: 0.4), fontSize: 12),
                     enabledBorder: const UnderlineInputBorder(
                       borderSide: BorderSide(color: Colors.white24),
                     ),
@@ -590,7 +590,7 @@ class _NewVaultScreenState extends State<NewVaultScreen> {
                     decoration: InputDecoration(
                       border: InputBorder.none,
                       hintText: 'Write your private note, letter, or vows to be sealed inside this vault...',
-                      hintStyle: TextStyle(color: Colors.white.withOpacity(0.35), fontSize: 13),
+                      hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.35), fontSize: 13),
                     ),
                   ),
                 ),
@@ -659,7 +659,7 @@ class _NewVaultScreenState extends State<NewVaultScreen> {
                   decoration: BoxDecoration(
                     color: const Color(0xFF1F1A2C),
                     borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: const Color(0xFFD4AF37).withOpacity(0.4)),
+                    border: Border.all(color: const Color(0xFFD4AF37).withValues(alpha: 0.4)),
                   ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -693,7 +693,7 @@ class _NewVaultScreenState extends State<NewVaultScreen> {
     return Text(
       title,
       style: TextStyle(
-        color: Colors.white.withOpacity(0.55),
+        color: Colors.white.withValues(alpha: 0.55),
         fontSize: 11,
         fontWeight: FontWeight.w700,
         letterSpacing: 1.2,
@@ -1040,7 +1040,7 @@ class _NewVaultScreenState extends State<NewVaultScreen> {
                       const SizedBox(height: 4),
                       Text(
                         'Add photos',
-                        style: TextStyle(color: Colors.white.withOpacity(0.65), fontSize: 10),
+                        style: TextStyle(color: Colors.white.withValues(alpha: 0.65), fontSize: 10),
                       ),
                     ],
                   ),
@@ -1210,7 +1210,7 @@ class _NewVaultScreenState extends State<NewVaultScreen> {
             style: const TextStyle(color: Colors.white, fontSize: 16, letterSpacing: 4),
             decoration: InputDecoration(
               hintText: 'Enter 4-6 digit secret PIN',
-              hintStyle: TextStyle(color: Colors.white.withOpacity(0.35), letterSpacing: 1),
+              hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.35), letterSpacing: 1),
               counterText: '',
               filled: true,
               fillColor: const Color(0xFF16141F),
@@ -1273,7 +1273,7 @@ class _NewVaultScreenState extends State<NewVaultScreen> {
                   Text(
                     subtitle,
                     style: TextStyle(
-                      color: Colors.white.withOpacity(0.4),
+                      color: Colors.white.withValues(alpha: 0.4),
                       fontSize: 11.5,
                     ),
                   ),
@@ -1406,7 +1406,7 @@ class _NewVaultScreenState extends State<NewVaultScreen> {
               _buildMusicChip('birds', '🐦 Morning Birds'),
               ActionChip(
                 backgroundColor: (_selectedDownloadedSongTitle != null)
-                    ? const Color(0xFFD4AF37).withOpacity(0.2)
+                    ? const Color(0xFFD4AF37).withValues(alpha: 0.2)
                     : const Color(0xFF1E1A29),
                 side: BorderSide(
                   color: (_selectedDownloadedSongTitle != null)
@@ -1429,11 +1429,11 @@ class _NewVaultScreenState extends State<NewVaultScreen> {
                 onPressed: _pickDownloadedMusic,
               ),
               ActionChip(
-                backgroundColor: (_backgroundSong == 'custom' || (_backgroundSong != null && _backgroundSong!.startsWith('http')))
-                    ? const Color(0xFFD4AF37).withOpacity(0.2)
+                backgroundColor: (_backgroundSong == 'custom' || (_backgroundSong.startsWith('http')))
+                    ? const Color(0xFFD4AF37).withValues(alpha: 0.2)
                     : const Color(0xFF1E1A29),
                 side: BorderSide(
-                  color: (_backgroundSong == 'custom' || (_backgroundSong != null && _backgroundSong!.startsWith('http')))
+                  color: (_backgroundSong == 'custom' || (_backgroundSong.startsWith('http')))
                       ? const Color(0xFFD4AF37)
                       : Colors.white12,
                 ),
@@ -1441,11 +1441,11 @@ class _NewVaultScreenState extends State<NewVaultScreen> {
                 label: Text(
                   _customAudioFile != null
                       ? 'Custom: ${p.basename(_customAudioFile!.path)} ✓'
-                      : (_backgroundSong != null && _backgroundSong!.startsWith('http')
+                      : (_backgroundSong.startsWith('http')
                           ? 'Custom Song Saved ✓'
                           : '+ Upload Custom Song'),
                   style: TextStyle(
-                    color: (_backgroundSong == 'custom' || (_backgroundSong != null && _backgroundSong!.startsWith('http')))
+                    color: (_backgroundSong == 'custom' || (_backgroundSong.startsWith('http')))
                         ? const Color(0xFFD4AF37)
                         : Colors.white70,
                     fontSize: 12,
@@ -1494,7 +1494,7 @@ class _NewVaultScreenState extends State<NewVaultScreen> {
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
-                    style: TextStyle(color: Colors.white.withOpacity(0.45), fontSize: 11.5),
+                    style: TextStyle(color: Colors.white.withValues(alpha: 0.45), fontSize: 11.5),
                   ),
                 ],
               ),

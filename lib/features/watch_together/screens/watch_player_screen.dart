@@ -1633,7 +1633,7 @@ class _WatchPlayerScreenState extends State<WatchPlayerScreen> with WidgetsBindi
             decoration: BoxDecoration(
               color: AppColors.darkSurface,
               borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: AppColors.terra.withOpacity(0.4), width: 1.5),
+              border: Border.all(color: AppColors.terra.withValues(alpha: 0.4), width: 1.5),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -1665,7 +1665,7 @@ class _WatchPlayerScreenState extends State<WatchPlayerScreen> with WidgetsBindi
                       hintText: 'Add a quick note for your ticket stub (optional)...',
                       hintStyle: const TextStyle(fontSize: 11.5, color: Colors.white38),
                       filled: true,
-                      fillColor: Colors.white.withOpacity(0.08),
+                      fillColor: Colors.white.withValues(alpha: 0.08),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
@@ -1702,9 +1702,9 @@ class _WatchPlayerScreenState extends State<WatchPlayerScreen> with WidgetsBindi
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
                     decoration: BoxDecoration(
-                      color: AppColors.sage.withOpacity(0.18),
+                      color: AppColors.sage.withValues(alpha: 0.18),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.sage.withOpacity(0.5)),
+                      border: Border.all(color: AppColors.sage.withValues(alpha: 0.5)),
                     ),
                     child: const Row(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -1773,7 +1773,7 @@ class _WatchPlayerScreenState extends State<WatchPlayerScreen> with WidgetsBindi
                       await _leavePlayerAndRoom();
                     },
                     style: OutlinedButton.styleFrom(
-                      side: BorderSide(color: Colors.white.withOpacity(0.3)),
+                      side: BorderSide(color: Colors.white.withValues(alpha: 0.3)),
                       foregroundColor: Colors.white70,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                     ),
@@ -1834,9 +1834,9 @@ class _WatchPlayerScreenState extends State<WatchPlayerScreen> with WidgetsBindi
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
         decoration: BoxDecoration(
-          color: Colors.black.withOpacity(0.85),
+          color: Colors.black.withValues(alpha: 0.85),
           borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: AppColors.terra.withOpacity(0.85), width: 1.5),
+          border: Border.all(color: AppColors.terra.withValues(alpha: 0.85), width: 1.5),
         ),
         child: const Row(
           mainAxisSize: MainAxisSize.min,
@@ -1878,16 +1878,16 @@ class _WatchPlayerScreenState extends State<WatchPlayerScreen> with WidgetsBindi
           ),
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
-            color: Colors.black.withOpacity(0.88),
+            color: Colors.black.withValues(alpha: 0.88),
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppColors.terra.withOpacity(0.7), width: 1.3),
+            border: Border.all(color: AppColors.terra.withValues(alpha: 0.7), width: 1.3),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               CircleAvatar(
                 radius: 12,
-                backgroundColor: AppColors.terra.withOpacity(0.3),
+                backgroundColor: AppColors.terra.withValues(alpha: 0.3),
                 backgroundImage: avatar.isNotEmpty ? CachedNetworkImageProvider(avatar) : null,
                 child: avatar.isEmpty
                     ? Text(
@@ -2038,7 +2038,7 @@ class _WatchPlayerScreenState extends State<WatchPlayerScreen> with WidgetsBindi
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.08),
+                  color: Colors.white.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: const Text(
@@ -2153,9 +2153,9 @@ class _WatchPlayerScreenState extends State<WatchPlayerScreen> with WidgetsBindi
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                             decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.10),
+                              color: Colors.white.withValues(alpha: 0.10),
                               borderRadius: BorderRadius.circular(20),
-                              border: Border.all(color: Colors.white.withOpacity(0.18)),
+                              border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
@@ -2384,7 +2384,7 @@ class _WatchPlayerScreenState extends State<WatchPlayerScreen> with WidgetsBindi
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(
-                  color: Colors.black.withOpacity(0.75),
+                  color: Colors.black.withValues(alpha: 0.75),
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(color: Colors.white24),
                 ),

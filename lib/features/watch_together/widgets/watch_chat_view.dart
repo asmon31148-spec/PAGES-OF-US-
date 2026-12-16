@@ -165,8 +165,8 @@ class _WatchChatViewState extends State<WatchChatView> {
                           padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
                             color: isSelected
-                                ? AppColors.terra.withOpacity(0.25)
-                                : (isDark ? Colors.white.withOpacity(0.06) : Colors.black.withOpacity(0.04)),
+                                ? AppColors.terra.withValues(alpha: 0.25)
+                                : (isDark ? Colors.white.withValues(alpha: 0.06) : Colors.black.withValues(alpha: 0.04)),
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
                               color: isSelected ? AppColors.terra : Colors.transparent,
@@ -200,11 +200,11 @@ class _WatchChatViewState extends State<WatchChatView> {
     final isDark = Theme.of(context).brightness == Brightness.dark || widget.isLandscape;
 
     final containerBg = widget.isLandscape
-        ? Colors.black.withOpacity(0.60)
-        : (isDark ? AppColors.darkSurface.withOpacity(0.9) : AppColors.lightSurface.withOpacity(0.95));
+        ? Colors.black.withValues(alpha: 0.60)
+        : (isDark ? AppColors.darkSurface.withValues(alpha: 0.9) : AppColors.lightSurface.withValues(alpha: 0.95));
 
     final borderColor = widget.isLandscape
-        ? Colors.white.withOpacity(0.12)
+        ? Colors.white.withValues(alpha: 0.12)
         : (isDark ? AppColors.darkBorder : AppColors.lightBorder);
 
     final displayCount = widget.totalCount > widget.messages.length
@@ -251,7 +251,7 @@ class _WatchChatViewState extends State<WatchChatView> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
                       decoration: BoxDecoration(
-                        color: AppColors.terra.withOpacity(0.15),
+                        color: AppColors.terra.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Text(
@@ -333,19 +333,19 @@ class _WatchChatViewState extends State<WatchChatView> {
                                   color: isReaction
                                       ? Colors.transparent
                                       : (isMe
-                                          ? AppColors.terra.withOpacity(0.85)
+                                          ? AppColors.terra.withValues(alpha: 0.85)
                                           : (isDark
-                                              ? Colors.white.withOpacity(0.12)
-                                              : Colors.black.withOpacity(0.06))),
+                                              ? Colors.white.withValues(alpha: 0.12)
+                                              : Colors.black.withValues(alpha: 0.06))),
                                   borderRadius: BorderRadius.circular(14),
                                   border: isReaction
                                       ? null
                                       : Border.all(
                                           color: isMe
-                                              ? AppColors.terra.withOpacity(0.3)
+                                              ? AppColors.terra.withValues(alpha: 0.3)
                                               : (isDark
-                                                  ? Colors.white.withOpacity(0.08)
-                                                  : Colors.black.withOpacity(0.08)),
+                                                  ? Colors.white.withValues(alpha: 0.08)
+                                                  : Colors.black.withValues(alpha: 0.08)),
                                         ),
                                 ),
                                 child: Column(
@@ -420,8 +420,8 @@ class _WatchChatViewState extends State<WatchChatView> {
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
                       color: isDark
-                          ? Colors.white.withOpacity(0.08)
-                          : Colors.black.withOpacity(0.06),
+                          ? Colors.white.withValues(alpha: 0.08)
+                          : Colors.black.withValues(alpha: 0.06),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
@@ -445,7 +445,7 @@ class _WatchChatViewState extends State<WatchChatView> {
                     height: 36,
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     decoration: BoxDecoration(
-                      color: isDark ? Colors.black.withOpacity(0.3) : Colors.white,
+                      color: isDark ? Colors.black.withValues(alpha: 0.3) : Colors.white,
                       borderRadius: BorderRadius.circular(18),
                       border: Border.all(color: borderColor),
                     ),
@@ -502,7 +502,7 @@ class _WatchChatViewState extends State<WatchChatView> {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: AppColors.terra,
-        border: Border.all(color: AppColors.terra.withOpacity(0.6), width: 0.8),
+        border: Border.all(color: AppColors.terra.withValues(alpha: 0.6), width: 0.8),
       ),
       child: ClipOval(
         child: avatarUrl != null && avatarUrl.isNotEmpty

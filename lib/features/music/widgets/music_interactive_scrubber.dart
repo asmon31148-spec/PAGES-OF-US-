@@ -57,7 +57,7 @@ class _MusicInteractiveScrubberState extends State<MusicInteractiveScrubber> {
             activeTrackColor: widget.activeColor,
             inactiveTrackColor: widget.inactiveColor,
             thumbColor: widget.activeColor,
-            overlayColor: widget.activeColor.withOpacity(0.18),
+            overlayColor: widget.activeColor.withValues(alpha: 0.18),
             thumbShape: RoundSliderThumbShape(
               enabledThumbRadius: _isDragging ? 7.5 : 5.5,
               elevation: 3,

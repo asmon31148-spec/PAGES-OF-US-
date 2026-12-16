@@ -345,7 +345,7 @@ class _StageMemoryHeroCardState extends State<StageMemoryHeroCard> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
-                  color: (feed.isNotEmpty ? feed[_currentIndex % feed.length].tagColor : AppColors.rose).withOpacity(0.14),
+                  color: (feed.isNotEmpty ? feed[_currentIndex % feed.length].tagColor : AppColors.rose).withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
@@ -726,7 +726,7 @@ class _StageMemoryHeroCardState extends State<StageMemoryHeroCard> {
             height: 130,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              border: Border.all(color: accentColor.withOpacity(0.14), width: 1.2),
+              border: Border.all(color: accentColor.withValues(alpha: 0.14), width: 1.2),
             ),
           ),
           Container(
@@ -734,7 +734,7 @@ class _StageMemoryHeroCardState extends State<StageMemoryHeroCard> {
             height: 90,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              border: Border.all(color: accentColor.withOpacity(0.22), width: 1.2),
+              border: Border.all(color: accentColor.withValues(alpha: 0.22), width: 1.2),
             ),
           ),
           Container(
@@ -742,8 +742,8 @@ class _StageMemoryHeroCardState extends State<StageMemoryHeroCard> {
             height: 52,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              border: Border.all(color: accentColor.withOpacity(0.38), width: 1.2),
-              color: accentColor.withOpacity(0.08),
+              border: Border.all(color: accentColor.withValues(alpha: 0.38), width: 1.2),
+              color: accentColor.withValues(alpha: 0.08),
             ),
           ),
           // Central tether pulse beacon
@@ -761,7 +761,7 @@ class _StageMemoryHeroCardState extends State<StageMemoryHeroCard> {
             child: Icon(
               Icons.explore_rounded,
               size: 72,
-              color: accentColor.withOpacity(0.14),
+              color: accentColor.withValues(alpha: 0.14),
             ),
           ),
         ],
@@ -784,7 +784,7 @@ class _StageMemoryHeroCardState extends State<StageMemoryHeroCard> {
             height: 120,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              border: Border.all(color: accentColor.withOpacity(0.16), width: 1.2),
+              border: Border.all(color: accentColor.withValues(alpha: 0.16), width: 1.2),
             ),
           ),
           Container(
@@ -792,14 +792,14 @@ class _StageMemoryHeroCardState extends State<StageMemoryHeroCard> {
             height: 80,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              border: Border.all(color: accentColor.withOpacity(0.28), width: 1.2),
+              border: Border.all(color: accentColor.withValues(alpha: 0.28), width: 1.2),
             ),
           ),
           // Star icon
           Icon(
             Icons.stars_rounded,
             size: 64,
-            color: accentColor.withOpacity(0.42),
+            color: accentColor.withValues(alpha: 0.42),
           ),
           // Sparkle elements
           Positioned(
@@ -808,7 +808,7 @@ class _StageMemoryHeroCardState extends State<StageMemoryHeroCard> {
             child: Text(
               '✦',
               style: TextStyle(
-                color: const Color(0xFFFFD54F).withOpacity(0.85),
+                color: const Color(0xFFFFD54F).withValues(alpha: 0.85),
                 fontSize: 18,
               ),
             ),
@@ -820,7 +820,7 @@ class _StageMemoryHeroCardState extends State<StageMemoryHeroCard> {
               '✨',
               style: TextStyle(
                 fontSize: 16,
-                color: Colors.white.withOpacity(0.75),
+                color: Colors.white.withValues(alpha: 0.75),
               ),
             ),
           ),
@@ -830,7 +830,7 @@ class _StageMemoryHeroCardState extends State<StageMemoryHeroCard> {
             child: Text(
               '⋆',
               style: TextStyle(
-                color: accentColor.withOpacity(0.75),
+                color: accentColor.withValues(alpha: 0.75),
                 fontSize: 20,
               ),
             ),
@@ -847,7 +847,7 @@ class _StageMemoryHeroCardState extends State<StageMemoryHeroCard> {
       child: Icon(
         Icons.push_pin_rounded,
         size: 72,
-        color: accentColor.withOpacity(0.16),
+        color: accentColor.withValues(alpha: 0.16),
       ),
     );
   }
@@ -859,7 +859,7 @@ class _StageMemoryHeroCardState extends State<StageMemoryHeroCard> {
       child: Icon(
         Icons.hourglass_top_rounded,
         size: 72,
-        color: accentColor.withOpacity(0.16),
+        color: accentColor.withValues(alpha: 0.16),
       ),
     );
   }
@@ -871,7 +871,7 @@ class _StageMemoryHeroCardState extends State<StageMemoryHeroCard> {
       child: Icon(
         Icons.favorite_rounded,
         size: 72,
-        color: accentColor.withOpacity(0.16),
+        color: accentColor.withValues(alpha: 0.16),
       ),
     );
   }

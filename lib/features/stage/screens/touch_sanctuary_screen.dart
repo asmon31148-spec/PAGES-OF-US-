@@ -166,7 +166,7 @@ class _TouchSanctuaryScreenState extends State<TouchSanctuaryScreen>
     final space = authProvider.space;
     final partner = authProvider.partner;
     final effectiveSpaceId = space?.id ?? user?.spaceId ?? '';
-    final partnerNickname = partner?.nickname?.isNotEmpty == true ? partner!.nickname! : 'Partner';
+    final partnerNickname = partner?.nickname.isNotEmpty == true ? partner!.nickname : 'Partner';
 
     final partnerTouch = stageProvider.partnerTouchPoint;
     final isPartnerTouching = stageProvider.isPartnerTouching;
@@ -298,7 +298,7 @@ class _TouchSanctuaryScreenState extends State<TouchSanctuaryScreen>
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       decoration: BoxDecoration(
-        color: const Color(0xFF14121E).withOpacity(0.92),
+        color: const Color(0xFF14121E).withValues(alpha: 0.92),
         borderRadius: BorderRadius.circular(28),
         border: Border.all(color: Colors.white.withValues(alpha: 0.14), width: 1.0),
       ),
@@ -315,8 +315,8 @@ class _TouchSanctuaryScreenState extends State<TouchSanctuaryScreen>
               height: 36,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Colors.white.withOpacity(0.07),
-                border: Border.all(color: Colors.white.withOpacity(0.08)),
+                color: Colors.white.withValues(alpha: 0.07),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
               ),
               child: const Icon(
                 Icons.arrow_back_ios_new_rounded,
@@ -333,7 +333,7 @@ class _TouchSanctuaryScreenState extends State<TouchSanctuaryScreen>
               height: 38,
               padding: const EdgeInsets.all(3),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.06),
+                color: Colors.white.withValues(alpha: 0.06),
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Row(
@@ -434,11 +434,11 @@ class _TouchSanctuaryScreenState extends State<TouchSanctuaryScreen>
         height: 36,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: Colors.white.withOpacity(0.08),
+          color: Colors.white.withValues(alpha: 0.08),
           border: Border.all(
             color: isPartnerTouching
                 ? const Color(0xFF10B981)
-                : Colors.white.withOpacity(0.12),
+                : Colors.white.withValues(alpha: 0.12),
             width: isPartnerTouching ? 1.5 : 1.0,
           ),
         ),
@@ -611,7 +611,7 @@ class _TouchSanctuaryScreenState extends State<TouchSanctuaryScreen>
                         'Move freely across the screen with $partnerNickname ✦',
                         style: TextStyle(
                           fontSize: 12,
-                          color: Colors.white.withOpacity(0.6),
+                          color: Colors.white.withValues(alpha: 0.6),
                         ),
                       ),
                     ],
@@ -655,13 +655,13 @@ class _TouchSanctuaryScreenState extends State<TouchSanctuaryScreen>
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
         decoration: BoxDecoration(
-          color: const Color(0xFF14121E).withOpacity(0.92),
+          color: const Color(0xFF14121E).withValues(alpha: 0.92),
           borderRadius: BorderRadius.circular(24),
           border: Border.all(
             color: _isColliding
                 ? const Color(0xFFFF2D55)
                 : (isPartnerTouching
-                    ? const Color(0xFF00E5FF).withOpacity(0.5)
+                    ? const Color(0xFF00E5FF).withValues(alpha: 0.5)
                     : Colors.white.withValues(alpha: 0.12)),
           ),
         ),
@@ -782,7 +782,7 @@ class _TouchSanctuaryScreenState extends State<TouchSanctuaryScreen>
 
               final newStroke = DrawingStroke(
                 points: optimizedPoints,
-                colorValue: _selectedColor.value,
+                colorValue: _selectedColor.toARGB32(),
                 strokeWidth: _selectedWidth,
                 tool: _selectedTool,
                 isPartner: false,
@@ -828,7 +828,7 @@ class _TouchSanctuaryScreenState extends State<TouchSanctuaryScreen>
                   Icon(
                     Icons.auto_awesome_rounded,
                     size: 40,
-                    color: const Color(0xFF00E5FF).withOpacity(0.35),
+                    color: const Color(0xFF00E5FF).withValues(alpha: 0.35),
                   ),
                   const SizedBox(height: 14),
                   const Text(
@@ -844,7 +844,7 @@ class _TouchSanctuaryScreenState extends State<TouchSanctuaryScreen>
                     'Draw glowing messages with $partnerNickname in real-time ✦',
                     style: TextStyle(
                       fontSize: 12,
-                      color: Colors.white.withOpacity(0.6),
+                      color: Colors.white.withValues(alpha: 0.6),
                     ),
                   ),
                 ],
@@ -868,15 +868,15 @@ class _TouchSanctuaryScreenState extends State<TouchSanctuaryScreen>
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                     decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.55),
+                      color: Colors.black.withValues(alpha: 0.55),
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: Colors.white.withOpacity(0.14)),
+                      border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
                     ),
                     child: Text(
                       '$who drew • ${DateFormat('MMM d, h:mm a').format(dt)}',
                       style: TextStyle(
                         fontSize: 10.5,
-                        color: Colors.white.withOpacity(0.85),
+                        color: Colors.white.withValues(alpha: 0.85),
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -897,7 +897,7 @@ class _TouchSanctuaryScreenState extends State<TouchSanctuaryScreen>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: const Color(0xFF14121E).withOpacity(0.94),
+        color: const Color(0xFF14121E).withValues(alpha: 0.94),
         borderRadius: BorderRadius.circular(26),
         border: Border.all(color: Colors.white.withValues(alpha: 0.14), width: 1.0),
       ),
@@ -919,7 +919,7 @@ class _TouchSanctuaryScreenState extends State<TouchSanctuaryScreen>
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF43F5E).withOpacity(0.15),
+                        color: const Color(0xFFF43F5E).withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: const Row(
@@ -965,9 +965,9 @@ class _TouchSanctuaryScreenState extends State<TouchSanctuaryScreen>
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.08),
+                color: Colors.white.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.white.withOpacity(0.1)),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
               ),
               child: const Row(
                 mainAxisSize: MainAxisSize.min,
@@ -1033,7 +1033,7 @@ class _TouchSanctuaryScreenState extends State<TouchSanctuaryScreen>
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: AppColors.terra.withOpacity(0.18),
+                      color: AppColors.terra.withValues(alpha: 0.18),
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(Icons.brush_rounded, size: 16, color: AppColors.terra),
@@ -1069,16 +1069,16 @@ class _TouchSanctuaryScreenState extends State<TouchSanctuaryScreen>
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.06),
+                    color: Colors.white.withValues(alpha: 0.06),
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: Colors.white.withOpacity(0.08)),
+                    border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
                   ),
                   child: Row(
                     children: [
                       Container(
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
-                          color: AppColors.terra.withOpacity(0.2),
+                          color: AppColors.terra.withValues(alpha: 0.2),
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(Icons.person_rounded, color: AppColors.terra, size: 18),
@@ -1099,7 +1099,7 @@ class _TouchSanctuaryScreenState extends State<TouchSanctuaryScreen>
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                     decoration: BoxDecoration(
-                                      color: AppColors.terra.withOpacity(0.25),
+                                      color: AppColors.terra.withValues(alpha: 0.25),
                                       borderRadius: BorderRadius.circular(8),
                                     ),
                                     child: Text(
@@ -1138,16 +1138,16 @@ class _TouchSanctuaryScreenState extends State<TouchSanctuaryScreen>
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF43F5E).withOpacity(0.12),
+                    color: const Color(0xFFF43F5E).withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: const Color(0xFFF43F5E).withOpacity(0.25)),
+                    border: Border.all(color: const Color(0xFFF43F5E).withValues(alpha: 0.25)),
                   ),
                   child: Row(
                     children: [
                       Container(
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF43F5E).withOpacity(0.2),
+                          color: const Color(0xFFF43F5E).withValues(alpha: 0.2),
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(Icons.delete_sweep_rounded, color: Color(0xFFF43F5E), size: 18),
@@ -1168,7 +1168,7 @@ class _TouchSanctuaryScreenState extends State<TouchSanctuaryScreen>
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFFF43F5E).withOpacity(0.25),
+                                      color: const Color(0xFFF43F5E).withValues(alpha: 0.25),
                                       borderRadius: BorderRadius.circular(8),
                                     ),
                                     child: Text(
@@ -1213,7 +1213,7 @@ class _TouchSanctuaryScreenState extends State<TouchSanctuaryScreen>
         duration: const Duration(milliseconds: 180),
         padding: EdgeInsets.symmetric(horizontal: isSelected ? 8 : 6, vertical: 6),
         decoration: BoxDecoration(
-          color: isSelected ? activeColor.withOpacity(0.25) : Colors.transparent,
+          color: isSelected ? activeColor.withValues(alpha: 0.25) : Colors.transparent,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: isSelected ? activeColor : Colors.transparent,
@@ -1358,9 +1358,9 @@ class _TouchSanctuaryScreenState extends State<TouchSanctuaryScreen>
                         padding: const EdgeInsets.all(22),
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: const Color(0xFFF43F5E).withOpacity(0.12),
+                          color: const Color(0xFFF43F5E).withValues(alpha: 0.12),
                           border: Border.all(
-                            color: const Color(0xFFF43F5E).withOpacity(0.3),
+                            color: const Color(0xFFF43F5E).withValues(alpha: 0.3),
                           ),
                         ),
                         child: Transform.scale(
@@ -1385,7 +1385,7 @@ class _TouchSanctuaryScreenState extends State<TouchSanctuaryScreen>
                       Text(
                         'Every touch ripples softly to $partnerNickname ✦',
                         style: TextStyle(
-                          color: Colors.white.withOpacity(0.6),
+                          color: Colors.white.withValues(alpha: 0.6),
                           fontSize: 13,
                         ),
                       ),
@@ -1403,7 +1403,7 @@ class _TouchSanctuaryScreenState extends State<TouchSanctuaryScreen>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFF14121E).withOpacity(0.88),
+        color: const Color(0xFF14121E).withValues(alpha: 0.88),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: accent.withValues(alpha: 0.40), width: 1.0),
       ),
@@ -1413,7 +1413,7 @@ class _TouchSanctuaryScreenState extends State<TouchSanctuaryScreen>
             padding: const EdgeInsets.all(7),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: accent.withOpacity(0.15),
+              color: accent.withValues(alpha: 0.15),
             ),
             child: Icon(icon, color: accent, size: 20),
           ),
@@ -1525,7 +1525,7 @@ class _FullScreenThumbKissPainter extends CustomPainter {
     final auraPaint = Paint()
       ..style = PaintingStyle.fill
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 14)
-      ..color = baseColor.withOpacity(0.5);
+      ..color = baseColor.withValues(alpha: 0.5);
     canvas.drawCircle(center, auraRadius, auraPaint);
 
     // B. Single delicate breathing wave ring
@@ -1534,7 +1534,7 @@ class _FullScreenThumbKissPainter extends CustomPainter {
     final ringPaint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.4
-      ..color = baseColor.withOpacity(ringAlpha * 0.45);
+      ..color = baseColor.withValues(alpha: ringAlpha * 0.45);
     canvas.drawCircle(center, ringRadius, ringPaint);
 
     // C. Clean Luminous Core
@@ -1555,14 +1555,14 @@ class _FullScreenThumbKissPainter extends CustomPainter {
     final bloomPaint = Paint()
       ..style = PaintingStyle.fill
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 16)
-      ..color = const Color(0xFFFF2D55).withOpacity(0.5 * bloomAlpha);
+      ..color = const Color(0xFFFF2D55).withValues(alpha: 0.5 * bloomAlpha);
     canvas.drawCircle(midPoint, bloomRadius, bloomPaint);
 
     // Golden halo ring
     final haloPaint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.8 * (1.0 - collisionVal)
-      ..color = const Color(0xFFFFD700).withOpacity(bloomAlpha * 0.7);
+      ..color = const Color(0xFFFFD700).withValues(alpha: bloomAlpha * 0.7);
     canvas.drawCircle(midPoint, bloomRadius * 1.1, haloPaint);
 
     // Mini glowing heart centered right where thumbs meet
@@ -1570,7 +1570,7 @@ class _FullScreenThumbKissPainter extends CustomPainter {
       canvas,
       midPoint,
       14.0 + (collisionVal * 3.0),
-      Colors.white.withOpacity(0.95),
+      Colors.white.withValues(alpha: 0.95),
     );
 
     // Delicate star sparks orbiting closely
@@ -1583,7 +1583,7 @@ class _FullScreenThumbKissPainter extends CustomPainter {
       );
       final sparkPaint = Paint()
         ..color = (i % 2 == 0 ? Colors.white : const Color(0xFFFFD700))
-            .withOpacity(bloomAlpha * 0.85);
+            .withValues(alpha: bloomAlpha * 0.85);
       canvas.drawCircle(sparkOffset, 2.0 * bloomAlpha, sparkPaint);
     }
   }
@@ -1608,7 +1608,7 @@ class _FullScreenThumbKissPainter extends CustomPainter {
     final glow = Paint()
       ..style = PaintingStyle.fill
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5)
-      ..color = const Color(0xFFFF2D55).withOpacity(0.6);
+      ..color = const Color(0xFFFF2D55).withValues(alpha: 0.6);
     canvas.drawPath(path, glow);
 
     final core = Paint()
@@ -1653,12 +1653,12 @@ class _FullScreenGlowDrawingPainter extends CustomPainter {
       final ringPaint = Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.5
-        ..color = Colors.white.withOpacity(0.85);
+        ..color = Colors.white.withValues(alpha: 0.85);
       canvas.drawCircle(eraserPoint!, 18.0, ringPaint);
 
       final fillPaint = Paint()
         ..style = PaintingStyle.fill
-        ..color = const Color(0xFFF43F5E).withOpacity(0.18);
+        ..color = const Color(0xFFF43F5E).withValues(alpha: 0.18);
       canvas.drawCircle(eraserPoint!, 18.0, fillPaint);
     }
   }
@@ -1685,7 +1685,7 @@ class _FullScreenGlowDrawingPainter extends CustomPainter {
     if (tool == 'stardust') {
       final sparkPaint = Paint()
         ..style = PaintingStyle.fill
-        ..color = color.withOpacity(0.8);
+        ..color = color.withValues(alpha: 0.8);
 
       for (int i = 0; i < points.length; i += 2) {
         final p = Offset(points[i].x * size.width, points[i].y * size.height);
@@ -1698,7 +1698,7 @@ class _FullScreenGlowDrawingPainter extends CustomPainter {
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round
         ..strokeWidth = width + 6.0
-        ..color = color.withOpacity(0.35);
+        ..color = color.withValues(alpha: 0.35);
       canvas.drawPath(path, glowPaint);
 
       // Crisp Core Line
@@ -1740,7 +1740,7 @@ class _FullScreenWaterRipplePainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = (2.2 * fade).clamp(0.6, 2.8)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.5)
-        ..color = const Color(0xFFF43F5E).withOpacity(fade * 0.65);
+        ..color = const Color(0xFFF43F5E).withValues(alpha: fade * 0.65);
       canvas.drawCircle(ripple.position, r1, p1);
 
       // 2. Secondary refraction wave following closely behind
@@ -1751,7 +1751,7 @@ class _FullScreenWaterRipplePainter extends CustomPainter {
         final p2 = Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = (1.4 * subFade).clamp(0.4, 2.0)
-          ..color = const Color(0xFFFF8FA3).withOpacity(subFade * 0.38);
+          ..color = const Color(0xFFFF8FA3).withValues(alpha: subFade * 0.38);
         canvas.drawCircle(ripple.position, r2, p2);
       }
 
@@ -1760,13 +1760,13 @@ class _FullScreenWaterRipplePainter extends CustomPainter {
         final dropAlpha = (1.0 - (progress / 0.35)).clamp(0.0, 1.0);
         final dropPaint = Paint()
           ..style = PaintingStyle.fill
-          ..color = Colors.white.withOpacity(dropAlpha * 0.85);
+          ..color = Colors.white.withValues(alpha: dropAlpha * 0.85);
         canvas.drawCircle(ripple.position, 3.5 * dropAlpha, dropPaint);
 
         final glowPaint = Paint()
           ..style = PaintingStyle.fill
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6)
-          ..color = const Color(0xFFF43F5E).withOpacity(dropAlpha * 0.5);
+          ..color = const Color(0xFFF43F5E).withValues(alpha: dropAlpha * 0.5);
         canvas.drawCircle(ripple.position, 12.0 * dropAlpha, glowPaint);
       }
     }

@@ -26,8 +26,8 @@ class GlassTokens {
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
     colors: [
-      Colors.white.withOpacity(0.45),
-      Colors.white.withOpacity(0.12),
+      Colors.white.withValues(alpha: 0.45),
+      Colors.white.withValues(alpha: 0.12),
     ],
   );
 
@@ -38,7 +38,7 @@ class GlassTokens {
 
   // Soft floating shadow
   static final BoxShadow softShadow = BoxShadow(
-    color: Colors.black.withOpacity(0.25),
+    color: Colors.black.withValues(alpha: 0.25),
     blurRadius: 24,
     offset: const Offset(0, 8),
   );

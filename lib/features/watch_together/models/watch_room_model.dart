@@ -1,5 +1,3 @@
-/// Models for the Watch Together real-time local sync feature.
-import 'package:flutter/foundation.dart';
 
 class WatchMember {
   final String uid;
