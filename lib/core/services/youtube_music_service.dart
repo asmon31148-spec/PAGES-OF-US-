@@ -326,6 +326,22 @@ class YoutubeMusicService {
   // In-memory cache for audio stream URLs (valid across session)
   final Map<String, String> _streamCache = {};
   final Map<String, DateTime> _streamCacheTime = {};
+  List<String>? _cachedInvidiousHosts;
+  DateTime? _cachedInvidiousAt;
+  String? _lastWorkingInvidiousHost;
+
+  static const List<String> _fallbackInvidiousHosts = [
+    'https://yt.chocolatemoo53.com',
+    'https://inv.nadeko.net',
+    'https://invidious.nerdvpn.de',
+    'https://yewtu.be',
+  ];
+
+  static const List<String> _pipedAudioHosts = [
+    'https://pipedapi.kavin.rocks',
+    'https://api.piped.private.coffee',
+    'https://pipedapi.adminforge.de',
+  ];
 
   /// Checks whether an audio stream URL is active and unexpired
   static bool isStreamFresh(String url) {
@@ -365,26 +381,64 @@ class YoutubeMusicService {
         .replaceAll('&nbsp;', ' ');
   }
 
-  /// Filter out spam duplicates so every result has a unique, distinct title
+  /// Filter out exact duplicates while preserving non-ASCII titles and distinct artists/versions.
   List<YoutubeTrack> _deduplicateTracks(List<YoutubeTrack> tracks) {
-    final seenTitles = <String>{};
+    final seenIds = <String>{};
+    final seenKeys = <String>{};
     final unique = <YoutubeTrack>[];
+    final nonWord = RegExp(r'[^\p{L}\p{N}\s]', unicode: true);
 
     for (final t in tracks) {
+      if (!seenIds.add(t.id)) continue;
       final cleanTitle = t.title
           .toLowerCase()
-          .replaceAll(RegExp(r'\([^)]*\)'), '')
-          .replaceAll(RegExp(r'\[[^\]]*\]'), '')
-          .replaceAll(RegExp(r'[^\w\s]'), '')
+          .replaceAll(nonWord, ' ')
+          .replaceAll(RegExp(r'\s+'), ' ')
+          .trim();
+      final primaryArtist = t.artist
+          .split(RegExp(r'[,&•]'))
+          .first
+          .toLowerCase()
+          .replaceAll(nonWord, ' ')
+          .replaceAll(RegExp(r'\s+'), ' ')
           .trim();
 
-      // Only allow unique song titles - never repeat identical titles!
-      if (!seenTitles.contains(cleanTitle) && cleanTitle.isNotEmpty) {
-        seenTitles.add(cleanTitle);
+      final key = cleanTitle.isEmpty
+          ? t.id
+          : '$cleanTitle|${primaryArtist.isEmpty ? 'unknown' : primaryArtist}';
+      if (seenKeys.add(key)) {
         unique.add(t);
       }
     }
     return unique;
+  }
+
+  /// Finds the best matching 320kbps JioSaavn studio track for fallback playback.
+  Future<YoutubeTrack?> searchSaavnMatch(String title, String artist) async {
+    final cleanTitle = title
+        .replaceAll(RegExp(r'\([^)]*\)|\[[^\]]*\]'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    if (cleanTitle.isEmpty) return null;
+    final cleanArtist = artist
+        .replaceAll(RegExp(r'\s*-\s*Topic$', caseSensitive: false), '')
+        .split(RegExp(r'[,&]'))
+        .first
+        .trim();
+    final query = cleanArtist.isNotEmpty &&
+            !cleanArtist.toLowerCase().contains('youtube')
+        ? '$cleanTitle $cleanArtist'
+        : cleanTitle;
+    try {
+      final results = await _searchSaavn(query).timeout(const Duration(seconds: 5));
+      if (results.isEmpty) return null;
+      final ranked = rankSearchResults(results, query);
+      final best = ranked.first;
+      if (best.audioStreamUrl != null && best.audioStreamUrl!.isNotEmpty) {
+        return best;
+      }
+    } catch (_) {}
+    return null;
   }
 
   /// Upgrades small thumbnail URLs from YouTube Music / JioSaavn / YouTube to crisp HD covers.
@@ -565,9 +619,21 @@ class YoutubeMusicService {
         }
       }
       if (matched == terms.length) s += 30;
+      // Penalize compilation jukeboxes, status clips, or dance covers unless user asked for them
+      if (!qLower.contains('jukebox') &&
+          !qLower.contains('nonstop') &&
+          (titleL.contains('jukebox') || titleL.contains('nonstop'))) {
+        s -= 25;
+      }
+      if (!qLower.contains('dance') && titleL.contains('dance cover')) {
+        s -= 18;
+      }
+      if (!qLower.contains('status') && titleL.contains('whatsapp status')) {
+        s -= 25;
+      }
       // Only break ties in favor of instant 320kbps Saavn stream when relevance is high
       if (t.id.startsWith('saavn_') && matched >= (terms.length + 1) ~/ 2) {
-        s += 4;
+        s += 6;
       }
       return s;
     }
@@ -854,7 +920,16 @@ class YoutubeMusicService {
       }
     }
 
-    // 3. Fallback: YouTube Explode stream manifest
+    // 2. Race fast direct InnerTube (/player), live Invidious APIs, and Piped in parallel.
+    // Using Future.any-style completion via Completer returns the first verified playable URL immediately.
+    final fastRace = await _raceFastAudioExtractors(trackId);
+    if (fastRace != null && fastRace.isNotEmpty) {
+      _streamCache[trackId] = fastRace;
+      _streamCacheTime[trackId] = DateTime.now();
+      return fastRace;
+    }
+
+    // 3. Final fallback: YouTube Explode stream manifest
     try {
       final manifest = await _client.videos.streamsClient.getManifest(
         trackId,
@@ -863,7 +938,7 @@ class YoutubeMusicService {
           YoutubeApiClient.androidVr,
           YoutubeApiClient.safari,
         ],
-      ).timeout(const Duration(seconds: 8));
+      ).timeout(const Duration(seconds: 7));
 
       final mp4Streams = manifest.audioOnly.where(
         (s) =>
@@ -888,6 +963,285 @@ class YoutubeMusicService {
       } catch (_) {}
       _yt = null;
       return null;
+    }
+  }
+
+  /// Fast direct InnerTube /youtubei/v1/player resolution (ANDROID_VR + IOS in parallel).
+  /// Resolves audio-only MP4/M4A streams, HLS live streams, or muxed MP4 fallbacks in ~500ms.
+  Future<String?> _resolveViaDirectInnerTubePlayer(String videoId) async {
+    const iosUa = 'com.google.ios.youtube/19.45.4 (iPhone16,2; U; CPU iOS 18_1_0 like Mac OS X)';
+    const vrUa =
+        'com.google.android.apps.youtube.vr.oculus/1.56.21 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1)';
+
+    Future<String?> queryClient({
+      required Map<String, dynamic> clientPayload,
+      required String ua,
+    }) async {
+      try {
+        final res = await http
+            .post(
+              Uri.parse('https://www.youtube.com/youtubei/v1/player'),
+              headers: {'Content-Type': 'application/json', 'User-Agent': ua},
+              body: jsonEncode({
+                'videoId': videoId,
+                'context': {'client': clientPayload},
+              }),
+            )
+            .timeout(const Duration(seconds: 5));
+        if (res.statusCode != 200) return null;
+        final json = jsonDecode(res.body) as Map<String, dynamic>;
+        if (json['playabilityStatus']?['status'] != 'OK') return null;
+
+        final streamingData = json['streamingData'] as Map<String, dynamic>?;
+        if (streamingData == null) return null;
+
+        final candidates = <String>[];
+
+        // 1. Prefer audio-only adaptive formats (audio/mp4 AAC/M4A first)
+        final adaptive = (streamingData['adaptiveFormats'] as List?)
+                ?.whereType<Map>()
+                .where((f) => (f['mimeType']?.toString() ?? '').startsWith('audio/'))
+                .toList() ??
+            [];
+        adaptive.sort((a, b) {
+          final aMp4 = (a['mimeType']?.toString() ?? '').contains('audio/mp4') ? 1 : 0;
+          final bMp4 = (b['mimeType']?.toString() ?? '').contains('audio/mp4') ? 1 : 0;
+          if (bMp4 != aMp4) return bMp4.compareTo(aMp4);
+          return ((b['bitrate'] as num?)?.toInt() ?? 0)
+              .compareTo((a['bitrate'] as num?)?.toInt() ?? 0);
+        });
+        for (final f in adaptive.take(3)) {
+          final u = f['url']?.toString();
+          if (u != null && u.isNotEmpty) candidates.add(u);
+        }
+
+        // 2. HLS manifest (essential for live radio/24-7 streams like Lofi Girl)
+        final hlsUrl = streamingData['hlsManifestUrl']?.toString();
+        if (hlsUrl != null && hlsUrl.isNotEmpty) {
+          candidates.add(hlsUrl);
+        }
+
+        // 3. Muxed MP4 fallback
+        final formats = (streamingData['formats'] as List?)?.whereType<Map>().toList() ?? [];
+        for (final f in formats.take(2)) {
+          final u = f['url']?.toString();
+          if (u != null && u.isNotEmpty) candidates.add(u);
+        }
+
+        for (final url in candidates) {
+          if (await _probeUrlPlayable(url, ua)) return url;
+        }
+      } catch (e) {
+        debugPrint('[YoutubeMusicService] InnerTube player error ($videoId): $e');
+      }
+      return null;
+    }
+
+    final results = await Future.wait<String?>([
+      queryClient(
+        ua: vrUa,
+        clientPayload: const {
+          'clientName': 'ANDROID_VR',
+          'clientVersion': '1.56.21',
+          'androidSdkVersion': 32,
+          'hl': 'en',
+          'gl': 'US',
+        },
+      ),
+      queryClient(
+        ua: iosUa,
+        clientPayload: const {
+          'clientName': 'IOS',
+          'clientVersion': '19.45.4',
+          'deviceMake': 'Apple',
+          'deviceModel': 'iPhone16,2',
+          'osName': 'iPhone',
+          'osVersion': '18.1.0',
+          'hl': 'en',
+          'gl': 'US',
+        },
+      ),
+    ]);
+    return results.firstWhere((u) => u != null && u.isNotEmpty, orElse: () => null);
+  }
+
+  Future<String?> _firstNonNull(
+    Iterable<Future<String?>> futures, {
+    Duration timeout = const Duration(seconds: 7),
+  }) async {
+    final list = futures.toList();
+    if (list.isEmpty) return null;
+    final completer = Completer<String?>();
+    var remaining = list.length;
+    for (final f in list) {
+      f.then((url) {
+        if (!completer.isCompleted && url != null && url.isNotEmpty) {
+          completer.complete(url);
+        }
+      }).catchError((_) {}).whenComplete(() {
+        remaining--;
+        if (remaining == 0 && !completer.isCompleted) {
+          completer.complete(null);
+        }
+      });
+    }
+    return completer.future.timeout(timeout, onTimeout: () => null);
+  }
+
+  Future<String?> _raceFastAudioExtractors(String videoId) {
+    return _firstNonNull([
+      _resolveViaDirectInnerTubePlayer(videoId),
+      _tryInvidiousAudioStreams(videoId),
+      _tryPipedAudioStreams(videoId),
+    ]);
+  }
+
+  Future<List<String>> _getInvidiousHosts() async {
+    if (_cachedInvidiousHosts != null &&
+        _cachedInvidiousAt != null &&
+        DateTime.now().difference(_cachedInvidiousAt!).inMinutes < 30) {
+      return _cachedInvidiousHosts!;
+    }
+    final hosts = <String>[..._fallbackInvidiousHosts];
+    try {
+      final res = await http.get(
+        Uri.parse('https://api.invidious.io/instances.json?sort_by=type,users'),
+        headers: const {'User-Agent': 'Mozilla/5.0'},
+      ).timeout(const Duration(seconds: 4));
+      if (res.statusCode == 200) {
+        final decoded = jsonDecode(res.body);
+        if (decoded is List) {
+          final discovered = <String>[];
+          for (final item in decoded) {
+            if (item is List && item.length >= 2 && item[1] is Map) {
+              final meta = item[1] as Map;
+              if (meta['api'] == true &&
+                  meta['type'] == 'https' &&
+                  meta['uri'] is String) {
+                discovered.add(meta['uri'] as String);
+              }
+            }
+          }
+          for (final d in discovered) {
+            if (!hosts.contains(d)) {
+              hosts.add(d);
+            }
+          }
+        }
+      }
+    } catch (_) {}
+    if (_lastWorkingInvidiousHost != null) {
+      hosts.remove(_lastWorkingInvidiousHost);
+      hosts.insert(0, _lastWorkingInvidiousHost!);
+    }
+    _cachedInvidiousHosts = hosts.take(5).toList();
+    _cachedInvidiousAt = DateTime.now();
+    return _cachedInvidiousHosts!;
+  }
+
+  Future<String?> _tryInvidiousAudioStreams(String videoId) async {
+    const ua =
+        'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+    final hosts = await _getInvidiousHosts();
+    final checks = hosts.take(5).map((host) async {
+      try {
+        final res = await http.get(
+          Uri.parse('$host/api/v1/videos/$videoId'),
+          headers: const {'User-Agent': ua},
+        ).timeout(const Duration(seconds: 5));
+        if (res.statusCode != 200) return null;
+        final data = jsonDecode(res.body);
+        if (data is! Map<String, dynamic>) return null;
+        final adaptive = data['adaptiveFormats'];
+        if (adaptive is! List) return null;
+
+        final audioFormats = adaptive
+            .whereType<Map>()
+            .where((f) =>
+                (f['type']?.toString() ?? '').startsWith('audio/') &&
+                (f['url']?.toString() ?? '').startsWith('http'))
+            .toList();
+        if (audioFormats.isEmpty) return null;
+
+        audioFormats.sort((a, b) {
+          final aMp4 = (a['type']?.toString() ?? '').contains('mp4') ? 1 : 0;
+          final bMp4 = (b['type']?.toString() ?? '').contains('mp4') ? 1 : 0;
+          if (bMp4 != aMp4) return bMp4.compareTo(aMp4);
+          final aBit = int.tryParse(a['bitrate']?.toString() ?? '0') ?? 0;
+          final bBit = int.tryParse(b['bitrate']?.toString() ?? '0') ?? 0;
+          return bBit.compareTo(aBit);
+        });
+
+        for (final fmt in audioFormats.take(2)) {
+          final candidateUrl = fmt['url']?.toString();
+          if (candidateUrl == null || candidateUrl.isEmpty) continue;
+          if (await _probeUrlPlayable(candidateUrl, ua)) {
+            _lastWorkingInvidiousHost = host;
+            return candidateUrl;
+          }
+        }
+      } catch (_) {}
+      return null;
+    });
+    return _firstNonNull(checks, timeout: const Duration(seconds: 6));
+  }
+
+  Future<String?> _tryPipedAudioStreams(String videoId) async {
+    const ua =
+        'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+    final checks = _pipedAudioHosts.map((host) async {
+      try {
+        final res = await http.get(
+          Uri.parse('$host/streams/$videoId'),
+          headers: const {'User-Agent': ua},
+        ).timeout(const Duration(seconds: 4));
+        if (res.statusCode != 200) return null;
+        final data = jsonDecode(res.body);
+        if (data is! Map<String, dynamic>) return null;
+        final audioStreams = data['audioStreams'];
+        if (audioStreams is! List || audioStreams.isEmpty) return null;
+
+        final valid = audioStreams
+            .whereType<Map>()
+            .where((f) => (f['url']?.toString() ?? '').startsWith('http'))
+            .toList();
+        if (valid.isEmpty) return null;
+
+        valid.sort((a, b) {
+          final aMp4 = (a['mimeType']?.toString() ?? '').contains('mp4') ? 1 : 0;
+          final bMp4 = (b['mimeType']?.toString() ?? '').contains('mp4') ? 1 : 0;
+          if (bMp4 != aMp4) return bMp4.compareTo(aMp4);
+          final aBit = (a['bitrate'] as num?)?.toInt() ?? 0;
+          final bBit = (b['bitrate'] as num?)?.toInt() ?? 0;
+          return bBit.compareTo(aBit);
+        });
+
+        final bestUrl = valid.first['url']?.toString();
+        if (bestUrl == null || bestUrl.isEmpty) return null;
+        if (await _probeUrlPlayable(bestUrl, ua)) {
+          return bestUrl;
+        }
+      } catch (_) {}
+      return null;
+    });
+    return _firstNonNull(checks, timeout: const Duration(seconds: 5));
+  }
+
+  Future<bool> _probeUrlPlayable(String url, String ua) async {
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 3);
+    try {
+      final req = await client.getUrl(Uri.parse(url));
+      req.followRedirects = true;
+      req.headers.set('User-Agent', ua);
+      req.headers.set(HttpHeaders.rangeHeader, 'bytes=0-1023');
+      final res = await req.close().timeout(const Duration(seconds: 3));
+      final ok = res.statusCode == 200 || res.statusCode == 206;
+      await res.drain<void>();
+      return ok;
+    } catch (_) {
+      return false;
+    } finally {
+      client.close(force: true);
     }
   }
 

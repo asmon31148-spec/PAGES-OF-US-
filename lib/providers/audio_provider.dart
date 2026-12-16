@@ -986,11 +986,22 @@ class AudioProvider extends ChangeNotifier {
 
         if ((freshUrl == null || freshUrl.isEmpty) && song.title.isNotEmpty) {
           try {
-            final searchResults = await YoutubeMusicService.instance.search('${song.title} ${song.artist}'.trim());
-            if (searchResults.isNotEmpty) {
-              freshUrl = searchResults.first.audioStreamUrl;
-              if (freshUrl == null || freshUrl.isEmpty) {
-                freshUrl = await YoutubeMusicService.instance.getAudioStreamUrl(searchResults.first.id);
+            final saavnMatch = await YoutubeMusicService.instance
+                .searchSaavnMatch(song.title, song.artist);
+            if (saavnMatch != null &&
+                saavnMatch.audioStreamUrl != null &&
+                saavnMatch.audioStreamUrl!.isNotEmpty) {
+              freshUrl = saavnMatch.audioStreamUrl;
+            } else {
+              final searchResults = await YoutubeMusicService.instance
+                  .search('${song.title} ${song.artist}'.trim());
+              for (final candidate in searchResults.take(3)) {
+                final u = candidate.audioStreamUrl ??
+                    await YoutubeMusicService.instance.getAudioStreamUrl(candidate.id);
+                if (u != null && u.isNotEmpty) {
+                  freshUrl = u;
+                  break;
+                }
               }
             }
           } catch (_) {}
@@ -1027,7 +1038,7 @@ class AudioProvider extends ChangeNotifier {
 
       final targetSource = _resolveSource(playUrl, isLocal: false);
       await _songPlayer.setVolume(1.0);
-      await _songPlayer.play(targetSource);
+      await _songPlayer.play(targetSource).timeout(const Duration(seconds: 12));
       if (_playbackSpeed != 1.0) {
         unawaited(_songPlayer.setPlaybackRate(_playbackSpeed).catchError((_) {}));
       }
@@ -1053,10 +1064,15 @@ class AudioProvider extends ChangeNotifier {
       try {
         final song = currentSong;
         final trackId = song.youtubeId ?? song.id;
-        final freshUrl = await YoutubeMusicService.instance.getAudioStreamUrl(
+        String? freshUrl = await YoutubeMusicService.instance.getAudioStreamUrl(
           trackId,
           forceRefresh: true,
         );
+        if ((freshUrl == null || freshUrl.isEmpty) && song.title.isNotEmpty) {
+          final saavnMatch = await YoutubeMusicService.instance
+              .searchSaavnMatch(song.title, song.artist);
+          freshUrl = saavnMatch?.audioStreamUrl;
+        }
 
         if (sessionId != _playSessionId) return;
 
@@ -1066,7 +1082,9 @@ class AudioProvider extends ChangeNotifier {
             _songs[currentIdx] = song.copyWith(audioUrl: freshUrl);
           }
           await _songPlayer.setVolume(1.0);
-          await _songPlayer.play(UrlSource(freshUrl));
+          await _songPlayer
+              .play(UrlSource(freshUrl))
+              .timeout(const Duration(seconds: 12));
 
           if (sessionId != _playSessionId) return;
 
