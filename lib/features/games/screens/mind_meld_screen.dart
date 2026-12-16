@@ -621,34 +621,43 @@ class _MindMeldScreenState extends State<MindMeldScreen> {
                                       ),
                                     ),
                                     Expanded(
-                                      child: Row(
-                                        mainAxisAlignment: MainAxisAlignment.center,
-                                        children: [
-                                          Expanded(
-                                            child: Container(
-                                              height: 1.5,
-                                              color: pair.matched
-                                                  ? palette.accentColor
-                                                  : palette.crispBorderColor(isDark),
-                                            ),
-                                          ),
-                                          Padding(
-                                            padding: const EdgeInsets.symmetric(horizontal: 6),
-                                            child: Icon(
-                                              pair.matched ? Icons.favorite_rounded : Icons.link_off_rounded,
-                                              size: 16,
-                                              color: pair.matched ? palette.accentColor : palette.secondaryText,
-                                            ),
-                                          ),
-                                          Expanded(
-                                            child: Container(
-                                              height: 1.5,
-                                              color: pair.matched
-                                                  ? palette.accentColor
-                                                  : palette.crispBorderColor(isDark),
-                                            ),
-                                          ),
-                                        ],
+                                      child: Builder(
+                                        builder: (_) {
+                                          final isClose = !pair.matched &&
+                                              MindMeldMatcher.isCloseMatch(pair.myWord, pair.partnerWord);
+                                          final lineColor = pair.matched
+                                              ? palette.accentColor
+                                              : isClose
+                                                  ? const Color(0xFFF59E0B)
+                                                  : palette.crispBorderColor(isDark);
+                                          return Row(
+                                            mainAxisAlignment: MainAxisAlignment.center,
+                                            children: [
+                                              Expanded(
+                                                child: Container(height: 1.5, color: lineColor),
+                                              ),
+                                              Padding(
+                                                padding: const EdgeInsets.symmetric(horizontal: 6),
+                                                child: Icon(
+                                                  pair.matched
+                                                      ? Icons.favorite_rounded
+                                                      : isClose
+                                                          ? Icons.auto_awesome_rounded
+                                                          : Icons.link_off_rounded,
+                                                  size: 16,
+                                                  color: pair.matched
+                                                      ? palette.accentColor
+                                                      : isClose
+                                                          ? const Color(0xFFF59E0B)
+                                                          : palette.secondaryText,
+                                                ),
+                                              ),
+                                              Expanded(
+                                                child: Container(height: 1.5, color: lineColor),
+                                              ),
+                                            ],
+                                          );
+                                        },
                                       ),
                                     ),
                                     Expanded(

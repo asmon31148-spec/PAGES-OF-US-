@@ -136,6 +136,32 @@ class MindMeldMatcher {
           a.codeUnitAt(1) == b.codeUnitAt(1);
       if (samePrefix) return true;
     }
+
+    // Plural / singular & leading article normalization ("the stars" == "star")
+    String stem(String w) {
+      var res = w.replaceFirst(RegExp(r'^(the|a|an)\s+'), '');
+      if (res.length >= 5 && res.endsWith('es') && !res.endsWith('ses')) {
+        res = res.substring(0, res.length - 2);
+      } else if (res.length >= 4 && res.endsWith('s') && !res.endsWith('ss')) {
+        res = res.substring(0, res.length - 1);
+      }
+      return res;
+    }
+    if (stem(a) == stem(b)) return true;
+
+    return false;
+  }
+
+  /// Returns true when two non-matching answers share a word or are close enough
+  /// to offer a "Close Match" suggestion.
+  static bool isCloseMatch(String rawA, String rawB) {
+    final a = normalize(rawA);
+    final b = normalize(rawB);
+    if (a.isEmpty || b.isEmpty || a == b) return false;
+    final wordsA = a.split(' ').where((w) => w.length >= 3).toSet();
+    final wordsB = b.split(' ').where((w) => w.length >= 3).toSet();
+    if (wordsA.intersection(wordsB).isNotEmpty) return true;
+    if (a.length >= 5 && b.length >= 5 && levenshtein(a, b) <= 2) return true;
     return false;
   }
 

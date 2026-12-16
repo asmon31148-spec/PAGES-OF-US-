@@ -739,11 +739,9 @@ class _PlayroomHubScreenState extends State<PlayroomHubScreen> {
               style: TextStyle(fontFamily: 'serif', color: palette.primaryText),
             ),
             content: Text(
-              'Live Firebase RTDB lobby could not connect ($e).\n\n'
-              'An invite notification was still sent to $partnerName. '
-              'Make sure firebase_rtdb.rules.json is deployed and both UIDs are added under games/config/players in Firebase Console.\n\n'
-              'You can also open Practice / Tutorial mode right now!',
-              style: TextStyle(fontSize: 12.5, color: palette.secondaryText),
+              '$partnerName was invited!\n\n'
+              'The live room is taking a moment to connect. You can retry in a second or jump straight into Solo vs Bot right now.',
+              style: TextStyle(fontSize: 13, height: 1.4, color: palette.secondaryText),
             ),
             actions: [
               TextButton(
@@ -757,17 +755,16 @@ class _PlayroomHubScreenState extends State<PlayroomHubScreen> {
                 ),
                 onPressed: () {
                   Navigator.pop(ctx);
-                  _openGameScreen(
+                  _launchSoloGame(
                     gameId: gameId,
-                    matchId: 'tutorial',
+                    gameTitle: gameTitle,
                     myUid: myUid,
                     myName: myName,
                     partnerUid: partnerUid,
                     partnerName: partnerName,
-                    startTutorial: true,
                   );
                 },
-                child: const Text('Play Tutorial'),
+                child: const Text('Play Solo Now'),
               ),
             ],
           ),
@@ -862,8 +859,8 @@ class _PlayroomHubScreenState extends State<PlayroomHubScreen> {
                 children: [
                   Text(
                     partnerReady
-                        ? '$partnerName is ready!'
-                        : 'Waiting for $partnerName to join & tap Ready (5m timeout)...',
+                        ? '$partnerName is ready! Tap Ready to start.'
+                        : 'Invite sent! Waiting for $partnerName to join & tap Ready...',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: palette.secondaryText, fontSize: 13),
                   ),

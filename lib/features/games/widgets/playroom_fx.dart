@@ -227,27 +227,27 @@ class PlayroomRulesSheet extends StatelessWidget {
 
     final (title, bullets) = switch (gameId) {
       'heist' => (
-          'Heist · Quick Rules',
+          'Midnight Heist · How to Play',
           const [
-            (Icons.masks_rounded, 'Thief Goal', 'Secretly hide the treasure, reach it, and escape back to EXIT (0) before turn 15.'),
-            (Icons.flashlight_on_rounded, 'Guard Goal', 'Place 3 cameras, check rooms, and catch the Thief on the same room or door swap.'),
-            (Icons.auto_awesome_rounded, 'Mansion Modifiers', 'Each floor plan has a public modifier: Secret Passage, Echo Corridor, or Camera Blind Spot.'),
+            (Icons.masks_rounded, '1. Thief: Grab & Escape', 'Pick a secret room for the loot on turn 1, sneak 1 room per turn to grab it, and escape back to EXIT (0) before turn 15.'),
+            (Icons.flashlight_on_rounded, '2. Guard: Sweep & Catch', 'Scan rooms with your flashlight cone, place up to 3 security cameras, and catch the Thief on the same tile or doorway.'),
+            (Icons.bolt_rounded, '3. Tactical Tools', 'Decoy drops a 2-turn fake ping, Hide masks your trail, and Dash leaps 2 rooms in one turn.'),
           ],
         ),
       'mind_meld' => (
-          'Mind Meld · Quick Rules',
+          'Mind Meld · How to Play',
           const [
-            (Icons.psychology_rounded, 'Sync Goal', 'Both players lock a secret word for the same theme—match in as few attempts as possible.'),
-            (Icons.lightbulb_outline_rounded, 'Clues & Streaks', 'Using a clue costs 2 pts; matching on Attempt 1 twice in a row earns +5 Perfect Sync.'),
-            (Icons.favorite_rounded, 'Count It', 'In partner play, you can agree to count creative associations and teach your shared dictionary.'),
+            (Icons.psychology_rounded, '1. Read & Lock In', 'Both players see the same prompt and secretly lock in one word or short phrase.'),
+            (Icons.auto_awesome_rounded, '2. Exact & Close Melds', 'Exact/plural matches earn full points. Near-miss ideas can be scored as a Close Match (+50% pts).'),
+            (Icons.local_fire_department_rounded, '3. Telepathy Streak', 'Match on Attempt 1 twice in a row to trigger a +5 Telepathy Streak bonus!'),
           ],
         ),
       _ => (
-          'Territory Grid · Quick Rules',
+          'Territory Grid · How to Play',
           const [
-            (Icons.grid_on_rounded, 'Encirclement', 'Bracket opponent cells in a straight line between your new cell and an existing friendly cell to flip them.'),
-            (Icons.star_rounded, 'Treasures & Sprint', 'Golden ★ cells are worth 3× points. When ≤10 empty cells remain, Final Sprint doubles points (2×)!'),
-            (Icons.shield_rounded, 'Specials (1 each)', 'Shield protects a cell from flips/bombs; Bomb clears 4 neighbors; Spy reveals top 3 opponent threats.'),
+            (Icons.grid_on_rounded, '1. Trap & Flip Tiles', 'Tap an empty square to claim it. Trap opponent tiles in a straight line (row, column, or diagonal) between yours to flip them!'),
+            (Icons.star_rounded, '2. Combos & Crown Tiles', 'Form a 2×2 block or 4-in-a-row for +2 combo points. Golden ★ tiles pay 3×, and final turns spawn 2× Crown tiles!'),
+            (Icons.shield_rounded, '3. 3 Power Moves', 'Shield locks a tile safe, Bomb blasts 4 neighbors, and Spy highlights the top 3 threats.'),
           ],
         ),
     };

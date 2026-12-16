@@ -454,6 +454,12 @@ class TerritoryGameState {
       nextStreak[uid] = 0;
     }
 
+    // 2x2 territory fortress bonus (+1 combo pt) on tactical placement moves
+    if (flipped.isEmpty && _completesTwoByTwoBlock(nextBoard, cellIndex, uid)) {
+      nextCombos[uid] = (nextCombos[uid] ?? 0) + 1;
+      triggeredCombo = true;
+    }
+
     return _advanceTurn(
       nextBoard: nextBoard,
       nextSpecials: remainingSpecials,
@@ -463,6 +469,30 @@ class TerritoryGameState {
       flippedCells: flipped,
       triggeredCombo: triggeredCombo,
     );
+  }
+
+  static bool _completesTwoByTwoBlock(
+    List<TerritoryCell> board,
+    int cellIndex,
+    String uid,
+  ) {
+    const size = TerritoryConstants.boardSize;
+    final r = cellIndex ~/ size;
+    final c = cellIndex % size;
+    for (final dr in const [-1, 0]) {
+      for (final dc in const [-1, 0]) {
+        final r0 = r + dr;
+        final c0 = c + dc;
+        if (r0 < 0 || c0 < 0 || r0 + 1 >= size || c0 + 1 >= size) continue;
+        if (board[r0 * size + c0].ownerUid == uid &&
+            board[r0 * size + c0 + 1].ownerUid == uid &&
+            board[(r0 + 1) * size + c0].ownerUid == uid &&
+            board[(r0 + 1) * size + c0 + 1].ownerUid == uid) {
+          return true;
+        }
+      }
+    }
+    return false;
   }
 
   TerritoryMoveResult _advanceTurn({

@@ -964,22 +964,53 @@ class _TerritoryGridScreenState extends State<TerritoryGridScreen> {
 
               return GestureDetector(
                 onTap: () => _onCellTap(g, idx),
-                child: AnimatedContainer(
-                  duration: animDur,
-                  decoration: BoxDecoration(
-                    color: tileGrad == null ? tileBg : null,
-                    gradient: tileGrad,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: borderColor, width: borderWidth),
-                    boxShadow: isPreviewCenter && !reducedMotion
-                        ? [
-                            BoxShadow(
-                              color: palette.accentColor.withValues(alpha: 0.3),
-                              blurRadius: 6,
-                            ),
-                          ]
-                        : null,
+                child: TweenAnimationBuilder<double>(
+                  key: ValueKey('cell_${idx}_${cell.ownerUid ?? 'e'}_$isFlipped'),
+                  tween: Tween<double>(
+                    begin: (!reducedMotion && (isFlipped || isLastMove)) ? 0.0 : 1.0,
+                    end: 1.0,
                   ),
+                  duration: const Duration(milliseconds: 280),
+                  curve: Curves.easeOutBack,
+                  builder: (_, val, child) {
+                    if (reducedMotion || (!isFlipped && !isLastMove)) return child!;
+                    final angle = (1.0 - val) * (isFlipped ? 1.57 : 0.45);
+                    final scale = isLastMove ? (0.86 + 0.14 * val) : 1.0;
+                    return Transform(
+                      alignment: Alignment.center,
+                      transform: Matrix4.identity()
+                        ..setEntry(3, 2, 0.0015)
+                        ..rotateY(angle)
+                        ..scale(scale),
+                      child: child,
+                    );
+                  },
+                  child: AnimatedContainer(
+                    duration: animDur,
+                    decoration: BoxDecoration(
+                      color: tileGrad == null ? tileBg : null,
+                      gradient: tileGrad,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: borderColor, width: borderWidth),
+                      boxShadow: isPreviewCenter && !reducedMotion
+                          ? [
+                              BoxShadow(
+                                color: palette.accentColor.withValues(alpha: 0.35),
+                                blurRadius: 8,
+                              ),
+                            ]
+                          : (!cell.isEmpty && !reducedMotion)
+                              ? [
+                                  BoxShadow(
+                                    color: (cell.ownerUid == widget.myUid
+                                            ? palette.accentColor
+                                            : const Color(0xFF38BDF8))
+                                        .withValues(alpha: 0.16),
+                                    blurRadius: 4,
+                                  ),
+                                ]
+                              : null,
+                    ),
                   child: Stack(
                     alignment: Alignment.center,
                     children: [
@@ -1052,6 +1083,7 @@ class _TerritoryGridScreenState extends State<TerritoryGridScreen> {
                         ),
                     ],
                   ),
+                ),
                 ),
               );
             },

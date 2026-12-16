@@ -680,8 +680,22 @@ class _HeistScreenState extends State<HeistScreen> {
                       kind: _HeistIconKind.thief,
                       color: _hasTreasure ? const Color(0xFFD97706) : palette.accentColor,
                     ),
-                  if (isPatrol)
-                    _HeistVectorIcon(kind: _HeistIconKind.guard, color: const Color(0xFF38BDF8)),
+                  if (isPatrol) ...[
+                    Positioned.fill(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(4),
+                          gradient: RadialGradient(
+                            colors: [
+                              const Color(0xFF38BDF8).withValues(alpha: 0.28),
+                              Colors.transparent,
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    const _HeistVectorIcon(kind: _HeistIconKind.guard, color: Color(0xFF38BDF8)),
+                  ],
                   if (isCam)
                     const Positioned(
                       right: 2,
