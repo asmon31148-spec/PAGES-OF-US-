@@ -657,7 +657,7 @@ class AudioProvider extends ChangeNotifier {
       audioUrl: audioUrl,
       coverColor: const Color(0xFFD97706),
       isLocal: isLocal,
-      addedBy: 'YouTube Music',
+      addedBy: 'Sanctuary Audio',
       thumbnailUrl: track.thumbnailUrl,
     );
 
@@ -868,33 +868,108 @@ class AudioProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  void _hydrateCachedDiscoveryIfEmpty() {
+    if (_trendingTracks.isNotEmpty) return;
+    try {
+      final raw = LocalCacheService.prefs.getString('cached_discovery_feed_v1');
+      if (raw == null || raw.isEmpty) return;
+      final map = jsonDecode(raw);
+      if (map is! Map) return;
+      List<YoutubeTrack> parseList(String key) {
+        final list = map[key];
+        if (list is! List) return const [];
+        return list
+            .whereType<Map>()
+            .map((e) => YoutubeTrack.fromJson(Map<String, dynamic>.from(e)))
+            .toList();
+      }
+      _trendingTracks = parseList('trending');
+      _popularHindiTracks = parseList('hindi');
+      _popularEnglishTracks = parseList('english');
+      _discoverMixTracks = parseList('mix');
+    } catch (_) {}
+  }
+
   Future<void> loadDiscoveryFeed({bool forceRefresh = false}) async {
     unawaited(loadRecentlyPlayed());
+    _hydrateCachedDiscoveryIfEmpty();
     if (_isDiscoveryLoading) return;
     if (!forceRefresh &&
         _trendingTracks.isNotEmpty &&
         _lastDiscoveryFetchedAt != null &&
-        DateTime.now().difference(_lastDiscoveryFetchedAt!).inMinutes < 30) {
+        DateTime.now().difference(_lastDiscoveryFetchedAt!).inMinutes < 20) {
       return;
     }
 
-    _isDiscoveryLoading = true;
+    _isDiscoveryLoading = _trendingTracks.isEmpty;
     notifyListeners();
     try {
       final yt = YoutubeMusicService.instance;
+      final now = DateTime.now();
+      final daySeed = now.day + now.month * 31;
+      final hour = now.hour;
+
+      // Dynamic rotating trending + language + time-of-day queries seeded with user taste
+      const trendingPool = [
+        'Trending Hindi Romantic Songs 2026',
+        'Top Bollywood Love Hits 2026',
+        'Viral Indian Indie Songs 2026',
+      ];
+      const hindiPool = [
+        'Arijit Singh Atif Aslam Jubin Nautiyal Hits',
+        'Shreya Ghoshal Pritam Vishal Mishra Songs',
+        'Darshan Raval Armaan Malik Mohit Chauhan',
+      ];
+      const englishPool = [
+        'Ed Sheeran Taylor Swift Shawn Mendes Love',
+        'Billie Eilish Coldplay Bruno Mars Acoustic',
+        'The Weeknd Dua Lipa Lauv Chill Pop',
+      ];
+      final vibeQuery = (hour >= 6 && hour < 12)
+          ? 'Morning Acoustic Chill Hindi Indie'
+          : (hour >= 12 && hour < 17)
+              ? 'Feel Good Indie Pop Hindi Songs'
+              : (hour >= 17 && hour < 21)
+                  ? 'Sunset Drive Bollywood Lo-Fi'
+                  : 'Late Night Lofi Soulful Hindi';
+
+      String tasteHindi = hindiPool[daySeed % hindiPool.length];
+      if (_recentlyPlayed.isNotEmpty) {
+        final recent = _recentlyPlayed[daySeed % _recentlyPlayed.length];
+        if (recent.artist.trim().isNotEmpty &&
+            !recent.artist.toLowerCase().contains('youtube')) {
+          tasteHindi = '${recent.artist.split(',').first.trim()} best songs';
+        }
+      }
+
       final results = await Future.wait([
-        yt.search('Trending Hindi Romantic Songs 2026').catchError((_) => <YoutubeTrack>[]),
-        yt.search('Arijit Singh Atif Aslam Jubin Nautiyal Hits').catchError((_) => <YoutubeTrack>[]),
-        yt.search('Darshan Raval Vishal Mishra Armaan Malik').catchError((_) => <YoutubeTrack>[]),
-        yt.search('Ed Sheeran Taylor Swift Shawn Mendes Love').catchError((_) => <YoutubeTrack>[]),
-        yt.search('Billie Eilish Coldplay Bruno Mars Acoustic').catchError((_) => <YoutubeTrack>[]),
-        yt.search('Indie Lofi Chill Acoustic Hindi').catchError((_) => <YoutubeTrack>[]),
+        yt.search(trendingPool[daySeed % trendingPool.length]).catchError((_) => <YoutubeTrack>[]),
+        yt.search(tasteHindi).catchError((_) => <YoutubeTrack>[]),
+        yt.search(hindiPool[(daySeed + 1) % hindiPool.length]).catchError((_) => <YoutubeTrack>[]),
+        yt.search(englishPool[daySeed % englishPool.length]).catchError((_) => <YoutubeTrack>[]),
+        yt.search(vibeQuery).catchError((_) => <YoutubeTrack>[]),
       ]);
-      _trendingTracks = _curateDiverseTracks(results[0], limit: 12);
-      _popularHindiTracks = _curateDiverseTracks([...results[1], ...results[2]], limit: 12);
-      _popularEnglishTracks = _curateDiverseTracks([...results[3], ...results[4]], limit: 12);
-      _discoverMixTracks = _curateDiverseTracks(results[5], limit: 12);
+
+      final freshTrending = _curateDiverseTracks(results[0], limit: 12);
+      final freshHindi = _curateDiverseTracks([...results[1], ...results[2]], limit: 12);
+      final freshEnglish = _curateDiverseTracks(results[3], limit: 12);
+      final freshMix = _curateDiverseTracks(results[4], limit: 12);
+
+      if (freshTrending.isNotEmpty) _trendingTracks = freshTrending;
+      if (freshHindi.isNotEmpty) _popularHindiTracks = freshHindi;
+      if (freshEnglish.isNotEmpty) _popularEnglishTracks = freshEnglish;
+      if (freshMix.isNotEmpty) _discoverMixTracks = freshMix;
       _lastDiscoveryFetchedAt = DateTime.now();
+
+      unawaited(LocalCacheService.prefs.setString(
+        'cached_discovery_feed_v1',
+        jsonEncode({
+          'trending': _trendingTracks.map((t) => t.toJson()).toList(),
+          'hindi': _popularHindiTracks.map((t) => t.toJson()).toList(),
+          'english': _popularEnglishTracks.map((t) => t.toJson()).toList(),
+          'mix': _discoverMixTracks.map((t) => t.toJson()).toList(),
+        }),
+      ));
     } catch (_) {}
     _isDiscoveryLoading = false;
     notifyListeners();
@@ -994,20 +1069,28 @@ class AudioProvider extends ChangeNotifier {
         notifyListeners();
 
         final trackId = song.youtubeId ?? song.id;
-        String? freshUrl = await YoutubeMusicService.instance.getAudioStreamUrl(trackId);
+        final isShortMusic = !trackId.startsWith('saavn_') &&
+            song.title.isNotEmpty &&
+            song.durationSeconds > 0 &&
+            song.durationSeconds <= 480;
+        final saavnFuture = isShortMusic
+            ? YoutubeMusicService.instance
+                .searchSaavnMatch(song.title, song.artist)
+                .catchError((_) => null)
+            : Future<YoutubeTrack?>.value(null);
 
-        if ((freshUrl == null || freshUrl.isEmpty) && song.title.isNotEmpty) {
-          try {
-            final saavnMatch = await YoutubeMusicService.instance
-                .searchSaavnMatch(song.title, song.artist);
-            if (saavnMatch != null &&
-                saavnMatch.audioStreamUrl != null &&
-                saavnMatch.audioStreamUrl!.isNotEmpty) {
-              freshUrl = saavnMatch.audioStreamUrl;
-            } else {
+        String? freshUrl = await YoutubeMusicService.instance.getAudioStreamUrl(trackId);
+        if (freshUrl == null || freshUrl.isEmpty) {
+          final saavnMatch = await saavnFuture;
+          if (saavnMatch != null &&
+              saavnMatch.audioStreamUrl != null &&
+              saavnMatch.audioStreamUrl!.isNotEmpty) {
+            freshUrl = saavnMatch.audioStreamUrl;
+          } else if (song.title.isNotEmpty) {
+            try {
               final searchResults = await YoutubeMusicService.instance
                   .search('${song.title} ${song.artist}'.trim());
-              for (final candidate in searchResults.take(3)) {
+              for (final candidate in searchResults.take(2)) {
                 final u = candidate.audioStreamUrl ??
                     await YoutubeMusicService.instance.getAudioStreamUrl(candidate.id);
                 if (u != null && u.isNotEmpty) {
@@ -1015,8 +1098,8 @@ class AudioProvider extends ChangeNotifier {
                   break;
                 }
               }
-            }
-          } catch (_) {}
+            } catch (_) {}
+          }
         }
 
         if (sessionId != _playSessionId) return;
@@ -1457,7 +1540,7 @@ class AudioProvider extends ChangeNotifier {
       audioUrl: track.audioStreamUrl ?? '',
       coverColor: const Color(0xFFD97706),
       isLocal: false,
-      addedBy: 'YouTube Music',
+      addedBy: 'Sanctuary Audio',
       thumbnailUrl: track.thumbnailUrl,
     );
 

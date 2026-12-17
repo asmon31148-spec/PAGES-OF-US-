@@ -474,7 +474,17 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
                                     height: 118,
                                     color: palette.flatSurfaceColor(isDark),
                                     child: (song.thumbnailUrl != null && song.thumbnailUrl!.isNotEmpty)
-                                        ? CachedNetworkImage(imageUrl: song.thumbnailUrl!, fit: BoxFit.cover)
+                                        ? CachedNetworkImage(
+                                            imageUrl: song.thumbnailUrl!,
+                                            memCacheWidth: 240,
+                                            fadeInDuration: const Duration(milliseconds: 140),
+                                            fit: BoxFit.cover,
+                                            errorWidget: (_, __, ___) => Icon(
+                                              Icons.music_note_rounded,
+                                              color: palette.accentColor,
+                                              size: 36,
+                                            ),
+                                          )
                                         : Icon(Icons.music_note_rounded, color: palette.accentColor, size: 36),
                                   ),
                                 ),
@@ -556,7 +566,17 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
                                 child: ClipRRect(
                                   borderRadius: BorderRadius.circular(15),
                                   child: thumb.isNotEmpty
-                                      ? CachedNetworkImage(imageUrl: thumb, fit: BoxFit.cover)
+                                      ? CachedNetworkImage(
+                                          imageUrl: thumb,
+                                          memCacheWidth: 260,
+                                          fadeInDuration: const Duration(milliseconds: 140),
+                                          fit: BoxFit.cover,
+                                          errorWidget: (_, __, ___) => Icon(
+                                            mix['icon'] as IconData,
+                                            color: palette.accentColor,
+                                            size: 42,
+                                          ),
+                                        )
                                       : Icon(mix['icon'] as IconData, color: palette.accentColor, size: 42),
                                 ),
                               ),
@@ -665,6 +685,8 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
                                       if (thumb.isNotEmpty)
                                         CachedNetworkImage(
                                           imageUrl: thumb,
+                                          memCacheWidth: 280,
+                                          fadeInDuration: const Duration(milliseconds: 140),
                                           fit: BoxFit.cover,
                                           errorWidget: (_, __, ___) => Icon(
                                             st['icon'] as IconData,
@@ -896,7 +918,16 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
                                 height: 56,
                                 color: palette.flatSurfaceColor(isDark),
                                 child: track.thumbnailUrl.isNotEmpty
-                                    ? CachedNetworkImage(imageUrl: track.thumbnailUrl, fit: BoxFit.cover)
+                                    ? CachedNetworkImage(
+                                        imageUrl: track.thumbnailUrl,
+                                        memCacheWidth: 160,
+                                        fadeInDuration: const Duration(milliseconds: 140),
+                                        fit: BoxFit.cover,
+                                        errorWidget: (_, __, ___) => Icon(
+                                          Icons.music_note_rounded,
+                                          color: palette.accentColor,
+                                        ),
+                                      )
                                     : Icon(Icons.music_note_rounded, color: palette.accentColor),
                               ),
                             ),

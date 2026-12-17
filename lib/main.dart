@@ -142,6 +142,10 @@ void main() async {
     }(),
   ]);
 
+  // Cap decoded image memory so long sessions stay crash-free on mid-range Android devices
+  PaintingBinding.instance.imageCache.maximumSizeBytes = 60 << 20;
+  PaintingBinding.instance.imageCache.maximumSize = 200;
+
   runApp(
     MultiProvider(
       providers: [

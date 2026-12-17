@@ -405,8 +405,21 @@ class YoutubeMusicService {
     if (!rawUrl.contains('googlevideo.com')) return rawUrl;
     final port = await _ensureAudioProxyServer();
     if (port == null) return rawUrl;
+    if (_audioProxyTargets.length >= 48 && !_audioProxyTargets.containsKey(trackId)) {
+      _audioProxyTargets.remove(_audioProxyTargets.keys.first);
+    }
     _audioProxyTargets[trackId] = (url: rawUrl, ua: ua);
     return 'http://127.0.0.1:$port/audio?id=${Uri.encodeQueryComponent(trackId)}';
+  }
+
+  void _cacheResolvedStream(String trackId, String url) {
+    if (_streamCache.length >= 64 && !_streamCache.containsKey(trackId)) {
+      final oldest = _streamCache.keys.first;
+      _streamCache.remove(oldest);
+      _streamCacheTime.remove(oldest);
+    }
+    _streamCache[trackId] = url;
+    _streamCacheTime[trackId] = DateTime.now();
   }
 
   static const List<String> _fallbackInvidiousHosts = [
@@ -1007,8 +1020,7 @@ class YoutubeMusicService {
               final directUrl = decrypted
                   .replaceAll('_96.mp4', '_320.mp4')
                   .replaceAll('_160.mp4', '_320.mp4');
-              _streamCache[trackId] = directUrl;
-              _streamCacheTime[trackId] = DateTime.now();
+              _cacheResolvedStream(trackId, directUrl);
               return directUrl;
             }
           }
@@ -1027,12 +1039,11 @@ class YoutubeMusicService {
         fastRace,
         'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
       );
-      _streamCache[trackId] = proxied;
-      _streamCacheTime[trackId] = DateTime.now();
+      _cacheResolvedStream(trackId, proxied);
       return proxied;
     }
 
-    // 3. Final fallback: YouTube Explode stream manifest
+    // 3. Final fallback: YouTube Explode stream manifest (tight 4s cap)
     try {
       final manifest = await _client.videos.streamsClient.getManifest(
         trackId,
@@ -1041,7 +1052,7 @@ class YoutubeMusicService {
           YoutubeApiClient.androidVr,
           YoutubeApiClient.safari,
         ],
-      ).timeout(const Duration(seconds: 7));
+      ).timeout(const Duration(seconds: 4));
 
       final mp4Streams = manifest.audioOnly.where(
         (s) =>
@@ -1060,8 +1071,7 @@ class YoutubeMusicService {
         'com.google.ios.youtube/19.45.4 (iPhone16,2; U; CPU iOS 18_1_0 like Mac OS X)',
       );
 
-      _streamCache[trackId] = streamUrl;
-      _streamCacheTime[trackId] = DateTime.now();
+      _cacheResolvedStream(trackId, streamUrl);
 
       return streamUrl;
     } catch (e) {
@@ -1201,7 +1211,7 @@ class YoutubeMusicService {
       _tryRenderExtractorAudio(videoId),
       _tryInvidiousAudioStreams(videoId),
       _tryPipedAudioStreams(videoId),
-    ], timeout: const Duration(seconds: 10));
+    ], timeout: const Duration(seconds: 5));
   }
 
   DateTime? _lastRenderWarmUpAt;
@@ -1333,7 +1343,7 @@ class YoutubeMusicService {
       } catch (_) {}
       return null;
     });
-    return _firstNonNull(checks, timeout: const Duration(seconds: 9));
+    return _firstNonNull(checks, timeout: const Duration(seconds: 5));
   }
 
   Future<String?> _tryPipedAudioStreams(String videoId) async {
@@ -1378,13 +1388,13 @@ class YoutubeMusicService {
   }
 
   Future<bool> _probeUrlPlayable(String url, String ua) async {
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 5);
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 3);
     try {
       final req = await client.getUrl(Uri.parse(url));
       req.followRedirects = true;
       req.headers.set('User-Agent', ua);
       req.headers.set(HttpHeaders.rangeHeader, 'bytes=0-1023');
-      final res = await req.close().timeout(const Duration(seconds: 5));
+      final res = await req.close().timeout(const Duration(seconds: 3));
       final ok = res.statusCode == 200 || res.statusCode == 206;
       await res.drain<void>();
       return ok;
