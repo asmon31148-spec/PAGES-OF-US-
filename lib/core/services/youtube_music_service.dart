@@ -1338,6 +1338,12 @@ class YoutubeMusicService {
             return candidateUrl;
           }
         }
+        // Fallback: server-proxied stream bypasses IP-locked googlevideo URLs & geo-blocks
+        final proxiedUrl = '$host/latest_version?id=$videoId&itag=140&local=true';
+        if (await _probeUrlPlayable(proxiedUrl, ua)) {
+          _lastWorkingInvidiousHost = host;
+          return proxiedUrl;
+        }
       } catch (_) {}
       return null;
     });
