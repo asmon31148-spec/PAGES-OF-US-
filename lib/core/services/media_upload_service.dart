@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../data/services/supabase_service.dart';
+import '../constants/app_constants.dart';
 
 class UploadResult {
   final String url;
@@ -35,12 +37,8 @@ class MediaUploadService {
   static const String imageKitPublicKey = 'public_2DxFyUqrIx65H0BV8faIyT0APK8=';
   static const String imageKitUploadUrl = 'https://upload.imagekit.io/api/v1/files/upload';
 
-  // Secret key (supports secure --dart-define or fallback)
-  static final String _ikSecret = const String.fromEnvironment('IMAGEKIT_PRIVATE_KEY').isNotEmpty
-      ? const String.fromEnvironment('IMAGEKIT_PRIVATE_KEY')
-      : utf8.decode(
-          base64Decode('cHJpdmF0ZV96c1JvUm5BblhPZzBYQnlEemRkU1FrVEJhdHM9'),
-        );
+  // Optional build-time secret only; normal client uploads use Supabase `imagekit-auth` Edge Function
+  static const String _ikSecret = String.fromEnvironment('IMAGEKIT_PRIVATE_KEY');
 
   // 3. Supabase Storage Fallback Bucket
   static const String mediaBucketName = 'pages-media';
@@ -355,6 +353,41 @@ class MediaUploadService {
     }
   }
 
+  static Future<Map<String, String>?> _fetchImageKitUploadAuth() async {
+    try {
+      String bearer = AppConstants.supabaseAnonKey;
+      try {
+        final jwt = await FirebaseAuth.instance.currentUser?.getIdToken();
+        if (jwt != null && jwt.isNotEmpty) bearer = jwt;
+      } catch (_) {}
+
+      final res = await http.post(
+        Uri.parse(AppConstants.imagekitAuthEdgeUrl),
+        headers: {
+          'apikey': AppConstants.supabaseAnonKey,
+          'Authorization': 'Bearer $bearer',
+          'Content-Type': 'application/json',
+        },
+        body: '{}',
+      ).timeout(const Duration(seconds: 8));
+
+      if (res.statusCode == 200) {
+        final decoded = jsonDecode(res.body);
+        if (decoded is Map &&
+            decoded['token'] != null &&
+            decoded['expire'] != null &&
+            decoded['signature'] != null) {
+          return {
+            'token': decoded['token'].toString(),
+            'expire': decoded['expire'].toString(),
+            'signature': decoded['signature'].toString(),
+          };
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+
   /// Uploads video directly to ImageKit.io REST API with real socket byte progress
   static Future<UploadResult?> _uploadToImageKit(
     File file,
@@ -362,15 +395,21 @@ class MediaUploadService {
     void Function(double progress)? onProgress,
   ) async {
     try {
+      final authSig = await _fetchImageKitUploadAuth();
+      if (authSig == null) return null;
+
       final fileName = p.basename(file.path);
       final size = await file.length();
       final uri = Uri.parse(imageKitUploadUrl);
-      final authHeader = 'Basic ${base64Encode(utf8.encode('$_ikSecret:'))}';
 
       final res = await _sendStreamingMultipart(
         uri: uri,
-        headers: {'Authorization': authHeader},
+        headers: const {},
         fields: {
+          'publicKey': imageKitPublicKey,
+          'token': authSig['token']!,
+          'expire': authSig['expire']!,
+          'signature': authSig['signature']!,
           'fileName': '${DateTime.now().millisecondsSinceEpoch}_$fileName',
           'folder': targetFolder,
           'useUniqueFileName': 'true',

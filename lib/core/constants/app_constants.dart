@@ -6,6 +6,8 @@ class AppConstants {
   static const String supabaseUrl = 'https://qzycnvpyjrphvxogndjd.supabase.co';
   static const String supabaseAnonKey =
       'sb_publishable_H5qrH4beZA17m8FoHyy-DA_yCLlyH5H';
+  static const String imagekitAuthEdgeUrl = '$supabaseUrl/functions/v1/imagekit-auth';
+  static const String aiEdgeFunctionUrl = '$supabaseUrl/functions/v1/clever-responder';
 
   // Firebase Web/Client Credentials
   static const String firebaseApiKey = 'AIzaSyBk1onHnhG8RarkI86a1z6WfHz_2uKP0Q0';
