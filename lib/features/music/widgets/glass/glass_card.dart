@@ -42,31 +42,50 @@ class GlassCard extends StatelessWidget {
     final themeProvider = context.watch<ThemeProvider>();
     final isDark = themeProvider.isDark;
     final palette = themeProvider.currentPalette;
-    final stitched = palette.useStitchedBorder;
 
-    final effectiveRadius = borderRadius ?? BorderRadius.circular(radius);
     final baseSurface = palette.flatSurfaceColor(isDark);
-    final solidBase = tintColor != null
+    final resolvedColor = tintColor != null
         ? Color.alphaBlend(
             tintColor!.withValues(alpha: isDark ? 0.16 : 0.10),
             baseSurface,
           )
-        : baseSurface;
+        : null;
 
+    if (customBorder == null && borderRadius == null) {
+      Widget card = EditorialCard(
+        radius: radius,
+        padding: padding ?? const EdgeInsets.all(16),
+        margin: (width != null || height != null) ? null : margin,
+        color: resolvedColor,
+        borderColor: borderColor,
+        onTap: onTap,
+        child: child,
+      );
+      if (width != null || height != null) {
+        card = Container(
+          width: width,
+          height: height,
+          margin: margin,
+          child: card,
+        );
+      }
+      return card;
+    }
+
+    final effectiveRadius = borderRadius ?? BorderRadius.circular(radius);
     final border = customBorder ??
-        (borderColor != null
-            ? Border.all(color: borderColor!, width: GlassTokens.borderWidth)
-            : Border.all(
-                color: palette.crispBorderColor(isDark).withValues(
-                  alpha: stitched ? 0.42 : 1.0,
-                ),
-                width: GlassTokens.borderWidth,
-              ));
+        Border.all(
+          color: borderColor ?? palette.crispBorderColor(isDark),
+          width: GlassTokens.borderWidth,
+        );
 
-    Widget innerContainer = Container(
+    final Widget content = Container(
+      width: width,
+      height: height,
+      margin: margin,
       padding: padding ?? const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: solidBase,
+        color: resolvedColor ?? baseSurface,
         borderRadius: effectiveRadius,
         border: border,
         boxShadow: [
@@ -78,26 +97,6 @@ class GlassCard extends StatelessWidget {
         ],
       ),
       child: child,
-    );
-
-    if (stitched && customBorder == null && borderColor == null) {
-      innerContainer = CustomPaint(
-        foregroundPainter: StitchedBorderPainter(
-          color: palette.crispBorderColor(isDark).withValues(alpha: 0.75),
-          radius: radius,
-        ),
-        child: innerContainer,
-      );
-    }
-
-    final Widget content = Container(
-      width: width,
-      height: height,
-      margin: margin,
-      decoration: BoxDecoration(
-        borderRadius: effectiveRadius,
-      ),
-      child: innerContainer,
     );
 
     if (onTap != null) {
