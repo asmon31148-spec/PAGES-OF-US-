@@ -292,20 +292,34 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
   // TAB 0: DISCOVER FEED (Amazon Music Organization + Active Theme)
   // -------------------------------------------------------------
   Widget _buildDiscoverView(BuildContext context) {
-    final audioProvider = context.watch<AudioProvider>();
-    final authProvider = context.watch<AuthProvider>();
+    final audioProvider = context.read<AudioProvider>();
+    final (recent, trending, hindi, english, discoverMix, _) = context.select<
+        AudioProvider,
+        (
+          List<SongItem>,
+          List<YoutubeTrack>,
+          List<YoutubeTrack>,
+          List<YoutubeTrack>,
+          List<YoutubeTrack>,
+          bool,
+        )>(
+      (p) => (
+        p.recentlyPlayed,
+        p.trendingTracks,
+        p.popularHindiTracks,
+        p.popularEnglishTracks,
+        p.discoverMixTracks,
+        p.isDiscoveryLoading,
+      ),
+    );
+    final partnerNickname =
+        context.select<AuthProvider, String?>((p) => p.partner?.nickname);
     final themeProvider = context.watch<ThemeProvider>();
     final isDark = themeProvider.isDark;
     final palette = themeProvider.currentPalette;
-    final partnerName = (authProvider.partner?.nickname.isNotEmpty ?? false)
-        ? authProvider.partner!.nickname
+    final partnerName = (partnerNickname != null && partnerNickname.isNotEmpty)
+        ? partnerNickname
         : 'Partner';
-
-    final recent = audioProvider.recentlyPlayed;
-    final trending = audioProvider.trendingTracks;
-    final hindi = audioProvider.popularHindiTracks;
-    final english = audioProvider.popularEnglishTracks;
-    final discoverMix = audioProvider.discoverMixTracks;
 
     final vibeMixes = [
       {'title': 'My Discovery Mix', 'sub': 'Tailored to your recent plays', 'query': 'Romantic Acoustic Hindi Indie Mix', 'icon': Icons.auto_awesome_rounded},
@@ -1023,7 +1037,22 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
   }
 
   Widget _buildExploreView(BuildContext context) {
-    final audioProvider = context.watch<AudioProvider>();
+    final audioProvider = context.read<AudioProvider>();
+    context.select<
+        AudioProvider,
+        (
+          List<YoutubeTrack>,
+          List<YoutubeTrack>,
+          List<YoutubeTrack>,
+          List<YoutubeTrack>,
+        )>(
+      (p) => (
+        p.trendingTracks,
+        p.discoverMixTracks,
+        p.popularEnglishTracks,
+        p.popularHindiTracks,
+      ),
+    );
     final themeProvider = context.watch<ThemeProvider>();
     final isDark = themeProvider.isDark;
     final palette = themeProvider.currentPalette;
@@ -1225,6 +1254,8 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
                                     ? CachedNetworkImage(
                                         imageUrl: thumb,
                                         fit: BoxFit.cover,
+                                        memCacheWidth: 180,
+                                        fadeInDuration: const Duration(milliseconds: 120),
                                         errorWidget: (_, __, ___) => Container(
                                           color: Colors.white.withValues(alpha: 0.2),
                                           child: Icon(m['icon'] as IconData, color: Colors.white, size: 28),
@@ -1331,6 +1362,8 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
                               ? CachedNetworkImage(
                                   imageUrl: thumb,
                                   fit: BoxFit.cover,
+                                  memCacheWidth: 150,
+                                  fadeInDuration: const Duration(milliseconds: 120),
                                   errorWidget: (_, __, ___) => Icon(Icons.music_note_rounded, color: genreColor, size: 22),
                                 )
                               : Icon(Icons.music_note_rounded, color: genreColor, size: 22),
@@ -1754,6 +1787,8 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
                                   width: 44,
                                   height: 44,
                                   fit: BoxFit.cover,
+                                  memCacheWidth: 150,
+                                  fadeInDuration: const Duration(milliseconds: 120),
                                   errorWidget: (_, __, ___) => Container(
                                     width: 44,
                                     height: 44,
@@ -1884,6 +1919,8 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
                                     width: 106,
                                     height: 106,
                                     fit: BoxFit.cover,
+                                    memCacheWidth: 260,
+                                    fadeInDuration: const Duration(milliseconds: 120),
                                     errorWidget: (_, __, ___) => Container(
                                       width: 106,
                                       height: 106,
@@ -2286,6 +2323,8 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
                               width: 46,
                               height: 46,
                               fit: BoxFit.cover,
+                              memCacheWidth: 150,
+                              fadeInDuration: const Duration(milliseconds: 120),
                               errorWidget: (_, __, ___) => Container(
                                 width: 46,
                                 height: 46,

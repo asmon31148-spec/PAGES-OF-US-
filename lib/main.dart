@@ -430,43 +430,64 @@ class _MainNavigationScaffoldState extends State<MainNavigationScaffold> with Wi
         _syncedPartnerName = effectivePartnerName;
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
+          // Prioritize visible Today + Theme state on frame 1; stagger
+          // secondary providers so boot doesn't spike CPU/SQLite/network at once.
           context.read<StageProvider>().initSpaceListeners(
                 effectiveSpaceId,
                 user.id,
                 effectivePartnerId,
               );
-          final worldProvider = context.read<WorldProvider>();
-          worldProvider.initWorldSync(
-                spaceId: effectiveSpaceId,
-                currentUserId: user.id,
-                partnerId: effectivePartnerId,
-              );
-          worldProvider.ensureTrackingStartedIfPermitted(
-                spaceId: effectiveSpaceId,
-                currentUserId: user.id,
-                nickname: user.nickname,
-                avatarUrl: user.avatarUrl,
-              );
-          context.read<VaultProvider>().initVaultSync(
-                spaceId: effectiveSpaceId,
-                currentUserId: user.id,
-                currentUserNickname: user.nickname,
-                partnerId: effectivePartnerId,
-                partnerNickname: effectivePartnerName,
-              );
-          context.read<MemoriesProvider>().initMemoriesSync(
-                spaceId: effectiveSpaceId,
-                currentUserId: user.id,
-                currentUserNickname: user.nickname,
-                partnerId: effectivePartnerId,
-                partnerNickname: effectivePartnerName,
-              );
-          context.read<AudioProvider>().initMusicSync(effectiveSpaceId, userId: user.id);
           context.read<ThemeProvider>().initThemeSync(
                 effectiveSpaceId,
                 user.id,
                 user.nickname,
               );
+
+          Future.delayed(const Duration(milliseconds: 120), () {
+            if (!mounted) return;
+            final worldProvider = context.read<WorldProvider>();
+            worldProvider.initWorldSync(
+              spaceId: effectiveSpaceId,
+              currentUserId: user.id,
+              partnerId: effectivePartnerId,
+            );
+            worldProvider.ensureTrackingStartedIfPermitted(
+              spaceId: effectiveSpaceId,
+              currentUserId: user.id,
+              nickname: user.nickname,
+              avatarUrl: user.avatarUrl,
+            );
+          });
+
+          Future.delayed(const Duration(milliseconds: 260), () {
+            if (!mounted) return;
+            context.read<AudioProvider>().initMusicSync(
+                  effectiveSpaceId,
+                  userId: user.id,
+                );
+          });
+
+          Future.delayed(const Duration(milliseconds: 400), () {
+            if (!mounted) return;
+            context.read<VaultProvider>().initVaultSync(
+                  spaceId: effectiveSpaceId,
+                  currentUserId: user.id,
+                  currentUserNickname: user.nickname,
+                  partnerId: effectivePartnerId,
+                  partnerNickname: effectivePartnerName,
+                );
+          });
+
+          Future.delayed(const Duration(milliseconds: 540), () {
+            if (!mounted) return;
+            context.read<MemoriesProvider>().initMemoriesSync(
+                  spaceId: effectiveSpaceId,
+                  currentUserId: user.id,
+                  currentUserNickname: user.nickname,
+                  partnerId: effectivePartnerId,
+                  partnerNickname: effectivePartnerName,
+                );
+          });
         });
       }
     }

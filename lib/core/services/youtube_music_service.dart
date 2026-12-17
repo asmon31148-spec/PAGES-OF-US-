@@ -1211,7 +1211,7 @@ class YoutubeMusicService {
       _tryRenderExtractorAudio(videoId),
       _tryInvidiousAudioStreams(videoId),
       _tryPipedAudioStreams(videoId),
-    ], timeout: const Duration(seconds: 5));
+    ], timeout: const Duration(seconds: 4));
   }
 
   DateTime? _lastRenderWarmUpAt;
@@ -1239,7 +1239,7 @@ class YoutubeMusicService {
             Uri.parse('${AppConstants.renderExtractorUrl}/audio?id=${Uri.encodeQueryComponent(videoId)}'),
             headers: const {'X-Extractor-Token': AppConstants.renderExtractorToken},
           )
-          .timeout(const Duration(seconds: 8));
+          .timeout(const Duration(seconds: 4));
       if (res.statusCode != 200) return null;
       final data = jsonDecode(res.body);
       if (data is! Map) return null;
@@ -1307,7 +1307,7 @@ class YoutubeMusicService {
         final res = await http.get(
           Uri.parse('$host/api/v1/videos/$videoId'),
           headers: const {'User-Agent': ua},
-        ).timeout(const Duration(seconds: 7));
+        ).timeout(const Duration(seconds: 4));
         if (res.statusCode != 200) return null;
         final data = jsonDecode(res.body);
         if (data is! Map<String, dynamic>) return null;
@@ -1343,7 +1343,7 @@ class YoutubeMusicService {
       } catch (_) {}
       return null;
     });
-    return _firstNonNull(checks, timeout: const Duration(seconds: 5));
+    return _firstNonNull(checks, timeout: const Duration(seconds: 4));
   }
 
   Future<String?> _tryPipedAudioStreams(String videoId) async {
@@ -1384,7 +1384,7 @@ class YoutubeMusicService {
       } catch (_) {}
       return null;
     });
-    return _firstNonNull(checks, timeout: const Duration(seconds: 5));
+    return _firstNonNull(checks, timeout: const Duration(seconds: 4));
   }
 
   Future<bool> _probeUrlPlayable(String url, String ua) async {
