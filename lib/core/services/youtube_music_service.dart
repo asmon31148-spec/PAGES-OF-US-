@@ -1031,16 +1031,12 @@ class YoutubeMusicService {
     }
 
     // 2. Race fast direct InnerTube (/player), live Invidious APIs, and Piped in parallel.
-    // Using Future.any-style completion via Completer returns the first verified playable URL immediately.
+    // Return direct HTTPS URL so Android MediaPlayer/ExoPlayer handles TLS, Range seeking,
+    // and native buffering directly without Dart isolate proxy stalls.
     final fastRace = await _raceFastAudioExtractors(trackId);
     if (fastRace != null && fastRace.isNotEmpty) {
-      final proxied = await _wrapWithLocalAudioProxy(
-        trackId,
-        fastRace,
-        'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
-      );
-      _cacheResolvedStream(trackId, proxied);
-      return proxied;
+      _cacheResolvedStream(trackId, fastRace);
+      return fastRace;
     }
 
     // 3. Final fallback: YouTube Explode stream manifest (tight 4s cap)
@@ -1147,7 +1143,9 @@ class YoutubeMusicService {
         }
 
         for (final url in candidates) {
-          if (await _probeUrlPlayable(url, ua)) return url;
+          if (await _probeUrlPlayable(url, 'Dalvik/2.1.0 (Linux; U; Android 14)')) {
+            return url;
+          }
         }
       } catch (e) {
         debugPrint('[YoutubeMusicService] InnerTube player error ($videoId): $e');

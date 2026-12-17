@@ -28,9 +28,12 @@ class _MusicInteractiveScrubberState extends State<MusicInteractiveScrubber> {
 
   String _formatDuration(Duration d) {
     if (d < Duration.zero) d = Duration.zero;
-    final m = d.inMinutes.remainder(60).toString();
     final s = d.inSeconds.remainder(60).toString().padLeft(2, '0');
-    return '$m:$s';
+    if (d.inHours > 0) {
+      final m = d.inMinutes.remainder(60).toString().padLeft(2, '0');
+      return '${d.inHours}:$m:$s';
+    }
+    return '${d.inMinutes}:$s';
   }
 
   @override

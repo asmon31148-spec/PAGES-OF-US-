@@ -491,7 +491,8 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
                                         ? CachedNetworkImage(
                                             imageUrl: song.thumbnailUrl!,
                                             memCacheWidth: 240,
-                                            fadeInDuration: const Duration(milliseconds: 140),
+                                            fadeInDuration: Duration.zero,
+                                            fadeOutDuration: Duration.zero,
                                             fit: BoxFit.cover,
                                             errorWidget: (_, __, ___) => Icon(
                                               Icons.music_note_rounded,
@@ -541,21 +542,25 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
 
             // 3. Discovery & Vibe Mixes
             _buildShelfHeader(context, 'Mixes & Vibes For You', 'Tap any mix to start an endless vibe radio'),
-            SizedBox(
-              height: 174,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                itemCount: vibeMixes.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 12),
-                itemBuilder: (ctx, i) {
-                  final mix = vibeMixes[i];
-                  final thumb = _pickStationCover(
-                    audioProvider,
-                    i,
-                    preferred: discoverMix,
-                  );
-                  return TactileTap(
+            Builder(builder: (context) {
+              final usedMixCovers = <String>{};
+              return SizedBox(
+                height: 174,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  itemCount: vibeMixes.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 12),
+                  itemBuilder: (ctx, i) {
+                    final mix = vibeMixes[i];
+                    final thumb = _pickStationCover(
+                      audioProvider,
+                      i,
+                      preferred: discoverMix,
+                      excludeUrls: usedMixCovers,
+                    );
+                    if (thumb.isNotEmpty) usedMixCovers.add(thumb);
+                    return TactileTap(
                     onTap: () => _openVibeCategorySheet(
                       context,
                       title: mix['title'] as String,
@@ -583,7 +588,8 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
                                       ? CachedNetworkImage(
                                           imageUrl: thumb,
                                           memCacheWidth: 260,
-                                          fadeInDuration: const Duration(milliseconds: 140),
+                                          fadeInDuration: Duration.zero,
+                                          fadeOutDuration: Duration.zero,
                                           fit: BoxFit.cover,
                                           errorWidget: (_, __, ___) => Icon(
                                             mix['icon'] as IconData,
@@ -632,7 +638,8 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
                   );
                 },
               ),
-            ),
+            );
+            }),
 
             // 4. Trending Songs (Numbered 3-row horizontal paging grid)
             _buildShelfHeader(context, 'Trending Songs', 'Top tracks playing right now'),
@@ -1004,10 +1011,16 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
     AudioProvider audioProvider,
     int index, {
     List<YoutubeTrack>? preferred,
+    Set<String>? excludeUrls,
   }) {
     bool isCleanAlbumCover(String url) =>
         url.isNotEmpty &&
+        (excludeUrls == null || !excludeUrls.contains(url)) &&
         (url.contains('saavncdn.com') || url.contains('googleusercontent.com'));
+
+    bool isAnyUnusedCover(String url) =>
+        url.isNotEmpty &&
+        (excludeUrls == null || !excludeUrls.contains(url));
 
     if (preferred != null && preferred.isNotEmpty) {
       for (int offset = 0; offset < preferred.length; offset++) {
@@ -1023,14 +1036,28 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
     ];
     for (int p = 0; p < pools.length; p++) {
       final list = pools[(index + p) % pools.length];
-      if (list.isNotEmpty) {
-        final t = list[index % list.length];
+      for (int offset = 0; offset < list.length; offset++) {
+        final t = list[(index + offset) % list.length];
         if (isCleanAlbumCover(t.thumbnailUrl)) return t.thumbnailUrl;
       }
     }
     for (final s in audioProvider.songs) {
       if (s.thumbnailUrl != null && isCleanAlbumCover(s.thumbnailUrl!)) {
         return s.thumbnailUrl!;
+      }
+    }
+    // Fallback to any distinct thumbnail (including ytimg) so cards never duplicate covers
+    if (preferred != null && preferred.isNotEmpty) {
+      for (int offset = 0; offset < preferred.length; offset++) {
+        final t = preferred[(index + offset) % preferred.length];
+        if (isAnyUnusedCover(t.thumbnailUrl)) return t.thumbnailUrl;
+      }
+    }
+    for (int p = 0; p < pools.length; p++) {
+      final list = pools[(index + p) % pools.length];
+      for (int offset = 0; offset < list.length; offset++) {
+        final t = list[(index + offset) % list.length];
+        if (isAnyUnusedCover(t.thumbnailUrl)) return t.thumbnailUrl;
       }
     }
     return '';

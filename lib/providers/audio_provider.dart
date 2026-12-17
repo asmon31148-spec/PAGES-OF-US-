@@ -1132,8 +1132,11 @@ class AudioProvider extends ChangeNotifier {
       if (sessionId != _playSessionId) return;
 
       final targetSource = _resolveSource(playUrl, isLocal: false);
+      try {
+        await _songPlayer.stop().timeout(const Duration(seconds: 2));
+      } catch (_) {}
       await _songPlayer.setVolume(1.0);
-      await _songPlayer.play(targetSource).timeout(const Duration(seconds: 12));
+      await _songPlayer.play(targetSource).timeout(const Duration(seconds: 8));
       if (_playbackSpeed != 1.0) {
         unawaited(_songPlayer.setPlaybackRate(_playbackSpeed).catchError((_) {}));
       }
@@ -1179,7 +1182,7 @@ class AudioProvider extends ChangeNotifier {
           await _songPlayer.setVolume(1.0);
           await _songPlayer
               .play(UrlSource(freshUrl))
-              .timeout(const Duration(seconds: 12));
+              .timeout(const Duration(seconds: 8));
 
           if (sessionId != _playSessionId) return;
 
