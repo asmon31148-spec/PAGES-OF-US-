@@ -8,6 +8,8 @@ class AppConstants {
       'sb_publishable_H5qrH4beZA17m8FoHyy-DA_yCLlyH5H';
   static const String imagekitAuthEdgeUrl = '$supabaseUrl/functions/v1/imagekit-auth';
   static const String aiEdgeFunctionUrl = '$supabaseUrl/functions/v1/clever-responder';
+  static const String renderExtractorUrl = 'https://pages-of-us-extractor.onrender.com';
+  static const String renderExtractorToken = '9220ec78505c3311accc3fb6387b2d97';
 
   // Firebase Web/Client Credentials
   static const String firebaseApiKey = 'AIzaSyBk1onHnhG8RarkI86a1z6WfHz_2uKP0Q0';

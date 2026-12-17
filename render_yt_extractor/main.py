@@ -1,4 +1,5 @@
 import asyncio
+import base64
 import json
 import os
 import time
@@ -16,6 +17,14 @@ app.add_middleware(
 )
 
 EXTRACTOR_TOKEN = os.environ.get("EXTRACTOR_TOKEN", "").strip()
+_COOKIES_PATH = "/tmp/yt_cookies.txt"
+_COOKIES_B64 = os.environ.get("YTDLP_COOKIES_B64", "").strip()
+if _COOKIES_B64:
+    try:
+        with open(_COOKIES_PATH, "wb") as _f:
+            _f.write(base64.b64decode(_COOKIES_B64))
+    except Exception:
+        pass
 _CACHE: Dict[str, tuple[float, Dict[str, Any]]] = {}
 _CACHE_TTL_SEC = 1800  # 30 minutes
 
@@ -40,8 +49,10 @@ async def _extract_info(video_id: str) -> Dict[str, Any]:
         "--skip-download",
         "--extractor-args",
         "youtube:player_client=ios,android_vr,web",
-        url,
     ]
+    if os.path.exists(_COOKIES_PATH) and os.path.getsize(_COOKIES_PATH) > 0:
+        cmd.extend(["--cookies", _COOKIES_PATH])
+    cmd.append(url)
     proc = await asyncio.create_subprocess_exec(
         *cmd,
         stdout=asyncio.subprocess.PIPE,

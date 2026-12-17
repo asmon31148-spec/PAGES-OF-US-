@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:youtube_explode_dart/youtube_explode_dart.dart';
+import '../../../core/constants/app_constants.dart';
 
 class WatchStreamSource {
   final String url;
@@ -498,7 +499,44 @@ class WatchVideoService {
       }
     }
 
+    Future<List<WatchStreamSource>> queryRenderExtractor() async {
+      try {
+        final res = await http
+            .get(
+              Uri.parse('${AppConstants.renderExtractorUrl}/video?id=${Uri.encodeQueryComponent(videoId)}'),
+              headers: const {'X-Extractor-Token': AppConstants.renderExtractorToken},
+            )
+            .timeout(const Duration(seconds: 8));
+        if (res.statusCode != 200) return const [];
+        final data = jsonDecode(res.body);
+        if (data is! Map || data['streams'] is! List) return const [];
+        final out = <WatchStreamSource>[];
+        var idx = 0;
+        for (final item in (data['streams'] as List).whereType<Map>()) {
+          final url = item['url']?.toString() ?? '';
+          if (!url.startsWith('http')) continue;
+          final hdrs = <String, String>{};
+          if (item['headers'] is Map) {
+            (item['headers'] as Map).forEach((k, v) {
+              hdrs[k.toString()] = v.toString();
+            });
+          }
+          out.add(WatchStreamSource(
+            url: url,
+            headers: hdrs,
+            label: 'render_mp4_${idx++}',
+            qualityLabel: item['quality']?.toString() ?? '360p',
+            resolutionHeight: (item['height'] as num?)?.toInt() ?? 360,
+          ));
+        }
+        return out;
+      } catch (_) {
+        return const [];
+      }
+    }
+
     final futures = <Future<List<WatchStreamSource>>>[
+      queryRenderExtractor(),
       ...pipedHosts.map(queryPiped),
       ...invidiousHosts.map(queryInvidious),
     ];

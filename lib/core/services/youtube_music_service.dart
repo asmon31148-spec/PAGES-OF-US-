@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:youtube_explode_dart/youtube_explode_dart.dart';
+import '../constants/app_constants.dart';
 
 /// Represents a song result from YouTube Music / Sanctuary Music
 class YoutubeTrack {
@@ -1197,9 +1198,33 @@ class YoutubeMusicService {
   Future<String?> _raceFastAudioExtractors(String videoId) {
     return _firstNonNull([
       _resolveViaDirectInnerTubePlayer(videoId),
+      _tryRenderExtractorAudio(videoId),
       _tryInvidiousAudioStreams(videoId),
       _tryPipedAudioStreams(videoId),
     ], timeout: const Duration(seconds: 10));
+  }
+
+  Future<String?> _tryRenderExtractorAudio(String videoId) async {
+    try {
+      final res = await http
+          .get(
+            Uri.parse('${AppConstants.renderExtractorUrl}/audio?id=${Uri.encodeQueryComponent(videoId)}'),
+            headers: const {'X-Extractor-Token': AppConstants.renderExtractorToken},
+          )
+          .timeout(const Duration(seconds: 8));
+      if (res.statusCode != 200) return null;
+      final data = jsonDecode(res.body);
+      if (data is! Map) return null;
+      final url = data['url']?.toString();
+      if (url == null || !url.startsWith('http')) return null;
+      final ua = (data['headers'] is Map && data['headers']['User-Agent'] != null)
+          ? data['headers']['User-Agent'].toString()
+          : 'Mozilla/5.0';
+      if (await _probeUrlPlayable(url, ua)) {
+        return url;
+      }
+    } catch (_) {}
+    return null;
   }
 
   Future<List<String>> _getInvidiousHosts() async {
