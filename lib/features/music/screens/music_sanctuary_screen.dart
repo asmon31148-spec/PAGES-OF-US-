@@ -41,6 +41,7 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
   @override
   void initState() {
     super.initState();
+    YoutubeMusicService.instance.warmUpRenderExtractor();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         context.read<AudioProvider>().loadDiscoveryFeed();

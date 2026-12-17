@@ -1204,6 +1204,24 @@ class YoutubeMusicService {
     ], timeout: const Duration(seconds: 10));
   }
 
+  DateTime? _lastRenderWarmUpAt;
+
+  /// Fire-and-forget ping so Render's free-tier container stays warm before user taps Play.
+  void warmUpRenderExtractor() {
+    final now = DateTime.now();
+    if (_lastRenderWarmUpAt != null &&
+        now.difference(_lastRenderWarmUpAt!).inMinutes < 10) {
+      return;
+    }
+    _lastRenderWarmUpAt = now;
+    unawaited(
+      http
+          .get(Uri.parse('${AppConstants.renderExtractorUrl}/health'))
+          .timeout(const Duration(seconds: 25))
+          .catchError((_) => http.Response('', 500)),
+    );
+  }
+
   Future<String?> _tryRenderExtractorAudio(String videoId) async {
     try {
       final res = await http
