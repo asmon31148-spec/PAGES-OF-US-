@@ -126,37 +126,53 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                       ),
                       const SizedBox(width: 8),
                       Expanded(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              'PLAYING FROM SANCTUARY',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 1.3,
-                                color: palette.accentColor,
+                        child: GestureDetector(
+                          onTap: () {
+                            final m = audioProvider.lastPlaybackMetrics;
+                            if (m == null) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  'Engine: ExoPlayer • Source: ${m.source} • Init: ${m.initMs}ms',
+                                  style: const TextStyle(fontSize: 12),
+                                ),
+                                duration: const Duration(seconds: 2),
+                                behavior: SnackBarBehavior.floating,
                               ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              currentSong.isLocal
-                                  ? 'Offline Storage'
-                                  : (currentSong.addedBy.isNotEmpty &&
-                                          !currentSong.addedBy.toLowerCase().contains('youtube')
-                                      ? currentSong.addedBy
-                                      : 'Sanctuary Audio'),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                color: palette.secondaryText,
-                                fontWeight: FontWeight.w500,
+                            );
+                          },
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'PLAYING FROM SANCTUARY',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 1.3,
+                                  color: palette.accentColor,
+                                ),
                               ),
-                            ),
-                          ],
+                              const SizedBox(height: 2),
+                              Text(
+                                currentSong.isLocal
+                                    ? 'Offline Storage'
+                                    : (currentSong.addedBy.isNotEmpty &&
+                                            !currentSong.addedBy.toLowerCase().contains('youtube')
+                                        ? currentSong.addedBy
+                                        : 'Sanctuary Audio'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  color: palette.secondaryText,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -578,12 +594,23 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                         },
                       ),
 
-                      // Previous Button
+                      // Previous / -15s for podcasts
                       IconButton(
-                        icon: Icon(Icons.skip_previous_rounded, color: palette.primaryText, size: 36),
+                        icon: Icon(
+                          currentSong.durationSeconds >= 600
+                              ? Icons.replay_10_rounded
+                              : Icons.skip_previous_rounded,
+                          color: palette.primaryText,
+                          size: 34,
+                        ),
                         onPressed: () {
                           HapticFeedback.lightImpact();
-                          audioProvider.prevSong();
+                          if (currentSong.durationSeconds >= 600) {
+                            final next = audioProvider.songPosition - const Duration(seconds: 15);
+                            audioProvider.seekSong(next < Duration.zero ? Duration.zero : next);
+                          } else {
+                            audioProvider.prevSong();
+                          }
                         },
                       ),
 
@@ -626,12 +653,26 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                         ),
                       ),
 
-                      // Next Button
+                      // Next / +30s for podcasts
                       IconButton(
-                        icon: Icon(Icons.skip_next_rounded, color: palette.primaryText, size: 36),
+                        icon: Icon(
+                          currentSong.durationSeconds >= 600
+                              ? Icons.forward_30_rounded
+                              : Icons.skip_next_rounded,
+                          color: palette.primaryText,
+                          size: 34,
+                        ),
                         onPressed: () {
                           HapticFeedback.lightImpact();
-                          audioProvider.nextSong();
+                          if (currentSong.durationSeconds >= 600) {
+                            final maxDur = audioProvider.songDuration;
+                            final next = audioProvider.songPosition + const Duration(seconds: 30);
+                            audioProvider.seekSong(
+                              maxDur.inSeconds > 0 && next > maxDur ? maxDur : next,
+                            );
+                          } else {
+                            audioProvider.nextSong();
+                          }
                         },
                       ),
 

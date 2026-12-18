@@ -41,6 +41,68 @@ class AudioProvider extends ChangeNotifier {
     }
   }
 
+  int _lastSavedPodcastSec = 0;
+
+  void _savePodcastProgressIfNeeded(SongItem song, Duration pos, Duration dur) {
+    if (song.durationSeconds < 600 && dur.inSeconds < 600) return;
+    final key = 'podcast_pos_${song.id}';
+    if (dur.inSeconds > 0 && pos.inSeconds >= dur.inSeconds - 10) {
+      LocalCacheService.prefs.remove(key);
+      _lastSavedPodcastSec = 0;
+      return;
+    }
+    if ((pos.inSeconds - _lastSavedPodcastSec).abs() >= 10 && pos.inSeconds > 10) {
+      _lastSavedPodcastSec = pos.inSeconds;
+      LocalCacheService.prefs.setInt(key, pos.inSeconds);
+    }
+  }
+
+  int _getSavedPodcastPositionSec(SongItem song) {
+    if (song.durationSeconds < 600) return 0;
+    final saved = LocalCacheService.prefs.getInt('podcast_pos_${song.id}') ?? 0;
+    if (saved > 10 && (song.durationSeconds <= 0 || saved < song.durationSeconds - 15)) {
+      return saved;
+    }
+    return 0;
+  }
+
+  void _recordArtistTaste(String artist, int delta) {
+    final clean = artist.split(',').first.trim();
+    if (clean.isEmpty ||
+        clean.toLowerCase().contains('youtube') ||
+        clean.toLowerCase().contains('sanctuary')) {
+      return;
+    }
+    try {
+      final raw = LocalCacheService.prefs.getString('taste_artist_scores_v1');
+      final Map<String, dynamic> scores =
+          (raw != null && raw.isNotEmpty) ? Map<String, dynamic>.from(jsonDecode(raw) as Map) : {};
+      final cur = (scores[clean] as num?)?.toInt() ?? 0;
+      scores[clean] = (cur + delta).clamp(-5, 20);
+      unawaited(LocalCacheService.prefs.setString('taste_artist_scores_v1', jsonEncode(scores)));
+    } catch (_) {}
+  }
+
+  String? _topTasteArtist() {
+    try {
+      final raw = LocalCacheService.prefs.getString('taste_artist_scores_v1');
+      if (raw == null || raw.isEmpty) return null;
+      final scores = jsonDecode(raw) as Map;
+      String? best;
+      int bestVal = 0;
+      for (final e in scores.entries) {
+        final v = (e.value as num?)?.toInt() ?? 0;
+        if (v > bestVal) {
+          bestVal = v;
+          best = e.key.toString();
+        }
+      }
+      return best;
+    } catch (_) {
+      return null;
+    }
+  }
+
   void _onExoValueChanged() {
     final ctrl = _exoPlayer;
     if (ctrl == null || !_useExoForCurrent) return;
@@ -53,6 +115,9 @@ class AudioProvider extends ChangeNotifier {
     final pos = v.position;
     _songPosition = pos;
     songPositionNotifier.value = pos;
+    if (v.isPlaying && currentSong.id != 'empty') {
+      _savePodcastProgressIfNeeded(currentSong, pos, v.duration);
+    }
 
     final dur = v.duration;
     bool shouldNotify = false;
@@ -109,6 +174,11 @@ class AudioProvider extends ChangeNotifier {
       }
     }
 
+    if (dur.inSeconds > 0 &&
+        pos >= dur - const Duration(milliseconds: 500) &&
+        !_exoCompletionFired) {
+      _recordArtistTaste(currentSong.artist, 2);
+    }
     // Completion detection
     if (!_exoCompletionFired &&
         !v.isPlaying &&
@@ -167,6 +237,14 @@ class AudioProvider extends ChangeNotifier {
         _songDuration = ctrl.value.duration;
       }
       ctrl.addListener(_onExoValueChanged);
+      final resumeSec = _getSavedPodcastPositionSec(currentSong);
+      if (resumeSec > 0 && _songPosition.inSeconds <= 2) {
+        final target = Duration(seconds: resumeSec);
+        await ctrl.seekTo(target);
+        _songPosition = target;
+        songPositionNotifier.value = target;
+        _lastSavedPodcastSec = resumeSec;
+      }
       await ctrl.play();
       final initMs = sw.elapsedMilliseconds;
       final src = url.contains('saavncdn')
@@ -918,6 +996,11 @@ class AudioProvider extends ChangeNotifier {
   /// plays a recommended similar-vibe track instead of repeating the same song.
   Future<void> nextSong({bool isAutoAdvance = false}) async {
     if (_songs.isEmpty) return;
+    if (!isAutoAdvance && _songPosition.inSeconds > 0 && _songPosition.inSeconds < 15) {
+      _recordArtistTaste(currentSong.artist, -1);
+    } else if (isAutoAdvance || _songPosition.inSeconds >= 60) {
+      _recordArtistTaste(currentSong.artist, 2);
+    }
 
     final atQueueEnd = !_isShuffle && _currentSongIndex >= _songs.length - 1;
     if (isAutoAdvance && _autoPlaySimilarVibes && (atQueueEnd || _songs.length == 1)) {
@@ -1162,7 +1245,10 @@ class AudioProvider extends ChangeNotifier {
                   : 'Late Night Lofi Soulful Hindi';
 
       String tasteHindi = hindiPool[daySeed % hindiPool.length];
-      if (_recentlyPlayed.isNotEmpty) {
+      final topArtist = _topTasteArtist();
+      if (topArtist != null && topArtist.isNotEmpty) {
+        tasteHindi = '$topArtist best songs';
+      } else if (_recentlyPlayed.isNotEmpty) {
         final recent = _recentlyPlayed[daySeed % _recentlyPlayed.length];
         if (recent.artist.trim().isNotEmpty &&
             !recent.artist.toLowerCase().contains('youtube')) {
