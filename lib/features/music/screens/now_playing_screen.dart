@@ -317,6 +317,9 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                                     : coverColor.withValues(alpha: 0.14),
                                 child: CachedNetworkImage(
                                   imageUrl: currentSong.thumbnailUrl!,
+                                  memCacheWidth: 720,
+                                  fadeInDuration: Duration.zero,
+                                  fadeOutDuration: Duration.zero,
                                   fit: currentSong.thumbnailUrl!.contains('ytimg.com')
                                       ? BoxFit.contain
                                       : BoxFit.cover,

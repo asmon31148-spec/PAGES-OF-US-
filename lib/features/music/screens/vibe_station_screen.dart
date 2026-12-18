@@ -235,7 +235,19 @@ class VibeStationScreen extends StatelessWidget {
                                           imageUrl: t.thumbnailUrl,
                                           width: 50,
                                           height: 50,
+                                          memCacheWidth: 150,
+                                          fadeInDuration: Duration.zero,
+                                          fadeOutDuration: Duration.zero,
                                           fit: BoxFit.cover,
+                                          errorWidget: (_, __, ___) => Container(
+                                            width: 50,
+                                            height: 50,
+                                            color: palette.flatSurfaceColor(isDark),
+                                            child: Icon(
+                                              Icons.music_note_rounded,
+                                              color: palette.accentColor,
+                                            ),
+                                          ),
                                         )
                                       : Container(
                                           width: 50,

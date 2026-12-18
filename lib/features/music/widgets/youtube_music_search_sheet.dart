@@ -189,7 +189,16 @@ class _YoutubeMusicSearchSheetState extends State<YoutubeMusicSearchSheet> {
                             imageUrl: track.thumbnailUrl,
                             width: 48,
                             height: 48,
+                            memCacheWidth: 150,
+                            fadeInDuration: Duration.zero,
+                            fadeOutDuration: Duration.zero,
                             fit: BoxFit.cover,
+                            errorWidget: (_, __, ___) => Container(
+                              width: 48,
+                              height: 48,
+                              color: palette.subtleFillColor(isDark),
+                              child: Icon(Icons.music_note, color: palette.secondaryText),
+                            ),
                           )
                         : Container(
                             width: 48,
@@ -828,6 +837,9 @@ class _YoutubeMusicSearchSheetState extends State<YoutubeMusicSearchSheet> {
                                                     imageUrl: track.thumbnailUrl,
                                                     width: 48,
                                                     height: 48,
+                                                    memCacheWidth: 150,
+                                                    fadeInDuration: Duration.zero,
+                                                    fadeOutDuration: Duration.zero,
                                                     fit: BoxFit.cover,
                                                     placeholder: (_, __) => Container(
                                                       color: palette.subtleFillColor(isDark),
@@ -955,7 +967,16 @@ class _YoutubeMusicSearchSheetState extends State<YoutubeMusicSearchSheet> {
                                         imageUrl: currentSong.thumbnailUrl!,
                                         width: 40,
                                         height: 40,
+                                        memCacheWidth: 120,
+                                        fadeInDuration: Duration.zero,
+                                        fadeOutDuration: Duration.zero,
                                         fit: BoxFit.cover,
+                                        errorWidget: (_, __, ___) => Container(
+                                          width: 40,
+                                          height: 40,
+                                          color: currentSong.coverColor,
+                                          child: const Icon(Icons.music_note, color: Colors.black87, size: 20),
+                                        ),
                                       )
                                     : Container(
                                         width: 40,

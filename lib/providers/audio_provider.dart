@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:audioplayers/audioplayers.dart';
+import 'package:video_player/video_player.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../features/music/models/music_models.dart';
 import '../core/services/youtube_music_service.dart';
@@ -24,7 +25,161 @@ class AudioProvider extends ChangeNotifier {
   // 1. SONGS & PLAYLIST STATE
   // -------------------------------------------------------------
   final AudioPlayer _songPlayer = AudioPlayer();
+  VideoPlayerController? _exoPlayer;
+  bool _useExoForCurrent = false;
+  bool _exoCompletionFired = false;
   AudioPlayer? _crossfadePlayer;
+
+  void _disposeExoPlayer() {
+    final ctrl = _exoPlayer;
+    _exoPlayer = null;
+    _useExoForCurrent = false;
+    _exoCompletionFired = false;
+    if (ctrl != null) {
+      ctrl.removeListener(_onExoValueChanged);
+      unawaited(ctrl.dispose());
+    }
+  }
+
+  void _onExoValueChanged() {
+    final ctrl = _exoPlayer;
+    if (ctrl == null || !_useExoForCurrent) return;
+    final v = ctrl.value;
+    if (v.hasError) {
+      return;
+    }
+    if (!v.isInitialized) return;
+
+    final pos = v.position;
+    _songPosition = pos;
+    songPositionNotifier.value = pos;
+
+    final dur = v.duration;
+    bool shouldNotify = false;
+    if (dur.inSeconds > 0 && dur != _songDuration) {
+      _songDuration = dur;
+      shouldNotify = true;
+    }
+    if (v.isBuffering != _isSongBuffering && !_isSongPlaying) {
+      _isSongBuffering = v.isBuffering;
+      shouldNotify = true;
+    } else if (!v.isBuffering && _isSongBuffering) {
+      _isSongBuffering = false;
+      _bufferingSongTitle = null;
+      shouldNotify = true;
+    }
+    if (v.isPlaying != _isSongPlaying) {
+      _isSongPlaying = v.isPlaying;
+      _applyAtmosphereVolumes();
+      _syncNotificationState();
+      shouldNotify = true;
+    }
+    if (shouldNotify) notifyListeners();
+
+    if (audioHandler != null && _isSongPlaying) {
+      audioHandler!.updatePlaybackState(
+        isPlaying: _isSongPlaying,
+        position: pos,
+        duration: _songDuration,
+      );
+    }
+
+    // Zero-gap next-track stream prefetch when <= 18s remain
+    if (_isSongPlaying &&
+        _songs.length > 1 &&
+        !_isRepeatOne &&
+        _songDuration.inSeconds > 20) {
+      final rem = _songDuration.inSeconds - pos.inSeconds;
+      if (rem > 0 && rem <= 18) {
+        final nextIdx = (_currentSongIndex + 1) % _songs.length;
+        final nextTrack = _songs[nextIdx];
+        final nextYt = nextTrack.youtubeId;
+        if (nextYt != null &&
+            nextYt.isNotEmpty &&
+            _prefetchedNextTrackId != nextYt) {
+          _prefetchedNextTrackId = nextYt;
+          unawaited(
+            YoutubeMusicService.instance.getAudioStreamUrl(nextYt).then((url) {
+              if (url != null && url.isNotEmpty) {
+                unawaited(AudioCacheService.cacheSongById(nextTrack.id, url));
+              }
+            }).catchError((_) {}),
+          );
+        }
+      }
+    }
+
+    // Completion detection
+    if (!_exoCompletionFired &&
+        !v.isPlaying &&
+        dur.inSeconds > 0 &&
+        pos >= dur - const Duration(milliseconds: 500)) {
+      _exoCompletionFired = true;
+      if (_sleepAtEndOfTrack) {
+        _sleepAtEndOfTrack = false;
+        _isSongPlaying = false;
+        _songPosition = Duration.zero;
+        songPositionNotifier.value = Duration.zero;
+        _syncNotificationState();
+        notifyListeners();
+        return;
+      }
+      if (_isRepeatOne) {
+        seekSong(Duration.zero);
+        ctrl.play();
+        _exoCompletionFired = false;
+      } else {
+        nextSong(isAutoAdvance: true);
+      }
+    }
+  }
+
+  /// Streams remote HTTPS/YouTube/Saavn/HLS audio via AndroidX Media3 ExoPlayer
+  /// (much faster startup, adaptive buffering, and instant seek vs legacy MediaPlayer).
+  Future<bool> _playWithExo(String url, int sessionId) async {
+    unawaited(_songPlayer.stop().catchError((_) {}));
+    _disposeExoPlayer();
+    final ctrl = VideoPlayerController.networkUrl(
+      Uri.parse(url),
+      videoPlayerOptions: VideoPlayerOptions(
+        allowBackgroundPlayback: true,
+        mixWithOthers: false,
+      ),
+      httpHeaders: const {
+        'User-Agent': 'Dalvik/2.1.0 (Linux; U; Android 14)',
+      },
+    );
+    try {
+      await ctrl.initialize().timeout(const Duration(seconds: 7));
+      if (sessionId != _playSessionId) {
+        await ctrl.dispose();
+        return false;
+      }
+      _exoPlayer = ctrl;
+      _useExoForCurrent = true;
+      _exoCompletionFired = false;
+      await ctrl.setVolume(1.0);
+      if (_playbackSpeed != 1.0) {
+        await ctrl.setPlaybackSpeed(_playbackSpeed);
+      }
+      if (ctrl.value.duration.inSeconds > 0) {
+        _songDuration = ctrl.value.duration;
+      }
+      ctrl.addListener(_onExoValueChanged);
+      await ctrl.play();
+      return true;
+    } catch (e) {
+      debugPrint('[AudioProvider] ExoPlayer error: $e');
+      try {
+        await ctrl.dispose();
+      } catch (_) {}
+      if (_exoPlayer == ctrl) {
+        _exoPlayer = null;
+        _useExoForCurrent = false;
+      }
+      rethrow;
+    }
+  }
 
   Source _resolveSource(String path, {bool isLocal = false}) {
     if (isLocal) {
@@ -90,7 +245,11 @@ class AudioProvider extends ChangeNotifier {
     _playbackSpeed = speeds[(idx + 1) % speeds.length];
     notifyListeners();
     try {
-      await _songPlayer.setPlaybackRate(_playbackSpeed);
+      if (_useExoForCurrent && _exoPlayer != null) {
+        await _exoPlayer!.setPlaybackSpeed(_playbackSpeed);
+      } else {
+        await _songPlayer.setPlaybackRate(_playbackSpeed);
+      }
     } catch (_) {}
   }
 
@@ -451,6 +610,7 @@ class AudioProvider extends ChangeNotifier {
 
     // Strictly bind playing state to real player state!
     _songPlayer.onPlayerStateChanged.listen((state) {
+      if (_useExoForCurrent) return;
       _isSongPlaying = state == PlayerState.playing;
       _applyAtmosphereVolumes(); // Smart ducking!
       _syncNotificationState(); // Status bar notification!
@@ -458,6 +618,7 @@ class AudioProvider extends ChangeNotifier {
     });
 
     _songPlayer.onPositionChanged.listen((pos) {
+      if (_useExoForCurrent) return;
       _songPosition = pos;
       songPositionNotifier.value = pos;
       if (audioHandler != null && _isSongPlaying) {
@@ -495,6 +656,7 @@ class AudioProvider extends ChangeNotifier {
     });
 
     _songPlayer.onDurationChanged.listen((dur) {
+      if (_useExoForCurrent) return;
       if (dur.inSeconds > 0) {
         _songDuration = dur;
         _syncNotificationState();
@@ -504,6 +666,7 @@ class AudioProvider extends ChangeNotifier {
 
     // Auto-advance with continuous 1-by-1 playback
     _songPlayer.onPlayerComplete.listen((_) {
+      if (_useExoForCurrent) return;
       if (_sleepAtEndOfTrack) {
         _sleepAtEndOfTrack = false;
         _isSongPlaying = false;
@@ -564,7 +727,16 @@ class AudioProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      if (_songPosition == Duration.zero ||
+      if (_useExoForCurrent && _exoPlayer != null && _exoPlayer!.value.isInitialized) {
+        if (_exoCompletionFired || _songPosition == Duration.zero) {
+          await _playCurrentSongWithCrossfade();
+        } else {
+          await _exoPlayer!.play();
+          _syncNotificationState();
+        }
+        _broadcastSync('PLAY', _songPosition.inSeconds);
+        notifyListeners();
+      } else if (_songPosition == Duration.zero ||
           _songPlayer.state == PlayerState.stopped ||
           _songPlayer.state == PlayerState.completed) {
         await _playCurrentSongWithCrossfade();
@@ -587,7 +759,11 @@ class AudioProvider extends ChangeNotifier {
       _syncNotificationState();
       _broadcastSync('PAUSE', _songPosition.inSeconds);
       notifyListeners();
-      await _songPlayer.pause();
+      if (_useExoForCurrent && _exoPlayer != null) {
+        await _exoPlayer!.pause();
+      } else {
+        await _songPlayer.pause();
+      }
     } catch (_) {}
   }
 
@@ -1013,7 +1189,11 @@ class AudioProvider extends ChangeNotifier {
     _songPosition = position;
     songPositionNotifier.value = position;
     notifyListeners();
-    await _songPlayer.seek(position);
+    if (_useExoForCurrent && _exoPlayer != null) {
+      await _exoPlayer!.seekTo(position);
+    } else {
+      await _songPlayer.seek(position);
+    }
     if (audioHandler != null && _isSongPlaying) {
       audioHandler!.updatePlaybackState(
         isPlaying: _isSongPlaying,
@@ -1059,6 +1239,7 @@ class AudioProvider extends ChangeNotifier {
               await AudioCacheService.getLocalSongCacheIfPresent(song.id));
       if (localPath != null && File(localPath).existsSync()) {
         if (sessionId != _playSessionId) return;
+        _disposeExoPlayer();
         _isSongBuffering = false;
         _bufferingSongTitle = null;
         await _songPlayer.setVolume(1.0);
@@ -1146,11 +1327,16 @@ class AudioProvider extends ChangeNotifier {
 
       if (sessionId != _playSessionId) return;
 
-      final targetSource = _resolveSource(playUrl, isLocal: false);
-      await _songPlayer.setVolume(1.0);
-      await _songPlayer.play(targetSource).timeout(const Duration(seconds: 8));
-      if (_playbackSpeed != 1.0) {
-        unawaited(_songPlayer.setPlaybackRate(_playbackSpeed).catchError((_) {}));
+      if (playUrl.startsWith('http://') || playUrl.startsWith('https://')) {
+        await _playWithExo(playUrl, sessionId);
+      } else {
+        _disposeExoPlayer();
+        final targetSource = _resolveSource(playUrl, isLocal: false);
+        await _songPlayer.setVolume(1.0);
+        await _songPlayer.play(targetSource).timeout(const Duration(seconds: 7));
+        if (_playbackSpeed != 1.0) {
+          unawaited(_songPlayer.setPlaybackRate(_playbackSpeed).catchError((_) {}));
+        }
       }
       if (playUrl.startsWith('http') && song.durationSeconds <= 900) {
         Future.delayed(const Duration(seconds: 3), () {
@@ -1195,10 +1381,15 @@ class AudioProvider extends ChangeNotifier {
           if (_songs.isNotEmpty && _songs[currentIdx].id == song.id) {
             _songs[currentIdx] = song.copyWith(audioUrl: freshUrl);
           }
-          await _songPlayer.setVolume(1.0);
-          await _songPlayer
-              .play(UrlSource(freshUrl))
-              .timeout(const Duration(seconds: 8));
+          if (freshUrl.startsWith('http://') || freshUrl.startsWith('https://')) {
+            await _playWithExo(freshUrl, sessionId);
+          } else {
+            _disposeExoPlayer();
+            await _songPlayer.setVolume(1.0);
+            await _songPlayer
+                .play(UrlSource(freshUrl))
+                .timeout(const Duration(seconds: 7));
+          }
 
           if (sessionId != _playSessionId) return;
 
@@ -2220,15 +2411,23 @@ class AudioProvider extends ChangeNotifier {
     }
 
     if (type == 'SELECT' || type == 'PLAY') {
-      if (type == 'PLAY' && !switchedTrack && (_songPlayer.state == PlayerState.paused || _songPlayer.state == PlayerState.playing)) {
+      if (type == 'PLAY' && !switchedTrack && ((_useExoForCurrent && _exoPlayer != null && _exoPlayer!.value.isInitialized) || _songPlayer.state == PlayerState.paused || _songPlayer.state == PlayerState.playing)) {
         if (positionSec != null && (_songPosition.inSeconds - positionSec).abs() > 2) {
           final target = Duration(seconds: positionSec);
           _songPosition = target;
           songPositionNotifier.value = target;
-          await _songPlayer.seek(target);
+          if (_useExoForCurrent && _exoPlayer != null) {
+            await _exoPlayer!.seekTo(target);
+          } else {
+            await _songPlayer.seek(target);
+          }
         }
         _isSongPlaying = true;
-        await _songPlayer.resume();
+        if (_useExoForCurrent && _exoPlayer != null) {
+          await _exoPlayer!.play();
+        } else {
+          await _songPlayer.resume();
+        }
         _syncNotificationState();
       } else {
         final startPos = Duration(seconds: positionSec ?? 0);
@@ -2237,24 +2436,40 @@ class AudioProvider extends ChangeNotifier {
         _isSongPlaying = true;
         await _playCurrentSongWithCrossfade();
         if (positionSec != null && positionSec > 2) {
-          await _songPlayer.seek(startPos);
+          if (_useExoForCurrent && _exoPlayer != null) {
+            await _exoPlayer!.seekTo(startPos);
+          } else {
+            await _songPlayer.seek(startPos);
+          }
         }
       }
     } else if (type == 'PAUSE') {
       _isSongPlaying = false;
       _syncNotificationState();
-      await _songPlayer.pause();
+      if (_useExoForCurrent && _exoPlayer != null) {
+        await _exoPlayer!.pause();
+      } else {
+        await _songPlayer.pause();
+      }
       if (positionSec != null && (_songPosition.inSeconds - positionSec).abs() > 2) {
         final target = Duration(seconds: positionSec);
         _songPosition = target;
         songPositionNotifier.value = target;
-        await _songPlayer.seek(target);
+        if (_useExoForCurrent && _exoPlayer != null) {
+          await _exoPlayer!.seekTo(target);
+        } else {
+          await _songPlayer.seek(target);
+        }
       }
     } else if (type == 'SEEK' && positionSec != null) {
       final target = Duration(seconds: positionSec);
       _songPosition = target;
       songPositionNotifier.value = target;
-      await _songPlayer.seek(target);
+      if (_useExoForCurrent && _exoPlayer != null) {
+        await _exoPlayer!.seekTo(target);
+      } else {
+        await _songPlayer.seek(target);
+      }
     }
     notifyListeners();
   }
@@ -2444,6 +2659,7 @@ class AudioProvider extends ChangeNotifier {
     _musicCloudSub?.cancel();
     _playlistFirebaseSub?.cancel();
     audioHandler?.clearNotification();
+    _disposeExoPlayer();
     _songPlayer.dispose();
     _crossfadePlayer?.dispose();
     for (final p in _stemPlayers.values) {
