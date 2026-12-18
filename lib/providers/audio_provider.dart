@@ -675,12 +675,19 @@ class AudioProvider extends ChangeNotifier {
     _songDuration = Duration(seconds: newSong.durationSeconds);
     _isSongPlaying = true;
     _lastPlayError = null;
-    _persistSongs();
     _syncNotificationState();
-    _recordRecentlyPlayed(newSong);
-    unawaited(_prefetchSimilarRecommendations(newSong));
     notifyListeners(); // 0ms instant UI reaction
 
+    final scheduledSession = _playSessionId + 1;
+    Future.microtask(() {
+      _persistSongs();
+      _recordRecentlyPlayed(newSong);
+    });
+    Future.delayed(const Duration(seconds: 2), () {
+      if (_playSessionId == scheduledSession) {
+        unawaited(_prefetchSimilarRecommendations(newSong));
+      }
+    });
     _broadcastSync('SELECT', 0);
     await _playCurrentSongWithCrossfade();
   }
@@ -694,10 +701,15 @@ class AudioProvider extends ChangeNotifier {
     _isSongPlaying = true;
     _lastPlayError = null;
     _syncNotificationState();
-    _recordRecentlyPlayed(_songs[index]);
-    unawaited(_prefetchSimilarRecommendations(_songs[index]));
     notifyListeners(); // 0ms instant optimistic UI response: track highlights & mini-player updates immediately!
 
+    final scheduledSession = _playSessionId + 1;
+    Future.microtask(() => _recordRecentlyPlayed(_songs[index]));
+    Future.delayed(const Duration(seconds: 2), () {
+      if (_playSessionId == scheduledSession) {
+        unawaited(_prefetchSimilarRecommendations(_songs[index]));
+      }
+    });
     _broadcastSync('SELECT', 0);
     await _playCurrentSongWithCrossfade();
   }
@@ -955,7 +967,10 @@ class AudioProvider extends ChangeNotifier {
       final freshEnglish = _curateDiverseTracks(results[3], limit: 12);
       final freshMix = _curateDiverseTracks(results[4], limit: 12);
 
-      if (freshTrending.isNotEmpty) _trendingTracks = freshTrending;
+      if (freshTrending.isNotEmpty) {
+        _trendingTracks = freshTrending;
+        yt.prefetchStreamUrls(freshTrending.take(3).map((t) => t.id));
+      }
       if (freshHindi.isNotEmpty) _popularHindiTracks = freshHindi;
       if (freshEnglish.isNotEmpty) _popularEnglishTracks = freshEnglish;
       if (freshMix.isNotEmpty) _discoverMixTracks = freshMix;
@@ -1132,16 +1147,17 @@ class AudioProvider extends ChangeNotifier {
       if (sessionId != _playSessionId) return;
 
       final targetSource = _resolveSource(playUrl, isLocal: false);
-      try {
-        await _songPlayer.stop().timeout(const Duration(seconds: 2));
-      } catch (_) {}
       await _songPlayer.setVolume(1.0);
       await _songPlayer.play(targetSource).timeout(const Duration(seconds: 8));
       if (_playbackSpeed != 1.0) {
         unawaited(_songPlayer.setPlaybackRate(_playbackSpeed).catchError((_) {}));
       }
       if (playUrl.startsWith('http') && song.durationSeconds <= 900) {
-        unawaited(AudioCacheService.cacheSongById(song.id, playUrl));
+        Future.delayed(const Duration(seconds: 3), () {
+          if (sessionId == _playSessionId) {
+            unawaited(AudioCacheService.cacheSongById(song.id, playUrl));
+          }
+        });
       }
 
       if (sessionId != _playSessionId) return;

@@ -964,6 +964,21 @@ class YoutubeMusicService {
     return tracks;
   }
 
+  /// Silently pre-resolves stream URLs for top visible tracks so tapping Play is instant (0ms lookup).
+  void prefetchStreamUrls(Iterable<String> trackIds) {
+    final ids = trackIds
+        .where((id) =>
+            id.isNotEmpty &&
+            !id.startsWith('saavn_') &&
+            !_streamCache.containsKey(id) &&
+            !_inFlightStreams.containsKey(id))
+        .take(3)
+        .toList();
+    for (final id in ids) {
+      unawaited(getAudioStreamUrl(id).catchError((_) => null));
+    }
+  }
+
   final Map<String, Future<String?>> _inFlightStreams = {};
 
   /// Extracts direct audio stream URL (valid across entire session)
@@ -1142,10 +1157,10 @@ class YoutubeMusicService {
           if (u != null && u.isNotEmpty) candidates.add(u);
         }
 
-        for (final url in candidates) {
-          if (await _probeUrlPlayable(url, 'Dalvik/2.1.0 (Linux; U; Android 14)')) {
-            return url;
-          }
+        // YouTube /player already returned playabilityStatus == 'OK' with direct
+        // ANDROID_VR/IOS URLs; skip redundant pre-probe round-trip to cut 500-1000ms.
+        if (candidates.isNotEmpty) {
+          return candidates.first;
         }
       } catch (e) {
         debugPrint('[YoutubeMusicService] InnerTube player error ($videoId): $e');

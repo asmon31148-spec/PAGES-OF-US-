@@ -113,6 +113,11 @@ class _YoutubeMusicSearchSheetState extends State<YoutubeMusicSearchSheet> {
     try {
       _saveRecentSearch(query);
       final results = await YoutubeMusicService.instance.search(query);
+      if (results.isNotEmpty) {
+        YoutubeMusicService.instance.prefetchStreamUrls(
+          results.take(3).map((t) => t.id),
+        );
+      }
       if (mounted) {
         setState(() {
           _searchResults = results;
