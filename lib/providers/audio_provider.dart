@@ -137,6 +137,7 @@ class AudioProvider extends ChangeNotifier {
   /// Streams remote HTTPS/YouTube/Saavn/HLS audio via AndroidX Media3 ExoPlayer
   /// (much faster startup, adaptive buffering, and instant seek vs legacy MediaPlayer).
   Future<bool> _playWithExo(String url, int sessionId) async {
+    final sw = Stopwatch()..start();
     unawaited(_songPlayer.stop().catchError((_) {}));
     _disposeExoPlayer();
     final ctrl = VideoPlayerController.networkUrl(
@@ -167,6 +168,22 @@ class AudioProvider extends ChangeNotifier {
       }
       ctrl.addListener(_onExoValueChanged);
       await ctrl.play();
+      final initMs = sw.elapsedMilliseconds;
+      final src = url.contains('saavncdn')
+          ? 'saavn'
+          : url.contains('googlevideo')
+              ? 'youtube'
+              : url.contains('latest_version')
+                  ? 'invidious'
+                  : 'remote';
+      _lastPlaybackMetrics = (
+        trackId: currentSong.id,
+        source: src,
+        resolveMs: 0,
+        initMs: initMs,
+        totalMs: initMs,
+      );
+      debugPrint('[AudioPerf] source=$src exo_init_ms=$initMs track=${currentSong.title}');
       return true;
     } catch (e) {
       debugPrint('[AudioProvider] ExoPlayer error: $e');
@@ -281,6 +298,11 @@ class AudioProvider extends ChangeNotifier {
   List<YoutubeTrack> _popularHindiTracks = [];
   List<YoutubeTrack> _popularEnglishTracks = [];
   List<YoutubeTrack> _discoverMixTracks = [];
+  List<YoutubeTrack> _podcastTracks = [];
+  ({String trackId, String source, int resolveMs, int initMs, int totalMs})?
+      _lastPlaybackMetrics;
+  ({String trackId, String source, int resolveMs, int initMs, int totalMs})?
+      get lastPlaybackMetrics => _lastPlaybackMetrics;
 
   // -------------------------------------------------------------
   // 2. LISTEN TOGETHER (PARTNER SYNC)
@@ -405,6 +427,7 @@ class AudioProvider extends ChangeNotifier {
   List<YoutubeTrack> get popularHindiTracks => List.unmodifiable(_popularHindiTracks);
   List<YoutubeTrack> get popularEnglishTracks => List.unmodifiable(_popularEnglishTracks);
   List<YoutubeTrack> get discoverMixTracks => List.unmodifiable(_discoverMixTracks);
+  List<YoutubeTrack> get podcastTracks => List.unmodifiable(_podcastTracks);
 
   void toggleAutoPlaySimilarVibes() {
     _autoPlaySimilarVibes = !_autoPlaySimilarVibes;
@@ -985,24 +1008,40 @@ class AudioProvider extends ChangeNotifier {
 
   final Map<String, List<YoutubeTrack>> _categoryCache = {};
 
-  /// Filters out 1-hour compilations/jukeboxes and deduplicates repeated album covers
-  /// so shelves and category lists always show varied, single-track songs.
+  /// Filters out 1-hour compilations/jukeboxes/podcasts and deduplicates repeated album covers.
+  /// Sorts JioSaavn tracks first so music shelves play in <1s with clean square album art.
   List<YoutubeTrack> _curateDiverseTracks(List<YoutubeTrack> raw, {int limit = 12}) {
     final seenIds = <String>{};
     final seenThumbs = <String>{};
-    final out = <YoutubeTrack>[];
-    final overflow = <YoutubeTrack>[];
+    final saavn = <YoutubeTrack>[];
+    final others = <YoutubeTrack>[];
 
     for (final t in raw) {
       if (t.id.isEmpty || !seenIds.add(t.id)) continue;
-      if (t.durationSeconds > 600) continue; // skip >10m mixes/1-hour videos
+      if (t.durationSeconds > 540) continue; // skip >9m mixes/podcasts
       final lower = t.title.toLowerCase();
       if (lower.contains('1 hour') ||
           lower.contains('non stop') ||
           lower.contains('non-stop') ||
-          lower.contains('jukebox')) {
+          lower.contains('jukebox') ||
+          lower.contains('sunday suspense') ||
+          lower.contains('podcast') ||
+          lower.contains('full episode') ||
+          lower.contains('trending songs 202') ||
+          lower.contains('mashup')) {
         continue;
       }
+      if (t.id.startsWith('saavn_') || t.thumbnailUrl.contains('saavncdn.com')) {
+        saavn.add(t);
+      } else {
+        others.add(t);
+      }
+    }
+
+    final ranked = <YoutubeTrack>[...saavn, ...others];
+    final out = <YoutubeTrack>[];
+    final overflow = <YoutubeTrack>[];
+    for (final t in ranked) {
       final thumbKey = t.thumbnailUrl.trim();
       if (thumbKey.isEmpty || seenThumbs.add(thumbKey)) {
         out.add(t);
@@ -1075,6 +1114,7 @@ class AudioProvider extends ChangeNotifier {
       _popularHindiTracks = parseList('hindi');
       _popularEnglishTracks = parseList('english');
       _discoverMixTracks = parseList('mix');
+      _podcastTracks = parseList('podcasts');
     } catch (_) {}
   }
 
@@ -1130,18 +1170,29 @@ class AudioProvider extends ChangeNotifier {
         }
       }
 
+      const podcastPool = [
+        'Sunday Suspense Sherlock Holmes Mirchi Bangla',
+        'Hindi Audio Story Podcast Mystery',
+        'Sunday Suspense Classic Horror Thriller',
+      ];
       final results = await Future.wait([
         yt.search(trendingPool[daySeed % trendingPool.length]).catchError((_) => <YoutubeTrack>[]),
         yt.search(tasteHindi).catchError((_) => <YoutubeTrack>[]),
         yt.search(hindiPool[(daySeed + 1) % hindiPool.length]).catchError((_) => <YoutubeTrack>[]),
         yt.search(englishPool[daySeed % englishPool.length]).catchError((_) => <YoutubeTrack>[]),
         yt.search(vibeQuery).catchError((_) => <YoutubeTrack>[]),
+        yt.search(podcastPool[daySeed % podcastPool.length]).catchError((_) => <YoutubeTrack>[]),
       ]);
 
       final freshTrending = _curateDiverseTracks(results[0], limit: 12);
       final freshHindi = _curateDiverseTracks([...results[1], ...results[2]], limit: 12);
       final freshEnglish = _curateDiverseTracks(results[3], limit: 12);
       final freshMix = _curateDiverseTracks(results[4], limit: 12);
+      final seenPod = <String>{};
+      final freshPodcasts = results[5]
+          .where((t) => t.id.isNotEmpty && seenPod.add(t.id) && (t.durationSeconds >= 600 || t.title.toLowerCase().contains('suspense') || t.title.toLowerCase().contains('story')))
+          .take(10)
+          .toList();
 
       if (freshTrending.isNotEmpty) {
         _trendingTracks = freshTrending;
@@ -1150,6 +1201,7 @@ class AudioProvider extends ChangeNotifier {
       if (freshHindi.isNotEmpty) _popularHindiTracks = freshHindi;
       if (freshEnglish.isNotEmpty) _popularEnglishTracks = freshEnglish;
       if (freshMix.isNotEmpty) _discoverMixTracks = freshMix;
+      if (freshPodcasts.isNotEmpty) _podcastTracks = freshPodcasts;
       _lastDiscoveryFetchedAt = DateTime.now();
 
       unawaited(LocalCacheService.prefs.setString(
@@ -1159,6 +1211,7 @@ class AudioProvider extends ChangeNotifier {
           'hindi': _popularHindiTracks.map((t) => t.toJson()).toList(),
           'english': _popularEnglishTracks.map((t) => t.toJson()).toList(),
           'mix': _discoverMixTracks.map((t) => t.toJson()).toList(),
+          'podcasts': _podcastTracks.map((t) => t.toJson()).toList(),
         }),
       ));
     } catch (_) {}

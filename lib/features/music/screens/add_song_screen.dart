@@ -276,6 +276,9 @@ class _AddSongScreenState extends State<AddSongScreen> {
                                             imageUrl: song.thumbnailUrl!,
                                             width: 44,
                                             height: 44,
+                                            memCacheWidth: 140,
+                                            fadeInDuration: Duration.zero,
+                                            fadeOutDuration: Duration.zero,
                                             fit: BoxFit.cover,
                                             errorWidget: (_, __, ___) => Container(
                                               width: 44,

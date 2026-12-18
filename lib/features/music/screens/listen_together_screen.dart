@@ -433,6 +433,9 @@ class _ListenTogetherScreenState extends State<ListenTogetherScreen> {
                                             imageUrl: currentSong.thumbnailUrl!,
                                             width: 58,
                                             height: 58,
+                                            memCacheWidth: 180,
+                                            fadeInDuration: Duration.zero,
+                                            fadeOutDuration: Duration.zero,
                                             fit: BoxFit.cover,
                                             errorWidget: (_, __, ___) => Container(
                                               width: 58,
@@ -1005,6 +1008,9 @@ class _ListenTogetherScreenState extends State<ListenTogetherScreen> {
                                                   imageUrl: song.thumbnailUrl!,
                                                   width: 44,
                                                   height: 44,
+                                                  memCacheWidth: 140,
+                                                  fadeInDuration: Duration.zero,
+                                                  fadeOutDuration: Duration.zero,
                                                   fit: BoxFit.cover,
                                                   errorWidget: (_, __, ___) => Container(
                                                     width: 44,
@@ -1134,6 +1140,9 @@ class _ListenTogetherScreenState extends State<ListenTogetherScreen> {
                 imageUrl: avatarUrl,
                 width: 48,
                 height: 48,
+                memCacheWidth: 150,
+                fadeInDuration: Duration.zero,
+                fadeOutDuration: Duration.zero,
                 fit: BoxFit.cover,
                 errorWidget: (_, __, ___) => _buildInitialFallback(fallbackInitial, borderTint),
               )

@@ -337,6 +337,9 @@ class PlaylistDetailScreen extends StatelessWidget {
                                                   imageUrl: song.thumbnailUrl!,
                                                   width: 44,
                                                   height: 44,
+                                                  memCacheWidth: 140,
+                                                  fadeInDuration: Duration.zero,
+                                                  fadeOutDuration: Duration.zero,
                                                   fit: BoxFit.cover,
                                                   errorWidget: (_, __, ___) => Container(
                                                     width: 44,
@@ -523,6 +526,9 @@ class PlaylistDetailScreen extends StatelessWidget {
                                     imageUrl: song.thumbnailUrl!,
                                     width: 38,
                                     height: 38,
+                                    memCacheWidth: 120,
+                                    fadeInDuration: Duration.zero,
+                                    fadeOutDuration: Duration.zero,
                                     fit: BoxFit.cover,
                                     errorWidget: (_, __, ___) => Container(
                                       width: 38,

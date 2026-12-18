@@ -293,10 +293,11 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
   // -------------------------------------------------------------
   Widget _buildDiscoverView(BuildContext context) {
     final audioProvider = context.read<AudioProvider>();
-    final (recent, trending, hindi, english, discoverMix, _) = context.select<
+    final (recent, trending, hindi, english, discoverMix, podcasts, _) = context.select<
         AudioProvider,
         (
           List<SongItem>,
+          List<YoutubeTrack>,
           List<YoutubeTrack>,
           List<YoutubeTrack>,
           List<YoutubeTrack>,
@@ -309,6 +310,7 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
         p.popularHindiTracks,
         p.popularEnglishTracks,
         p.discoverMixTracks,
+        p.podcastTracks,
         p.isDiscoveryLoading,
       ),
     );
@@ -832,6 +834,12 @@ class _MusicSanctuaryScreenState extends State<MusicSanctuaryScreen> {
             // 7. Popular English Songs
             _buildShelfHeader(context, 'Popular English Songs', 'Acoustic pop & global favorites'),
             _buildSongColumnsCarousel(context, english),
+
+            // 8. Podcasts & Stories (long-form audio kept separate from songs)
+            if (podcasts.isNotEmpty) ...[
+              _buildShelfHeader(context, 'Podcasts & Stories', 'Sunday Suspense & long-form audio'),
+              _buildSongColumnsCarousel(context, podcasts),
+            ],
           ],
         ),
       ),
