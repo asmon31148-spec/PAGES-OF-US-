@@ -8,9 +8,9 @@ class AudioCacheService {
   static bool _isCleaning = false;
   static final Set<String> _prefetchingUrls = {};
 
-  // 50 MB total cache ceiling, purges down to 35 MB on breach
-  static const int maxCacheBytes = 50 * 1024 * 1024;
-  static const int targetCacheBytes = 35 * 1024 * 1024;
+  // 150 MB total cache ceiling, purges down to 105 MB on breach (keeps ~20-30 songs instant)
+  static const int maxCacheBytes = 150 * 1024 * 1024;
+  static const int targetCacheBytes = 105 * 1024 * 1024;
 
   /// Returns whether the given audio URL is already stored on local device disk.
   static Future<bool> isCached(String url) async {

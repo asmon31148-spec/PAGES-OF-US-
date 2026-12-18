@@ -78,15 +78,19 @@ class _StageAtmosphereCardState extends State<StageAtmosphereCard> {
   @override
   Widget build(BuildContext context) {
     final isDark = context.watch<ThemeProvider>().isDark;
-    final auth = context.watch<AuthProvider>();
-    final world = context.watch<WorldProvider>();
-
-    final partner = auth.partner;
-    final isPaired = partner != null && partner.id.isNotEmpty;
-    final partnerLoc = isPaired
-        ? (world.partnerLocation ?? (partner.id.isNotEmpty ? world.getUserLocation(partner.id) : null))
-        : null;
-    final myLoc = world.myLocation;
+    final partner = context.select<AuthProvider, dynamic>((a) => a.partner);
+    final isPaired = partner != null && (partner.id as String).isNotEmpty;
+    final (partnerLoc, myLoc, partnerWeather) = context.select<
+        WorldProvider,
+        (dynamic, dynamic, WeatherInfo?)>(
+      (w) => (
+        isPaired
+            ? (w.partnerLocation ?? w.getUserLocation(partner.id as String))
+            : null,
+        w.myLocation,
+        w.partnerWeather,
+      ),
+    );
 
     if (_isLoading) {
       return Container(
@@ -106,7 +110,7 @@ class _StageAtmosphereCardState extends State<StageAtmosphereCard> {
 
     final targetLoc = isPaired ? partnerLoc : myLoc;
     final hasGps = targetLoc != null && (targetLoc.lat != 0.0 || targetLoc.lng != 0.0);
-    final WeatherInfo? liveWeather = isPaired ? world.partnerWeather : _weather;
+    final WeatherInfo? liveWeather = isPaired ? partnerWeather : _weather;
     final bool hasRealWeather = hasGps && liveWeather != null;
     final weather = liveWeather;
 
