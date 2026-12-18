@@ -17,7 +17,7 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: 1
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Setup Java JDK 17
@@ -164,8 +164,8 @@ jobs:
               - Accurate civil time calculation handling fractional timezone countries (Nepal +5:45, Iran +3:30, Afghanistan +4:30, Myanmar +6:30, Sri Lanka +5:30, and Australia).
               - Real-time location tether with auto reverse-geocoding.
 
-            - **🎵 Echo Music & Offline Sanctuary**:
-              - Stream YouTube Music with zero ads, offline audio caching, and synchronized lyrics.
+            - **🎵 ExoPlayer Music & Podcast Sanctuary**:
+              - Remote audio powered by AndroidX Media3 ExoPlayer with JioSaavn-first curation, Podcasts & Stories shelf, auto-resume, -15s/+30s skip controls, 150 MB LRU disk cache, and local taste learning.
 
             - **⚡ Enhanced Presence & Real-time Sync**:
               - Instant room reconnection and robust multi-cloud synchronization.

@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/memories_provider.dart';
@@ -20,13 +19,8 @@ import '../widgets/anniversary_modal.dart';
 import '../widgets/profile_modal.dart';
 import '../../auth/widgets/pairing_modal.dart';
 import '../widgets/stage_quick_portal_bar.dart';
-import '../../watch_together/screens/watch_lobby_screen.dart';
 import '../../../core/services/update_service.dart';
 import '../../../core/services/notification_service.dart';
-import '../../music/widgets/glass/glass_ambient_background.dart';
-import '../../music/widgets/glass/glass_card.dart';
-import '../../../widgets/editorial_header.dart';
-import '../../music/theme/glass_tokens.dart';
 
 class StageScreen extends StatefulWidget {
   final VoidCallback onGoToMemories;

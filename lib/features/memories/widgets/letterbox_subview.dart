@@ -5,8 +5,6 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/models/theme_palette.dart';
 import '../../../core/utils/author_identity.dart';
 import '../../../core/widgets/liquid_glass/liquid_glass_card.dart';
-import '../../../core/widgets/liquid_glass/liquid_glass_button.dart';
-import '../../../core/widgets/liquid_glass/liquid_glass_theme.dart';
 import '../../../widgets/editorial_ui.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../providers/auth_provider.dart';

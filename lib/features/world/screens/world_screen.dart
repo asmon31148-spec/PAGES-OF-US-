@@ -9,7 +9,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/widgets/liquid_glass/liquid_glass_theme.dart';
 import '../../../widgets/editorial_ui.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../providers/auth_provider.dart';
@@ -17,14 +16,9 @@ import '../../../providers/world_provider.dart';
 import '../../stage/widgets/app_top_bar.dart';
 import '../../stage/widgets/profile_modal.dart';
 import '../../../data/models/user_location_model.dart';
-import '../../../data/models/pinned_place.dart';
 import '../../../data/models/bucket_place.dart';
 import '../widgets/journey_stats_card.dart';
-import '../widgets/date_planner_card.dart';
-import '../../music/widgets/glass/glass_ambient_background.dart';
-import '../../music/widgets/glass/glass_card.dart';
 import '../../../widgets/editorial_header.dart';
-import '../../music/theme/glass_tokens.dart';
 
 enum MapBasemapStyle {
   streets,

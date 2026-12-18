@@ -6,12 +6,9 @@ import 'package:file_picker/file_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:audioplayers/audioplayers.dart';
 import '../../../widgets/sanctuary_voice_player.dart';
 
 import '../../../core/services/media_upload_service.dart';
-import '../../../core/services/audio_cache_service.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/models/theme_palette.dart';
 import '../../../core/widgets/full_screen_video_player.dart';
 import '../../../core/widgets/liquid_glass/shared_living_theme_background.dart';

@@ -5,7 +5,6 @@ import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../../providers/audio_provider.dart';
 import '../../../providers/theme_provider.dart';
-import '../../../core/theme/models/theme_palette.dart';
 import '../../../core/widgets/liquid_glass/shared_living_theme_background.dart';
 import '../models/music_models.dart';
 import '../widgets/glass/glass_card.dart';

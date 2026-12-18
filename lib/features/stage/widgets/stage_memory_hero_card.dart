@@ -8,8 +8,6 @@ import '../../../core/theme/models/theme_palette.dart';
 import '../../../core/widgets/full_screen_video_player.dart';
 import '../../../widgets/editorial_ui.dart';
 import '../../../data/models/user_profile.dart';
-import '../../../data/models/memory_item.dart';
-import '../../../data/models/vault_item.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/stage_provider.dart';

@@ -12,7 +12,6 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:firebase_database/firebase_database.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/author_identity.dart';
-import '../../../providers/theme_provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/memories_provider.dart';
 import '../models/watch_room_model.dart';

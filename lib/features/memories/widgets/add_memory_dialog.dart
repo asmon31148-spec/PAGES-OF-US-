@@ -12,7 +12,6 @@ import '../../../core/utils/author_identity.dart';
 import '../../../core/widgets/liquid_glass/shared_living_theme_background.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../providers/memories_provider.dart';
-import '../../../widgets/editorial_ui.dart';
 import '../../../widgets/sanctuary_voice_player.dart';
 
 enum AddMemoryType { none, photo, video, voice }

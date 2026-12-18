@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/models/theme_palette.dart';
 import '../../../widgets/editorial_ui.dart';
 import '../../../providers/theme_provider.dart';

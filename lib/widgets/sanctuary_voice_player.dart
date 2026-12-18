@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../core/services/voice_playback_service.dart';
-import '../core/theme/app_colors.dart';
 import '../providers/audio_provider.dart';
 
 /// WhatsApp / Telegram style interactive Voice Note Player

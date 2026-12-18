@@ -12,7 +12,6 @@ import '../../../providers/stage_provider.dart';
 import 'theme_modal.dart';
 import '../../music/screens/music_sanctuary_screen.dart';
 import '../../dossier/screens/obsession_dossier_screen.dart';
-import '../screens/touch_sanctuary_screen.dart';
 
 class AppTopBar extends StatelessWidget {
   final String? title;

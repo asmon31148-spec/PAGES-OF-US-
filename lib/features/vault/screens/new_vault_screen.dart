@@ -12,11 +12,9 @@ import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 
-import '../../../core/theme/app_colors.dart';
 import '../../../core/services/media_upload_service.dart';
 import '../../../data/models/vault_item.dart';
 import '../../../providers/vault_provider.dart';
-import '../../music/theme/glass_tokens.dart';
 import '../../../core/widgets/liquid_glass/shared_living_theme_background.dart';
 import '../widgets/vault_emblem.dart';
 import '../widgets/animated_vault_cover.dart';

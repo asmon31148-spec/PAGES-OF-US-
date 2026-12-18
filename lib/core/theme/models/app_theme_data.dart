@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'theme_palette.dart';
 
 enum ThemeAnimationStyle {

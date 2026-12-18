@@ -4,7 +4,6 @@ import 'dart:typed_data';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../../core/theme/models/theme_palette.dart';
 import '../../../providers/theme_provider.dart';
 import '../solo/solo_stats_service.dart';
 

@@ -2,8 +2,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pages_of_us/core/theme/theme_registry.dart';
-import 'package:pages_of_us/core/theme/models/app_theme_data.dart';
-import 'package:pages_of_us/core/theme/models/theme_palette.dart';
 
 /// Calculates WCAG 2.1 relative luminance for a given color
 double calculateRelativeLuminance(Color color) {

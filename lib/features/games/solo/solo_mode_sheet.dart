@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:games_core/games_core.dart';
 import 'package:provider/provider.dart';
-import '../../../core/theme/models/theme_palette.dart';
 import '../../../providers/theme_provider.dart';
 import '../../../widgets/editorial_ui.dart';
 import 'solo_stats_service.dart';

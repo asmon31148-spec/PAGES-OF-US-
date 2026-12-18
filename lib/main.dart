@@ -8,7 +8,6 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:audio_service/audio_service.dart';
 import 'core/theme/app_theme.dart';
-import 'core/theme/app_colors.dart';
 import 'core/services/local_cache_service.dart';
 import 'core/services/audio_handler.dart';
 import 'core/services/device_status_service.dart';
