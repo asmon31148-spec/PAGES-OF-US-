@@ -866,10 +866,13 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                                 return _buildOpenLetterPage(
                                   letter: letter,
                                   chapterNum: safeIdx + 1,
+                                  totalChapters: letters.length,
+                                  letters: letters,
                                   isPaperDark: isPaperDark,
                                   paperBg: paperBg,
                                   textColor: textColor,
                                   subtextColor: subtextColor,
+                                  accentColor: palette.accentColor,
                                 );
                               },
                             )),
@@ -1506,154 +1509,457 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
   Widget _buildOpenLetterPage({
     required LetterItem letter,
     required int chapterNum,
+    required int totalChapters,
+    required List<LetterItem> letters,
     required bool isPaperDark,
     required Color paperBg,
     required Color textColor,
     required Color subtextColor,
+    required Color accentColor,
   }) {
-    final sealColor = _getSealColor(letter.sealType);
-    final dateStr = letter.writtenDate.split('T').first;
+    final isLastPage = chapterNum >= totalChapters;
+    final berry = isPaperDark ? const Color(0xFFE88EA8) : const Color(0xFFA64362);
+    final blush = isPaperDark ? const Color(0xFFE99BB0) : const Color(0xFFF2B6C6);
+    final mint = isPaperDark ? const Color(0xFF8FB8A8) : const Color(0xFFB5D3C7);
+    final dotBg = isPaperDark ? const Color(0xFF191416) : const Color(0xFFFBF3E4);
+    final dotColor = isPaperDark
+        ? Colors.white.withValues(alpha: 0.06)
+        : const Color(0xFFEED2CE).withValues(alpha: 0.85);
+    final cardBg = isPaperDark ? const Color(0xFF241D1F) : const Color(0xFFFFFCF4);
+    final ruleColor = isPaperDark
+        ? Colors.white.withValues(alpha: 0.08)
+        : const Color(0xFFEDE0D0).withValues(alpha: 0.8);
+    final ink = isPaperDark ? const Color(0xFFF7EFEA) : const Color(0xFF3E2D29);
+    final softInk = isPaperDark ? const Color(0xFFC3ACA7) : const Color(0xFF7D655E);
     final doc = letter.richDocument;
+    final dateStr = letter.writtenDate.split('T').first;
+    final commentsCount = context.watch<MemoriesProvider>().commentsFor(letter.id).length;
 
-    return Container(
-      color: paperBg,
-      child: Stack(
+    return CustomPaint(
+      painter: _PolkaDotBackdropPainter(bg: dotBg, dot: dotColor),
+      child: Column(
         children: [
-          Positioned(
-            top: 0,
-            bottom: 0,
-            left: 0,
-            width: 14,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    Colors.black.withOpacity(isPaperDark ? 0.30 : 0.06),
-                    Colors.transparent,
-                  ],
-                ),
+          // Open stationery book card
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+              child: Stack(
+                clipBehavior: Clip.none,
+                alignment: Alignment.topLeft,
+                children: [
+                  Container(
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      color: cardBg,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: isPaperDark
+                            ? Colors.white.withValues(alpha: 0.08)
+                            : const Color(0xFFEADFD0),
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: isPaperDark ? 0.42 : 0.08),
+                          blurRadius: 18,
+                          offset: const Offset(0, 8),
+                        ),
+                      ],
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(19),
+                      child: Stack(
+                        children: [
+                          // Left book spine shadow
+                          Positioned(
+                            top: 0,
+                            bottom: 0,
+                            left: 0,
+                            width: 18,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: [
+                                    Colors.black.withValues(alpha: isPaperDark ? 0.34 : 0.08),
+                                    Colors.transparent,
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                          Column(
+                            children: [
+                              Expanded(
+                                child: CustomPaint(
+                                  painter: _ReaderRuledLinesPainter(
+                                    ruleColor: ruleColor,
+                                    lineHeight: (_readerZoomActive ? _fontSize : doc.fontSize) * 1.78,
+                                    topOffset: 98,
+                                  ),
+                                  child: SingleChildScrollView(
+                                    physics: const BouncingScrollPhysics(),
+                                    padding: const EdgeInsets.fromLTRB(28, 28, 22, 24),
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'Chapter ${_toRoman(chapterNum)} · $dateStr',
+                                          style: TextStyle(
+                                            fontFamily: 'Georgia',
+                                            fontStyle: FontStyle.italic,
+                                            fontSize: 12,
+                                            color: softInk,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 6),
+                                        Text(
+                                          letter.title,
+                                          style: TextStyle(
+                                            fontFamily: 'Georgia',
+                                            fontStyle: FontStyle.italic,
+                                            fontSize: 24,
+                                            fontWeight: FontWeight.w700,
+                                            color: ink,
+                                            height: 1.25,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 18),
+                                        _buildRichLetterBody(
+                                          doc: doc,
+                                          textColor: ink,
+                                          isPaperDark: isPaperDark,
+                                        ),
+                                        if (letter.voiceUrl != null && letter.voiceUrl!.isNotEmpty) ...[
+                                          const SizedBox(height: 20),
+                                          SanctuaryVoicePlayer(
+                                            id: 'letter_${letter.id}',
+                                            audioUrl: letter.voiceUrl!,
+                                            isDark: isPaperDark,
+                                          ),
+                                        ],
+                                        const SizedBox(height: 28),
+                                        // Sign-off + Postal heart stamp (on last page)
+                                        if (isLastPage) ...[
+                                          Row(
+                                            crossAxisAlignment: CrossAxisAlignment.center,
+                                            children: [
+                                              Expanded(
+                                                child: Column(
+                                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                                  children: [
+                                                    Text(
+                                                      'Always yours,',
+                                                      style: TextStyle(
+                                                        fontFamily: 'Georgia',
+                                                        fontStyle: FontStyle.italic,
+                                                        fontSize: 15,
+                                                        color: ink,
+                                                      ),
+                                                    ),
+                                                    const SizedBox(height: 2),
+                                                    Text(
+                                                      letter.authorName,
+                                                      style: TextStyle(
+                                                        fontFamily: 'Georgia',
+                                                        fontStyle: FontStyle.italic,
+                                                        fontSize: 22,
+                                                        fontWeight: FontWeight.w700,
+                                                        color: berry,
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                              _HeartPostageStamp(blush: blush, berry: berry, isDark: isPaperDark),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 24),
+                                          Center(
+                                            child: Text(
+                                              'Send a little love back',
+                                              style: TextStyle(
+                                                fontFamily: 'Georgia',
+                                                fontStyle: FontStyle.italic,
+                                                fontSize: 12,
+                                                color: softInk,
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(height: 10),
+                                          Row(
+                                            mainAxisAlignment: MainAxisAlignment.center,
+                                            children: [
+                                              for (final icon in [
+                                                Icons.favorite_border_rounded,
+                                                Icons.auto_awesome_outlined,
+                                                Icons.sentiment_satisfied_rounded,
+                                              ]) ...[
+                                                GestureDetector(
+                                                  onTap: () => showMemoryCommentsSheet(
+                                                    context: context,
+                                                    spaceId: widget.spaceId,
+                                                    targetId: letter.id,
+                                                    targetTitle: letter.title,
+                                                    targetType: 'letter',
+                                                  ),
+                                                  child: Container(
+                                                    width: 40,
+                                                    height: 40,
+                                                    margin: const EdgeInsets.symmetric(horizontal: 7),
+                                                    decoration: BoxDecoration(
+                                                      shape: BoxShape.circle,
+                                                      color: isPaperDark
+                                                          ? berry.withValues(alpha: 0.16)
+                                                          : const Color(0xFFFCEEF2),
+                                                      border: Border.all(
+                                                        color: blush.withValues(alpha: 0.8),
+                                                      ),
+                                                    ),
+                                                    child: Icon(icon, size: 19, color: berry),
+                                                  ),
+                                                ),
+                                              ],
+                                            ],
+                                          ),
+                                          const SizedBox(height: 12),
+                                          Center(child: _MiniPinkFlower(blush: blush, size: 28)),
+                                        ] else ...[
+                                          Row(
+                                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                            crossAxisAlignment: CrossAxisAlignment.end,
+                                            children: [
+                                              Text(
+                                                '— Yours, ${letter.authorName}',
+                                                style: TextStyle(
+                                                  fontFamily: doc.fontFamily,
+                                                  fontSize: 14,
+                                                  fontStyle: FontStyle.italic,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: berry,
+                                                ),
+                                              ),
+                                              _MiniPinkFlower(blush: blush, size: 36),
+                                            ],
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              // Card footer: X of N · dots · Turn the page -> / The end
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(24, 6, 20, 14),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text(
+                                      '$chapterNum of $totalChapters',
+                                      style: TextStyle(
+                                        fontFamily: 'Georgia',
+                                        fontStyle: FontStyle.italic,
+                                        fontSize: 12,
+                                        color: softInk,
+                                      ),
+                                    ),
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: List.generate(
+                                        totalChapters.clamp(1, 6),
+                                        (i) => Container(
+                                          width: (i == (chapterNum - 1).clamp(0, 5)) ? 7 : 6,
+                                          height: (i == (chapterNum - 1).clamp(0, 5)) ? 7 : 6,
+                                          margin: const EdgeInsets.symmetric(horizontal: 3),
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            color: (i == (chapterNum - 1).clamp(0, 5))
+                                                ? berry
+                                                : blush.withValues(alpha: 0.45),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    GestureDetector(
+                                      onTap: isLastPage
+                                          ? null
+                                          : () => setState(() => _currentIndex = chapterNum),
+                                      child: Text(
+                                        isLastPage ? 'The end' : 'Turn the page →',
+                                        style: TextStyle(
+                                          fontFamily: 'Georgia',
+                                          fontStyle: FontStyle.italic,
+                                          fontSize: 12,
+                                          color: softInk,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  // Diagonal striped washi tape pinned top-left (mint on final page, blush on others)
+                  Positioned(
+                    top: -9,
+                    left: 34,
+                    child: _StripedWashiTape(color: isLastPage ? mint : blush, isDark: isPaperDark),
+                  ),
+                ],
               ),
             ),
           ),
-          SingleChildScrollView(
-            physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(28, 18, 26, 44),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'CHAPTER ${_toRoman(chapterNum)}',
-                          style: TextStyle(
-                            fontFamily: 'Georgia',
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 1.6,
-                            color: sealColor,
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: sealColor.withOpacity(0.12),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Text(
-                            letter.category.toUpperCase(),
-                            style: TextStyle(
-                              fontSize: 9.5,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: 0.7,
-                              color: sealColor,
+
+          // Bottom dock: "Write back" + "Keep in Library" on last page, floating pill dock otherwise
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 2, 20, 14),
+            child: isLastPage
+                ? Row(
+                    children: [
+                      Expanded(
+                        child: GestureDetector(
+                          onTap: _enterWriteNewMode,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(vertical: 13),
+                            decoration: BoxDecoration(
+                              color: berry,
+                              borderRadius: BorderRadius.circular(26),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: berry.withValues(alpha: 0.28),
+                                  blurRadius: 12,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
+                            ),
+                            child: Text(
+                              'Write back',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontFamily: 'Georgia',
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: isPaperDark ? const Color(0xFF1A1215) : Colors.white,
+                              ),
                             ),
                           ),
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    Text(
-                      letter.title,
-                      style: TextStyle(
-                        fontFamily: 'Georgia',
-                        fontSize: 25,
-                        fontWeight: FontWeight.bold,
-                        color: textColor,
-                        height: 1.25,
                       ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      dateStr,
-                      style: TextStyle(
-                        fontFamily: 'Georgia',
-                        fontSize: 12,
-                        fontStyle: FontStyle.italic,
-                        color: subtextColor,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        Expanded(child: Divider(color: subtextColor.withOpacity(0.18), thickness: 1)),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 10),
-                          child: Text('✦ ⋆⋅♥⋅⋆ ✦', style: TextStyle(fontSize: 11, color: sealColor.withOpacity(0.8))),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: GestureDetector(
+                          onTap: () => Navigator.of(context).pop(),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(vertical: 13),
+                            decoration: BoxDecoration(
+                              color: cardBg,
+                              borderRadius: BorderRadius.circular(26),
+                              border: Border.all(
+                                color: isPaperDark
+                                    ? Colors.white.withValues(alpha: 0.16)
+                                    : const Color(0xFFE0CFC8),
+                              ),
+                            ),
+                            child: Text(
+                              'Keep in Library',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontFamily: 'Georgia',
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: isPaperDark ? ink : const Color(0xFF7D3D50),
+                              ),
+                            ),
+                          ),
                         ),
-                        Expanded(child: Divider(color: subtextColor.withOpacity(0.18), thickness: 1)),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    _buildRichLetterBody(
-                      doc: doc,
-                      textColor: textColor,
-                      isPaperDark: isPaperDark,
-                    ),
-                    if (letter.voiceUrl != null && letter.voiceUrl!.isNotEmpty) ...[
-                      const SizedBox(height: 24),
-                      SanctuaryVoicePlayer(
-                        id: 'letter_${letter.id}',
-                        audioUrl: letter.voiceUrl!,
-                        isDark: isPaperDark,
                       ),
                     ],
-                    const SizedBox(height: 30),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  )
+                : Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: cardBg,
+                      borderRadius: BorderRadius.circular(30),
+                      border: Border.all(
+                        color: isPaperDark
+                            ? Colors.white.withValues(alpha: 0.10)
+                            : const Color(0xFFEBDED2),
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: isPaperDark ? 0.35 : 0.08),
+                          blurRadius: 14,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        TextButton.icon(
-                          onPressed: () => showMemoryCommentsSheet(
+                        _ReaderDockCircle(
+                          bg: isPaperDark ? berry.withValues(alpha: 0.18) : const Color(0xFFFCEDF2),
+                          onTap: () => _showReaderOptionsSheet(
+                            letters: letters,
+                            paperBg: paperBg,
+                            textColor: textColor,
+                            subtextColor: subtextColor,
+                            isPaperDark: isPaperDark,
+                            accent: accentColor,
+                          ),
+                          child: Text(
+                            'Aa',
+                            style: TextStyle(
+                              fontFamily: 'Georgia',
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              color: berry,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        _ReaderDockCircle(
+                          bg: isPaperDark ? berry.withValues(alpha: 0.18) : const Color(0xFFFCEDF2),
+                          onTap: () => context.read<ThemeProvider>().toggleDarkLight(),
+                          child: Icon(
+                            isPaperDark ? Icons.wb_sunny_outlined : Icons.dark_mode_outlined,
+                            size: 18,
+                            color: berry,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        _ReaderDockCircle(
+                          bg: isPaperDark ? berry.withValues(alpha: 0.18) : const Color(0xFFFCEDF2),
+                          onTap: () => showMemoryCommentsSheet(
                             context: context,
                             spaceId: widget.spaceId,
                             targetId: letter.id,
                             targetTitle: letter.title,
                             targetType: 'letter',
                           ),
-                          icon: Icon(Icons.chat_bubble_outline_rounded, size: 16, color: sealColor),
-                          label: Text(
-                            context.watch<MemoriesProvider>().commentsFor(letter.id).isEmpty
-                                ? 'Comment'
-                                : 'Comments (${context.watch<MemoriesProvider>().commentsFor(letter.id).length})',
-                            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: sealColor),
-                          ),
-                        ),
-                        Text(
-                          '— Yours, ${letter.authorName}',
-                          style: TextStyle(
-                            fontFamily: doc.fontFamily,
-                            fontSize: 14,
-                            fontStyle: FontStyle.italic,
-                            fontWeight: FontWeight.w600,
-                            color: textColor,
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              Icon(Icons.favorite_border_rounded, size: 18, color: berry),
+                              if (commentsCount > 0)
+                                Positioned(
+                                  top: 6,
+                                  right: 6,
+                                  child: Container(
+                                    width: 7,
+                                    height: 7,
+                                    decoration: BoxDecoration(shape: BoxShape.circle, color: berry),
+                                  ),
+                                ),
+                            ],
                           ),
                         ),
                       ],
                     ),
-                  ],
-                ),
-              ),
-            ],
+                  ),
+          ),
+        ],
       ),
     );
   }
@@ -1970,4 +2276,183 @@ class _StationeryPaperPainter extends CustomPainter {
       oldDelegate.marginColor != marginColor ||
       oldDelegate.blushColor != blushColor ||
       oldDelegate.lineHeight != lineHeight;
+}
+
+class _PolkaDotBackdropPainter extends CustomPainter {
+  final Color bg;
+  final Color dot;
+  const _PolkaDotBackdropPainter({required this.bg, required this.dot});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawRect(Offset.zero & size, Paint()..color = bg);
+    final p = Paint()..color = dot;
+    const spacing = 22.0;
+    for (double y = 10; y < size.height; y += spacing) {
+      for (double x = 10; x < size.width; x += spacing) {
+        canvas.drawCircle(Offset(x, y), 1.9, p);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _PolkaDotBackdropPainter oldDelegate) =>
+      oldDelegate.bg != bg || oldDelegate.dot != dot;
+}
+
+class _ReaderRuledLinesPainter extends CustomPainter {
+  final Color ruleColor;
+  final double lineHeight;
+  final double topOffset;
+  const _ReaderRuledLinesPainter({
+    required this.ruleColor,
+    required this.lineHeight,
+    required this.topOffset,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()
+      ..color = ruleColor
+      ..strokeWidth = 0.9;
+    final step = lineHeight.clamp(24.0, 44.0);
+    for (double y = topOffset; y < size.height - 16; y += step) {
+      canvas.drawLine(Offset(24, y), Offset(size.width - 20, y), p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ReaderRuledLinesPainter oldDelegate) =>
+      oldDelegate.ruleColor != ruleColor || oldDelegate.lineHeight != lineHeight;
+}
+
+class _StripedWashiTape extends StatelessWidget {
+  final Color color;
+  final bool isDark;
+  const _StripedWashiTape({required this.color, required this.isDark});
+
+  @override
+  Widget build(BuildContext context) {
+    return Transform.rotate(
+      angle: -0.03,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(2),
+        child: SizedBox(
+          width: 96,
+          height: 20,
+          child: CustomPaint(
+            painter: _DiagonalTapePainter(
+              baseColor: color.withValues(alpha: isDark ? 0.52 : 0.72),
+              stripeColor: Colors.white.withValues(alpha: isDark ? 0.25 : 0.55),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DiagonalTapePainter extends CustomPainter {
+  final Color baseColor;
+  final Color stripeColor;
+  const _DiagonalTapePainter({required this.baseColor, required this.stripeColor});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawRect(Offset.zero & size, Paint()..color = baseColor);
+    final p = Paint()
+      ..color = stripeColor
+      ..strokeWidth = 6.0;
+    for (double x = -20; x < size.width + 20; x += 15) {
+      canvas.drawLine(Offset(x, 0), Offset(x + 14, size.height), p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DiagonalTapePainter oldDelegate) =>
+      oldDelegate.baseColor != baseColor || oldDelegate.stripeColor != stripeColor;
+}
+
+class _HeartPostageStamp extends StatelessWidget {
+  final Color blush;
+  final Color berry;
+  final bool isDark;
+  const _HeartPostageStamp({
+    required this.blush,
+    required this.berry,
+    required this.isDark,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Transform.rotate(
+      angle: 0.08,
+      child: Container(
+        width: 58,
+        height: 64,
+        padding: const EdgeInsets.all(6),
+        decoration: BoxDecoration(
+          color: isDark ? const Color(0xFF2D2226) : const Color(0xFFFFF6F8),
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(
+            color: blush.withValues(alpha: 0.85),
+            width: 1.8,
+          ),
+        ),
+        child: Container(
+          decoration: BoxDecoration(
+            color: blush.withValues(alpha: isDark ? 0.24 : 0.26),
+            borderRadius: BorderRadius.circular(4),
+          ),
+          child: Center(
+            child: Icon(Icons.favorite_rounded, size: 22, color: berry),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MiniPinkFlower extends StatelessWidget {
+  final Color blush;
+  final double size;
+  const _MiniPinkFlower({required this.blush, required this.size});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(Icons.local_florist_rounded, size: size, color: blush),
+      ],
+    );
+  }
+}
+
+class _ReaderDockCircle extends StatelessWidget {
+  final Color bg;
+  final VoidCallback onTap;
+  final Widget child;
+  const _ReaderDockCircle({
+    required this.bg,
+    required this.onTap,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: bg,
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: SizedBox(
+          width: 42,
+          height: 42,
+          child: Center(child: child),
+        ),
+      ),
+    );
+  }
 }
