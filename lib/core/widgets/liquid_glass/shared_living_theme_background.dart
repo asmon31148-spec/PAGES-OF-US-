@@ -54,11 +54,17 @@ class SharedLivingThemeBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final themeProvider = context.watch<ThemeProvider>();
-    final palette = themeProvider.currentPalette;
-    final isDark = themeProvider.isDark;
-    final themeId = themeProvider.themeId;
-    final perf = themeProvider.performanceLevel;
+    final (themeId, isDark, perf, isEyeComfort, palette) = context.select<
+        ThemeProvider,
+        (String, bool, ThemePerformanceLevel, bool, ThemePalette)>(
+      (t) => (
+        t.themeId,
+        t.isDark,
+        t.performanceLevel,
+        t.isEyeComfort,
+        t.currentPalette,
+      ),
+    );
 
     return Stack(
       fit: StackFit.expand,
@@ -71,7 +77,7 @@ class SharedLivingThemeBackground extends StatelessWidget {
             performance: perf,
           ),
         ),
-        if (themeProvider.isEyeComfort)
+        if (isEyeComfort)
           IgnorePointer(
             child: ColoredBox(
               color: isDark

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -94,8 +95,11 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  PaintingBinding.instance.imageCache.maximumSize = 120;
-  PaintingBinding.instance.imageCache.maximumSizeBytes = 64 * 1024 * 1024;
+  // Match touch/scroll sampling to 90Hz/120Hz Android displays for silky-smooth scrolling.
+  GestureBinding.instance.resamplingEnabled = true;
+  // Cap decoded image memory so long sessions stay smooth & crash-free on mid-range Android devices.
+  PaintingBinding.instance.imageCache.maximumSizeBytes = 75 << 20;
+  PaintingBinding.instance.imageCache.maximumSize = 220;
 
   // Silence all logs in release mode for maximum performance & zero log exposure
   if (kReleaseMode) {
@@ -140,10 +144,6 @@ void main() async {
       }
     }(),
   ]);
-
-  // Cap decoded image memory so long sessions stay crash-free on mid-range Android devices
-  PaintingBinding.instance.imageCache.maximumSizeBytes = 60 << 20;
-  PaintingBinding.instance.imageCache.maximumSize = 200;
 
   runApp(
     MultiProvider(
