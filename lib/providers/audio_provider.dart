@@ -222,7 +222,7 @@ class AudioProvider extends ChangeNotifier {
     );
     try {
       await ctrl.initialize().timeout(const Duration(seconds: 7));
-      if (sessionId != _playSessionId) {
+      if (sessionId != _playSessionId || !_isSongPlaying) {
         await ctrl.dispose();
         return false;
       }
@@ -244,6 +244,9 @@ class AudioProvider extends ChangeNotifier {
         _songPosition = target;
         songPositionNotifier.value = target;
         _lastSavedPodcastSec = resumeSec;
+      }
+      if (!_isSongPlaying || sessionId != _playSessionId) {
+        return false;
       }
       await ctrl.play();
       final initMs = sw.elapsedMilliseconds;
@@ -1057,20 +1060,29 @@ class AudioProvider extends ChangeNotifier {
     if (seed.id == 'empty' || _lastRecommendedSeedId == seed.id) return;
     _lastRecommendedSeedId = seed.id;
     try {
+      final isPodcast = seed.durationSeconds >= 600 ||
+          seed.title.toLowerCase().contains('sunday suspense') ||
+          seed.title.toLowerCase().contains('podcast');
       final artist = seed.artist.split(RegExp(r'[,&•]')).first.trim();
-      final query = artist.isNotEmpty && artist.toLowerCase() != 'youtube music'
-          ? '$artist similar romantic chill songs'
-          : '${seed.title} similar vibe songs';
+      final query = isPodcast
+          ? (artist.isNotEmpty && artist.toLowerCase() != 'youtube music'
+              ? '$artist episode'
+              : seed.title.split('|').first.trim())
+          : (artist.isNotEmpty && artist.toLowerCase() != 'youtube music'
+              ? '$artist top songs'
+              : seed.title.split(RegExp(r'[|\-(]')).first.trim());
       final results = await YoutubeMusicService.instance.search(query);
       final recentTitles = _recentlyPlayed
           .map((s) => s.title.trim().toLowerCase())
           .toSet();
       recentTitles.add(seed.title.trim().toLowerCase());
 
-      _upNextRecommendations = results
+      final filtered = results
           .where((t) => !recentTitles.contains(t.title.trim().toLowerCase()))
-          .take(12)
           .toList();
+      _upNextRecommendations = isPodcast
+          ? filtered.take(10).toList()
+          : _curateDiverseTracks(filtered, limit: 12);
       notifyListeners();
     } catch (_) {}
   }
@@ -1366,6 +1378,11 @@ class AudioProvider extends ChangeNotifier {
   /// - Non-stop auto-skip on irrecoverable stream failure so music never stops
   Future<void> _playCurrentSongWithCrossfade() async {
     final sessionId = ++_playSessionId;
+    // Immediately silence previous audio so the old track never keeps playing while the new one loads.
+    if (_exoPlayer != null) {
+      unawaited(_exoPlayer!.pause().catchError((_) {}));
+    }
+    unawaited(_songPlayer.pause().catchError((_) {}));
 
     try {
       final song = currentSong;
@@ -1414,7 +1431,10 @@ class AudioProvider extends ChangeNotifier {
                 .catchError((_) => null)
             : Future<YoutubeTrack?>.value(null);
 
-        String? freshUrl = await YoutubeMusicService.instance.getAudioStreamUrl(trackId);
+        String? freshUrl = await YoutubeMusicService.instance.getAudioStreamUrl(
+          trackId,
+          preferLightAudio: song.durationSeconds >= 900,
+        );
         if (freshUrl == null || freshUrl.isEmpty) {
           final saavnMatch = await saavnFuture;
           if (saavnMatch != null &&

@@ -336,9 +336,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                                   memCacheWidth: 720,
                                   fadeInDuration: Duration.zero,
                                   fadeOutDuration: Duration.zero,
-                                  fit: currentSong.thumbnailUrl!.contains('ytimg.com')
-                                      ? BoxFit.contain
-                                      : BoxFit.cover,
+                                  fit: BoxFit.cover,
                                   placeholder: (_, __) => Container(
                                     color: coverColor,
                                     child: const Center(

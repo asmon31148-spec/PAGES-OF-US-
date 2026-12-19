@@ -982,7 +982,11 @@ class YoutubeMusicService {
   final Map<String, Future<String?>> _inFlightStreams = {};
 
   /// Extracts direct audio stream URL (valid across entire session)
-  Future<String?> getAudioStreamUrl(String trackId, {bool forceRefresh = false}) async {
+  Future<String?> getAudioStreamUrl(
+    String trackId, {
+    bool forceRefresh = false,
+    bool preferLightAudio = false,
+  }) async {
     if (forceRefresh) {
       _streamCache.remove(trackId);
       _streamCacheTime.remove(trackId);
@@ -1000,7 +1004,10 @@ class YoutubeMusicService {
     final existing = _inFlightStreams[trackId];
     if (existing != null && !forceRefresh) return existing;
 
-    final future = _resolveAudioStreamUrl(trackId);
+    final future = _resolveAudioStreamUrl(
+      trackId,
+      preferLightAudio: preferLightAudio,
+    );
     _inFlightStreams[trackId] = future;
     try {
       return await future;
@@ -1011,7 +1018,10 @@ class YoutubeMusicService {
     }
   }
 
-  Future<String?> _resolveAudioStreamUrl(String trackId) async {
+  Future<String?> _resolveAudioStreamUrl(
+    String trackId, {
+    bool preferLightAudio = false,
+  }) async {
 
     // 2. If it's a Saavn track ID, fetch song details directly
     if (trackId.startsWith('saavn_')) {
@@ -1048,7 +1058,10 @@ class YoutubeMusicService {
     // 2. Race fast direct InnerTube (/player), live Invidious APIs, and Piped in parallel.
     // Return direct HTTPS URL so Android MediaPlayer/ExoPlayer handles TLS, Range seeking,
     // and native buffering directly without Dart isolate proxy stalls.
-    final fastRace = await _raceFastAudioExtractors(trackId);
+    final fastRace = await _raceFastAudioExtractors(
+      trackId,
+      preferLightAudio: preferLightAudio,
+    );
     if (fastRace != null && fastRace.isNotEmpty) {
       _cacheResolvedStream(trackId, fastRace);
       return fastRace;
@@ -1097,7 +1110,10 @@ class YoutubeMusicService {
 
   /// Fast direct InnerTube /youtubei/v1/player resolution (ANDROID_VR + IOS in parallel).
   /// Resolves audio-only MP4/M4A streams, HLS live streams, or muxed MP4 fallbacks in ~500ms.
-  Future<String?> _resolveViaDirectInnerTubePlayer(String videoId) async {
+  Future<String?> _resolveViaDirectInnerTubePlayer(
+    String videoId, {
+    bool preferLightAudio = false,
+  }) async {
     const iosUa = 'com.google.ios.youtube/19.45.4 (iPhone16,2; U; CPU iOS 18_1_0 like Mac OS X)';
     const vrUa =
         'com.google.android.apps.youtube.vr.oculus/1.56.21 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1)';
@@ -1136,8 +1152,10 @@ class YoutubeMusicService {
           final aMp4 = (a['mimeType']?.toString() ?? '').contains('audio/mp4') ? 1 : 0;
           final bMp4 = (b['mimeType']?.toString() ?? '').contains('audio/mp4') ? 1 : 0;
           if (bMp4 != aMp4) return bMp4.compareTo(aMp4);
-          return ((b['bitrate'] as num?)?.toInt() ?? 0)
-              .compareTo((a['bitrate'] as num?)?.toInt() ?? 0);
+          final aBit = (a['bitrate'] as num?)?.toInt() ?? 0;
+          final bBit = (b['bitrate'] as num?)?.toInt() ?? 0;
+          // For long-form podcasts (>= 15 min), prefer lighter 48-64kbps AAC (itag 139) for faster start.
+          return preferLightAudio ? aBit.compareTo(bBit) : bBit.compareTo(aBit);
         });
         for (final f in adaptive.take(3)) {
           final u = f['url']?.toString();
@@ -1218,9 +1236,15 @@ class YoutubeMusicService {
     return completer.future.timeout(timeout, onTimeout: () => null);
   }
 
-  Future<String?> _raceFastAudioExtractors(String videoId) {
+  Future<String?> _raceFastAudioExtractors(
+    String videoId, {
+    bool preferLightAudio = false,
+  }) {
     return _firstNonNull([
-      _resolveViaDirectInnerTubePlayer(videoId),
+      _resolveViaDirectInnerTubePlayer(
+        videoId,
+        preferLightAudio: preferLightAudio,
+      ),
       _tryRenderExtractorAudio(videoId),
       _tryInvidiousAudioStreams(videoId),
       _tryPipedAudioStreams(videoId),
