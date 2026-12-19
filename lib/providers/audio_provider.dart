@@ -14,6 +14,7 @@ import '../core/services/audio_handler.dart';
 import '../core/services/local_cache_service.dart';
 import '../core/services/device_status_service.dart';
 import '../core/services/audio_cache_service.dart';
+import '../core/services/music_taste_store.dart';
 import '../data/services/firebase_service.dart';
 import '../data/services/supabase_service.dart';
 import 'auth_provider.dart';
@@ -141,63 +142,24 @@ class AudioProvider extends ChangeNotifier {
 
   void _savePodcastProgressIfNeeded(SongItem song, Duration pos, Duration dur) {
     if (song.durationSeconds < 600 && dur.inSeconds < 600) return;
-    final key = 'podcast_pos_${song.id}';
     if (dur.inSeconds > 0 && pos.inSeconds >= dur.inSeconds - 10) {
-      LocalCacheService.prefs.remove(key);
+      MusicTasteStore.clearPodcastPosition(song.id);
       _lastSavedPodcastSec = 0;
       return;
     }
     if ((pos.inSeconds - _lastSavedPodcastSec).abs() >= 10 && pos.inSeconds > 10) {
       _lastSavedPodcastSec = pos.inSeconds;
-      LocalCacheService.prefs.setInt(key, pos.inSeconds);
+      MusicTasteStore.savePodcastPosition(song.id, pos.inSeconds);
     }
   }
 
-  int _getSavedPodcastPositionSec(SongItem song) {
-    if (song.durationSeconds < 600) return 0;
-    final saved = LocalCacheService.prefs.getInt('podcast_pos_${song.id}') ?? 0;
-    if (saved > 10 && (song.durationSeconds <= 0 || saved < song.durationSeconds - 15)) {
-      return saved;
-    }
-    return 0;
-  }
+  int _getSavedPodcastPositionSec(SongItem song) =>
+      MusicTasteStore.getSavedPodcastPositionSec(song.id, song.durationSeconds);
 
-  void _recordArtistTaste(String artist, int delta) {
-    final clean = artist.split(',').first.trim();
-    if (clean.isEmpty ||
-        clean.toLowerCase().contains('youtube') ||
-        clean.toLowerCase().contains('sanctuary')) {
-      return;
-    }
-    try {
-      final raw = LocalCacheService.prefs.getString('taste_artist_scores_v1');
-      final Map<String, dynamic> scores =
-          (raw != null && raw.isNotEmpty) ? Map<String, dynamic>.from(jsonDecode(raw) as Map) : {};
-      final cur = (scores[clean] as num?)?.toInt() ?? 0;
-      scores[clean] = (cur + delta).clamp(-5, 20);
-      unawaited(LocalCacheService.prefs.setString('taste_artist_scores_v1', jsonEncode(scores)));
-    } catch (_) {}
-  }
+  void _recordArtistTaste(String artist, int delta) =>
+      MusicTasteStore.recordArtistTaste(artist, delta);
 
-  String? _topTasteArtist() {
-    try {
-      final raw = LocalCacheService.prefs.getString('taste_artist_scores_v1');
-      if (raw == null || raw.isEmpty) return null;
-      final scores = jsonDecode(raw) as Map;
-      String? best;
-      int bestVal = 0;
-      for (final e in scores.entries) {
-        final v = (e.value as num?)?.toInt() ?? 0;
-        if (v > bestVal) {
-          bestVal = v;
-          best = e.key.toString();
-        }
-      }
-      return best;
-    } catch (_) {
-      return null;
-    }
-  }
+  String? _topTasteArtist() => MusicTasteStore.topTasteArtist();
 
   /// Streams remote HTTPS/YouTube/Saavn/HLS audio via a SINGLE persistent just_audio
   /// ExoPlayer instance (no per-track player teardown/recreation, instant reuse).
