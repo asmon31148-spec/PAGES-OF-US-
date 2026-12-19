@@ -134,7 +134,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text(
-                                  'Engine: ExoPlayer • Source: ${m.source} • Init: ${m.initMs}ms',
+                                  'Engine: just_audio • Source: ${m.source} • Init: ${m.initMs}ms',
                                   style: const TextStyle(fontSize: 12),
                                 ),
                                 duration: const Duration(seconds: 2),
