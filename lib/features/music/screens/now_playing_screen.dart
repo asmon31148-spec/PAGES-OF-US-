@@ -12,6 +12,7 @@ import '../../../core/services/youtube_music_service.dart';
 import '../widgets/music_interactive_scrubber.dart';
 import '../widgets/lyrics_sheet.dart';
 import '../widgets/youtube_music_search_sheet.dart';
+import 'artist_detail_screen.dart';
 import 'listen_together_screen.dart';
 
 class NowPlayingScreen extends StatefulWidget {
@@ -383,9 +384,13 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                             GestureDetector(
                               onTap: () {
                                 if (currentSong.artist.trim().isNotEmpty) {
-                                  YoutubeMusicSearchSheet.show(
-                                    context,
-                                    initialQuery: currentSong.artist.trim(),
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) => ArtistDetailScreen(
+                                        artistName: currentSong.artist.trim(),
+                                        initialCoverUrl: currentSong.thumbnailUrl,
+                                      ),
+                                    ),
                                   );
                                 }
                               },
