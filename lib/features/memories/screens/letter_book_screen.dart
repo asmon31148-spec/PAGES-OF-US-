@@ -1,5 +1,6 @@
-import 'dart:io';
+﻿import 'dart:io';
 import 'package:flutter/material.dart';
+import '../widgets/letter_stationery_widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:image_picker/image_picker.dart';
@@ -432,7 +433,7 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
     if (title.isEmpty || (doc.text.trim().isEmpty && doc.images.isEmpty)) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Please write both a title and your letter first ✍️'),
+          content: Text('Please write both a title and your letter first âœï¸'),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -486,7 +487,7 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
       });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(wasEditing ? 'Chapter updated ✦' : 'Sealed & added to your book 💌'),
+          content: Text(wasEditing ? 'Chapter updated âœ¦' : 'Sealed & added to your book ðŸ’Œ'),
           behavior: SnackBarBehavior.floating,
           duration: const Duration(seconds: 2),
         ),
@@ -580,7 +581,7 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                       ),
                     ),
                     subtitle: Text(
-                      '${l.authorName} · ${l.writtenDate.split('T').first}',
+                      '${l.authorName} Â· ${l.writtenDate.split('T').first}',
                       style: TextStyle(fontSize: 11, color: subtextColor),
                     ),
                     onTap: () {
@@ -700,7 +701,7 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                                     ),
                                   ),
                                   Text(
-                                    'saved as you write · ${_bodyCtrl.text.trim().isEmpty ? 0 : _bodyCtrl.text.trim().split(RegExp(r'\s+')).length} words',
+                                    'saved as you write Â· ${_bodyCtrl.text.trim().isEmpty ? 0 : _bodyCtrl.text.trim().split(RegExp(r'\s+')).length} words',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
@@ -825,7 +826,7 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Text('📖', style: TextStyle(fontSize: 44)),
+                                  const Text('ðŸ“–', style: TextStyle(fontSize: 44)),
                                   const SizedBox(height: 10),
                                   Text(
                                     'Your storybook has no chapters yet',
@@ -1034,7 +1035,7 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(19),
                       child: CustomPaint(
-                        painter: _StationeryPaperPainter(
+                        painter: StationeryPaperPainter(
                           ruleColor: ruleColor,
                           marginColor: marginColor,
                           blushColor: blush,
@@ -1066,7 +1067,7 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                                       ),
                                     ),
                                   ),
-                                  _CutePostageStamp(blush: blush, isDark: isPaperDark),
+                                  CutePostageStamp(blush: blush, isDark: isPaperDark),
                                 ],
                               ),
                               // Title field with cute wavy underline & heart
@@ -1096,7 +1097,7 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                                 padding: const EdgeInsets.only(top: 2, bottom: 8),
                                 child: CustomPaint(
                                   size: const Size(120, 12),
-                                  painter: _WavyHeartUnderlinePainter(color: blush),
+                                  painter: WavyHeartUnderlinePainter(color: blush),
                                 ),
                               ),
                               // Salutation + Body ruled writing area
@@ -1156,7 +1157,7 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                   // Pink dashed washi tape pinned across the top edge
                   Positioned(
                     top: -9,
-                    child: _WashiTapeStrip(color: blush, isDark: isPaperDark),
+                    child: WashiTapeStrip(color: blush, isDark: isPaperDark),
                   ),
                 ],
               ),
@@ -1176,7 +1177,7 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
-                    '🔒 Sealed until ${_sealedUntilDate!.toIso8601String().split('T').first}  ×',
+                    'ðŸ”’ Sealed until ${_sealedUntilDate!.toIso8601String().split('T').first}  Ã—',
                     style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: inkColor),
                   ),
                 ),
@@ -1536,7 +1537,7 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
     final commentsCount = context.watch<MemoriesProvider>().commentsFor(letter.id).length;
 
     return CustomPaint(
-      painter: _PolkaDotBackdropPainter(bg: dotBg, dot: dotColor),
+      painter: PolkaDotBackdropPainter(bg: dotBg, dot: dotColor),
       child: Column(
         children: [
           // Open stationery book card
@@ -1590,7 +1591,7 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                             children: [
                               Expanded(
                                 child: CustomPaint(
-                                  painter: _ReaderRuledLinesPainter(
+                                  painter: ReaderRuledLinesPainter(
                                     ruleColor: ruleColor,
                                     lineHeight: (_readerZoomActive ? _fontSize : doc.fontSize) * 1.78,
                                     topOffset: 98,
@@ -1602,7 +1603,7 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
                                         Text(
-                                          'Chapter ${_toRoman(chapterNum)} · $dateStr',
+                                          'Chapter ${_toRoman(chapterNum)} Â· $dateStr',
                                           style: TextStyle(
                                             fontFamily: 'Georgia',
                                             fontStyle: FontStyle.italic,
@@ -1669,7 +1670,7 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                                                   ],
                                                 ),
                                               ),
-                                              _HeartPostageStamp(blush: blush, berry: berry, isDark: isPaperDark),
+                                              HeartPostageStamp(blush: blush, berry: berry, isDark: isPaperDark),
                                             ],
                                           ),
                                           const SizedBox(height: 24),
@@ -1721,14 +1722,14 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                                             ],
                                           ),
                                           const SizedBox(height: 12),
-                                          Center(child: _MiniPinkFlower(blush: blush, size: 28)),
+                                          Center(child: MiniPinkFlower(blush: blush, size: 28)),
                                         ] else ...[
                                           Row(
                                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                             crossAxisAlignment: CrossAxisAlignment.end,
                                             children: [
                                               Text(
-                                                '— Yours, ${letter.authorName}',
+                                                'â€” Yours, ${letter.authorName}',
                                                 style: TextStyle(
                                                   fontFamily: doc.fontFamily,
                                                   fontSize: 14,
@@ -1737,7 +1738,7 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                                                   color: berry,
                                                 ),
                                               ),
-                                              _MiniPinkFlower(blush: blush, size: 36),
+                                              MiniPinkFlower(blush: blush, size: 36),
                                             ],
                                           ),
                                         ],
@@ -1746,7 +1747,7 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                                   ),
                                 ),
                               ),
-                              // Card footer: X of N · dots · Turn the page -> / The end
+                              // Card footer: X of N Â· dots Â· Turn the page -> / The end
                               Padding(
                                 padding: const EdgeInsets.fromLTRB(24, 6, 20, 14),
                                 child: Row(
@@ -1783,7 +1784,7 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                                           ? null
                                           : () => setState(() => _currentIndex = chapterNum),
                                       child: Text(
-                                        isLastPage ? 'The end' : 'Turn the page →',
+                                        isLastPage ? 'The end' : 'Turn the page â†’',
                                         style: TextStyle(
                                           fontFamily: 'Georgia',
                                           fontStyle: FontStyle.italic,
@@ -1805,7 +1806,7 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                   Positioned(
                     top: -9,
                     left: 34,
-                    child: _StripedWashiTape(color: isLastPage ? mint : blush, isDark: isPaperDark),
+                    child: StripedWashiTape(color: isLastPage ? mint : blush, isDark: isPaperDark),
                   ),
                 ],
               ),
@@ -1898,7 +1899,7 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        _ReaderDockCircle(
+                        ReaderDockCircle(
                           bg: isPaperDark ? berry.withValues(alpha: 0.18) : const Color(0xFFFCEDF2),
                           onTap: () => _showReaderOptionsSheet(
                             letters: letters,
@@ -1919,7 +1920,7 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                           ),
                         ),
                         const SizedBox(width: 10),
-                        _ReaderDockCircle(
+                        ReaderDockCircle(
                           bg: isPaperDark ? berry.withValues(alpha: 0.18) : const Color(0xFFFCEDF2),
                           onTap: () => context.read<ThemeProvider>().toggleDarkLight(),
                           child: Icon(
@@ -1929,7 +1930,7 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                           ),
                         ),
                         const SizedBox(width: 10),
-                        _ReaderDockCircle(
+                        ReaderDockCircle(
                           bg: isPaperDark ? berry.withValues(alpha: 0.18) : const Color(0xFFFCEDF2),
                           onTap: () => showMemoryCommentsSheet(
                             context: context,
@@ -2009,7 +2010,7 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                     color: sealColor.withOpacity(0.16),
                     border: Border.all(color: sealColor.withOpacity(0.45), width: 2),
                   ),
-                  child: const Center(child: Text('🔒', style: TextStyle(fontSize: 32))),
+                  child: const Center(child: Text('ðŸ”’', style: TextStyle(fontSize: 32))),
                 ),
                 const SizedBox(height: 22),
                 Text(
@@ -2054,403 +2055,6 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
               ],
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _WashiTapeStrip extends StatelessWidget {
-  final Color color;
-  final bool isDark;
-  const _WashiTapeStrip({required this.color, required this.isDark});
-
-  @override
-  Widget build(BuildContext context) {
-    return Transform.rotate(
-      angle: -0.02,
-      child: Container(
-        width: 96,
-        height: 20,
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: isDark ? 0.55 : 0.72),
-          borderRadius: BorderRadius.circular(3),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.06),
-              blurRadius: 4,
-              offset: const Offset(0, 1),
-            ),
-          ],
-        ),
-        child: Center(
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: List.generate(
-              7,
-              (_) => Container(
-                width: 4,
-                height: 4,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.white.withValues(alpha: isDark ? 0.45 : 0.75),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _CutePostageStamp extends StatelessWidget {
-  final Color blush;
-  final bool isDark;
-  const _CutePostageStamp({required this.blush, required this.isDark});
-
-  @override
-  Widget build(BuildContext context) {
-    return Transform.rotate(
-      angle: 0.06,
-      child: Container(
-        width: 56,
-        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
-        decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF2D2226) : const Color(0xFFFFF5F8),
-          borderRadius: BorderRadius.circular(5),
-          border: Border.all(
-            color: blush.withValues(alpha: 0.65),
-            width: 1.2,
-          ),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 38,
-              height: 30,
-              decoration: BoxDecoration(
-                color: blush.withValues(alpha: isDark ? 0.22 : 0.18),
-                borderRadius: BorderRadius.circular(3),
-              ),
-              child: Icon(Icons.local_florist_rounded, size: 18, color: blush),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              'with love',
-              style: TextStyle(
-                fontFamily: 'Georgia',
-                fontStyle: FontStyle.italic,
-                fontSize: 8.5,
-                color: blush,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _WavyHeartUnderlinePainter extends CustomPainter {
-  final Color color;
-  const _WavyHeartUnderlinePainter({required this.color});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color.withValues(alpha: 0.85)
-      ..strokeWidth = 1.6
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round;
-
-    final path = Path()..moveTo(0, size.height * 0.55);
-    path.quadraticBezierTo(
-      size.width * 0.22,
-      size.height * 0.05,
-      size.width * 0.44,
-      size.height * 0.55,
-    );
-    path.quadraticBezierTo(
-      size.width * 0.64,
-      size.height * 0.95,
-      size.width * 0.82,
-      size.height * 0.50,
-    );
-    canvas.drawPath(path, paint);
-
-    // Tiny heart at the right end
-    final hx = size.width * 0.92;
-    final hy = size.height * 0.52;
-    final heartPaint = Paint()
-      ..color = color
-      ..style = PaintingStyle.fill;
-    final heart = Path()
-      ..moveTo(hx, hy + 3.5)
-      ..cubicTo(hx - 5.5, hy, hx - 5.5, hy - 4.5, hx, hy - 1.5)
-      ..cubicTo(hx + 5.5, hy - 4.5, hx + 5.5, hy, hx, hy + 3.5)
-      ..close();
-    canvas.drawPath(heart, heartPaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant _WavyHeartUnderlinePainter oldDelegate) =>
-      oldDelegate.color != color;
-}
-
-class _StationeryPaperPainter extends CustomPainter {
-  final Color ruleColor;
-  final Color marginColor;
-  final Color blushColor;
-  final double lineHeight;
-  final double topRuleOffset;
-
-  const _StationeryPaperPainter({
-    required this.ruleColor,
-    required this.marginColor,
-    required this.blushColor,
-    required this.lineHeight,
-    required this.topRuleOffset,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    // Faint vertical margin line on the left
-    final marginPaint = Paint()
-      ..color = marginColor
-      ..strokeWidth = 1.0;
-    canvas.drawLine(
-      const Offset(24, 0),
-      Offset(24, size.height),
-      marginPaint,
-    );
-
-    // Continuous ruled notebook lines
-    final rulePaint = Paint()
-      ..color = ruleColor
-      ..strokeWidth = 0.9;
-    final step = lineHeight.clamp(22.0, 42.0);
-    for (double y = topRuleOffset; y < size.height - 28; y += step) {
-      canvas.drawLine(Offset(14, y), Offset(size.width - 14, y), rulePaint);
-    }
-
-    // Delicate floral sprig tucked in bottom-left corner
-    final stemPaint = Paint()
-      ..color = const Color(0xFF93AD84).withValues(alpha: 0.65)
-      ..strokeWidth = 1.5
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round;
-    final stem = Path()
-      ..moveTo(14, size.height - 14)
-      ..quadraticBezierTo(34, size.height - 24, 52, size.height - 46);
-    canvas.drawPath(stem, stemPaint);
-
-    final leafPaint = Paint()
-      ..color = const Color(0xFFA7C198).withValues(alpha: 0.65)
-      ..style = PaintingStyle.fill;
-    canvas.drawOval(Rect.fromCenter(center: const Offset(28, 0).translate(0, size.height - 26), width: 12, height: 6), leafPaint);
-    canvas.drawOval(Rect.fromCenter(center: const Offset(44, 0).translate(0, size.height - 32), width: 11, height: 5.5), leafPaint);
-
-    void drawFlower(Offset c, double r) {
-      final petalPaint = Paint()
-        ..color = blushColor.withValues(alpha: 0.72)
-        ..style = PaintingStyle.fill;
-      for (int i = 0; i < 5; i++) {
-        final angle = (i * 72) * 3.14159265 / 180;
-        final dx = r * 0.85 * (angle == 0 ? 1 : (i == 1 ? 0.31 : i == 2 ? -0.81 : i == 3 ? -0.81 : 0.31));
-        final dy = r * 0.85 * (angle == 0 ? 0 : (i == 1 ? 0.95 : i == 2 ? 0.59 : i == 3 ? -0.59 : -0.95));
-        canvas.drawCircle(Offset(c.dx + dx, c.dy + dy), r * 0.52, petalPaint);
-      }
-      canvas.drawCircle(c, r * 0.36, Paint()..color = const Color(0xFFF4D37C));
-    }
-
-    drawFlower(Offset(26, size.height - 20), 6.2);
-    drawFlower(Offset(42, size.height - 22), 4.6);
-    drawFlower(Offset(50, size.height - 42), 3.8);
-  }
-
-  @override
-  bool shouldRepaint(covariant _StationeryPaperPainter oldDelegate) =>
-      oldDelegate.ruleColor != ruleColor ||
-      oldDelegate.marginColor != marginColor ||
-      oldDelegate.blushColor != blushColor ||
-      oldDelegate.lineHeight != lineHeight;
-}
-
-class _PolkaDotBackdropPainter extends CustomPainter {
-  final Color bg;
-  final Color dot;
-  const _PolkaDotBackdropPainter({required this.bg, required this.dot});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.drawRect(Offset.zero & size, Paint()..color = bg);
-    final p = Paint()..color = dot;
-    const spacing = 22.0;
-    for (double y = 10; y < size.height; y += spacing) {
-      for (double x = 10; x < size.width; x += spacing) {
-        canvas.drawCircle(Offset(x, y), 1.9, p);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _PolkaDotBackdropPainter oldDelegate) =>
-      oldDelegate.bg != bg || oldDelegate.dot != dot;
-}
-
-class _ReaderRuledLinesPainter extends CustomPainter {
-  final Color ruleColor;
-  final double lineHeight;
-  final double topOffset;
-  const _ReaderRuledLinesPainter({
-    required this.ruleColor,
-    required this.lineHeight,
-    required this.topOffset,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final p = Paint()
-      ..color = ruleColor
-      ..strokeWidth = 0.9;
-    final step = lineHeight.clamp(24.0, 44.0);
-    for (double y = topOffset; y < size.height - 16; y += step) {
-      canvas.drawLine(Offset(24, y), Offset(size.width - 20, y), p);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _ReaderRuledLinesPainter oldDelegate) =>
-      oldDelegate.ruleColor != ruleColor || oldDelegate.lineHeight != lineHeight;
-}
-
-class _StripedWashiTape extends StatelessWidget {
-  final Color color;
-  final bool isDark;
-  const _StripedWashiTape({required this.color, required this.isDark});
-
-  @override
-  Widget build(BuildContext context) {
-    return Transform.rotate(
-      angle: -0.03,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(2),
-        child: SizedBox(
-          width: 96,
-          height: 20,
-          child: CustomPaint(
-            painter: _DiagonalTapePainter(
-              baseColor: color.withValues(alpha: isDark ? 0.52 : 0.72),
-              stripeColor: Colors.white.withValues(alpha: isDark ? 0.25 : 0.55),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _DiagonalTapePainter extends CustomPainter {
-  final Color baseColor;
-  final Color stripeColor;
-  const _DiagonalTapePainter({required this.baseColor, required this.stripeColor});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.drawRect(Offset.zero & size, Paint()..color = baseColor);
-    final p = Paint()
-      ..color = stripeColor
-      ..strokeWidth = 6.0;
-    for (double x = -20; x < size.width + 20; x += 15) {
-      canvas.drawLine(Offset(x, 0), Offset(x + 14, size.height), p);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _DiagonalTapePainter oldDelegate) =>
-      oldDelegate.baseColor != baseColor || oldDelegate.stripeColor != stripeColor;
-}
-
-class _HeartPostageStamp extends StatelessWidget {
-  final Color blush;
-  final Color berry;
-  final bool isDark;
-  const _HeartPostageStamp({
-    required this.blush,
-    required this.berry,
-    required this.isDark,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Transform.rotate(
-      angle: 0.08,
-      child: Container(
-        width: 58,
-        height: 64,
-        padding: const EdgeInsets.all(6),
-        decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF2D2226) : const Color(0xFFFFF6F8),
-          borderRadius: BorderRadius.circular(6),
-          border: Border.all(
-            color: blush.withValues(alpha: 0.85),
-            width: 1.8,
-          ),
-        ),
-        child: Container(
-          decoration: BoxDecoration(
-            color: blush.withValues(alpha: isDark ? 0.24 : 0.26),
-            borderRadius: BorderRadius.circular(4),
-          ),
-          child: Center(
-            child: Icon(Icons.favorite_rounded, size: 22, color: berry),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _MiniPinkFlower extends StatelessWidget {
-  final Color blush;
-  final double size;
-  const _MiniPinkFlower({required this.blush, required this.size});
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(Icons.local_florist_rounded, size: size, color: blush),
-      ],
-    );
-  }
-}
-
-class _ReaderDockCircle extends StatelessWidget {
-  final Color bg;
-  final VoidCallback onTap;
-  final Widget child;
-  const _ReaderDockCircle({
-    required this.bg,
-    required this.onTap,
-    required this.child,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: bg,
-      shape: const CircleBorder(),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: onTap,
-        child: SizedBox(
-          width: 42,
-          height: 42,
-          child: Center(child: child),
         ),
       ),
     );
