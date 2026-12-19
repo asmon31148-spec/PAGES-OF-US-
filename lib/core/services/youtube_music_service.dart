@@ -554,10 +554,13 @@ class YoutubeMusicService {
           .replaceAll('150x150', '500x500')
           .replaceAll('50x50', '500x500');
     }
-    if (trimmed.contains('i.ytimg.com')) {
+    if (trimmed.contains('i.ytimg.com') || trimmed.contains('ytimg.com')) {
+      // hqdefault.jpg & sddefault.jpg are 4:3 with black bars baked into the JPEG pixels.
+      // mqdefault.jpg is pure 16:9 with zero black bars and ~3x faster decode.
       return trimmed
-          .replaceAll('/default.jpg', '/hqdefault.jpg')
-          .replaceAll('/mqdefault.jpg', '/hqdefault.jpg');
+          .replaceAll('/default.jpg', '/mqdefault.jpg')
+          .replaceAll('/hqdefault.jpg', '/mqdefault.jpg')
+          .replaceAll('/sddefault.jpg', '/mqdefault.jpg');
     }
     return trimmed;
   }

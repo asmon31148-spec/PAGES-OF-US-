@@ -303,19 +303,30 @@ class VibeStationScreen extends StatelessWidget {
                     return const SizedBox.shrink();
                   }
                   final song = audioProvider.currentSong;
-                  return InkWell(
-                    onTap: () => Navigator.of(ctx).push(
-                      MaterialPageRoute(builder: (_) => const NowPlayingScreen()),
-                    ),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-                      decoration: BoxDecoration(
-                        color: palette.flatSurfaceColor(isDark),
-                        border: Border(
-                          top: BorderSide(color: palette.crispBorderColor(isDark)),
+                  return Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(18),
+                        onTap: () => Navigator.of(ctx).push(
+                          MaterialPageRoute(builder: (_) => const NowPlayingScreen()),
                         ),
-                      ),
-                      child: Row(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: palette.flatSurfaceColor(isDark),
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(color: palette.crispBorderColor(isDark)),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: isDark ? 0.42 : 0.14),
+                                blurRadius: 16,
+                                offset: const Offset(0, 6),
+                              ),
+                            ],
+                          ),
+                          child: Row(
                         children: [
                           ClipRRect(
                             borderRadius: BorderRadius.circular(8),
@@ -399,8 +410,10 @@ class VibeStationScreen extends StatelessWidget {
                           ),
                         ],
                       ),
-                    ),
-                  );
+                          ),
+                        ),
+                      ),
+                    );
                 },
               ),
             ],

@@ -28,6 +28,7 @@ class AudioProvider extends ChangeNotifier {
   VideoPlayerController? _exoPlayer;
   bool _useExoForCurrent = false;
   bool _exoCompletionFired = false;
+  bool _exoUserPaused = false;
   AudioPlayer? _crossfadePlayer;
 
   void _disposeExoPlayer() {
@@ -125,15 +126,17 @@ class AudioProvider extends ChangeNotifier {
       _songDuration = dur;
       shouldNotify = true;
     }
-    if (v.isBuffering != _isSongBuffering && !_isSongPlaying) {
-      _isSongBuffering = v.isBuffering;
-      shouldNotify = true;
-    } else if (!v.isBuffering && _isSongBuffering) {
+    if (v.isBuffering && !_exoUserPaused) {
+      if (!_isSongBuffering) {
+        _isSongBuffering = true;
+        shouldNotify = true;
+      }
+    } else if ((!v.isBuffering || _exoUserPaused) && _isSongBuffering) {
       _isSongBuffering = false;
       _bufferingSongTitle = null;
       shouldNotify = true;
     }
-    if (v.isPlaying != _isSongPlaying) {
+    if (!_exoUserPaused && v.isPlaying != _isSongPlaying) {
       _isSongPlaying = v.isPlaying;
       _applyAtmosphereVolumes();
       _syncNotificationState();
@@ -208,6 +211,9 @@ class AudioProvider extends ChangeNotifier {
   /// (much faster startup, adaptive buffering, and instant seek vs legacy MediaPlayer).
   Future<bool> _playWithExo(String url, int sessionId) async {
     final sw = Stopwatch()..start();
+    _exoUserPaused = false;
+    _isSongBuffering = true;
+    notifyListeners();
     unawaited(_songPlayer.stop().catchError((_) {}));
     _disposeExoPlayer();
     final ctrl = VideoPlayerController.networkUrl(
@@ -827,6 +833,7 @@ class AudioProvider extends ChangeNotifier {
 
   Future<void> resumeSong() async {
     // Optimistic immediate UI update (0ms delay):
+    _exoUserPaused = false;
     _isSongPlaying = true;
     notifyListeners();
 
@@ -859,7 +866,10 @@ class AudioProvider extends ChangeNotifier {
 
   Future<void> pauseSong() async {
     try {
+      _exoUserPaused = true;
       _isSongPlaying = false;
+      _isSongBuffering = false;
+      _bufferingSongTitle = null;
       _syncNotificationState();
       _broadcastSync('PAUSE', _songPosition.inSeconds);
       notifyListeners();
@@ -954,6 +964,8 @@ class AudioProvider extends ChangeNotifier {
     songPositionNotifier.value = Duration.zero;
     _songDuration = Duration(seconds: newSong.durationSeconds);
     _isSongPlaying = true;
+    _isSongBuffering = !isLocal;
+    _exoUserPaused = false;
     _lastPlayError = null;
     _syncNotificationState();
     notifyListeners(); // 0ms instant UI reaction
@@ -979,6 +991,8 @@ class AudioProvider extends ChangeNotifier {
     songPositionNotifier.value = Duration.zero;
     _songDuration = Duration(seconds: _songs[index].durationSeconds);
     _isSongPlaying = true;
+    _isSongBuffering = !_songs[index].isLocal;
+    _exoUserPaused = false;
     _lastPlayError = null;
     _syncNotificationState();
     notifyListeners(); // 0ms instant optimistic UI response: track highlights & mini-player updates immediately!
