@@ -227,7 +227,7 @@ class AudioProvider extends ChangeNotifier {
       },
     );
     try {
-      await ctrl.initialize().timeout(const Duration(seconds: 7));
+      await ctrl.initialize().timeout(const Duration(seconds: 4));
       if (sessionId != _playSessionId || !_isSongPlaying) {
         await ctrl.dispose();
         return false;
@@ -1175,6 +1175,11 @@ class AudioProvider extends ChangeNotifier {
     final raw = await YoutubeMusicService.instance.search(query).catchError((_) => <YoutubeTrack>[]);
     final curated = _curateDiverseTracks(raw, limit: 15);
     if (curated.isNotEmpty) {
+      YoutubeMusicService.instance.prefetchStreamUrls(
+        curated.take(3).map((t) => t.id),
+      );
+    }
+    if (curated.isNotEmpty) {
       _categoryCache[key] = curated;
     }
     return curated;
@@ -1445,10 +1450,36 @@ class AudioProvider extends ChangeNotifier {
                 .catchError((_) => null)
             : Future<YoutubeTrack?>.value(null);
 
-        String? freshUrl = await YoutubeMusicService.instance.getAudioStreamUrl(
+        String? freshUrl;
+        final ytFuture = YoutubeMusicService.instance.getAudioStreamUrl(
           trackId,
           preferLightAudio: song.durationSeconds >= 900,
         );
+        if (isShortMusic) {
+          // Race JioSaavn (fast progressive 320kbps AAC) vs YouTube — first valid URL wins!
+          final completer = Completer<String?>();
+          var remaining = 2;
+          void onCandidate(String? u) {
+            if (!completer.isCompleted && u != null && u.isNotEmpty) {
+              completer.complete(u);
+            }
+          }
+          ytFuture.then(onCandidate).catchError((_) {}).whenComplete(() {
+            if (--remaining == 0 && !completer.isCompleted) completer.complete(null);
+          });
+          saavnFuture
+              .then((t) => onCandidate(t?.audioStreamUrl))
+              .catchError((_) {})
+              .whenComplete(() {
+            if (--remaining == 0 && !completer.isCompleted) completer.complete(null);
+          });
+          freshUrl = await completer.future.timeout(
+            const Duration(seconds: 5),
+            onTimeout: () => null,
+          );
+        } else {
+          freshUrl = await ytFuture;
+        }
         if (freshUrl == null || freshUrl.isEmpty) {
           final saavnMatch = await saavnFuture;
           if (saavnMatch != null &&

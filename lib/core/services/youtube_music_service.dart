@@ -1111,13 +1111,13 @@ class YoutubeMusicService {
     }
   }
 
-  /// Fast direct InnerTube /youtubei/v1/player resolution (ANDROID_VR + IOS in parallel).
-  /// Resolves audio-only MP4/M4A streams, HLS live streams, or muxed MP4 fallbacks in ~500ms.
+  /// Fast direct InnerTube /youtubei/v1/player resolution (ANDROID_VR).
+  /// Resolves audio-only MP4/M4A streams, HLS live streams, or muxed MP4 fallbacks in ~500-900ms.
+  /// (Note: IOS 19.45.4 client now returns HTTP 400 Bad Request and has been removed.)
   Future<String?> _resolveViaDirectInnerTubePlayer(
     String videoId, {
     bool preferLightAudio = false,
   }) async {
-    const iosUa = 'com.google.ios.youtube/19.45.4 (iPhone16,2; U; CPU iOS 18_1_0 like Mac OS X)';
     const vrUa =
         'com.google.android.apps.youtube.vr.oculus/1.56.21 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1)';
 
@@ -1189,31 +1189,16 @@ class YoutubeMusicService {
       return null;
     }
 
-    return _firstNonNull([
-      queryClient(
-        ua: vrUa,
-        clientPayload: const {
-          'clientName': 'ANDROID_VR',
-          'clientVersion': '1.56.21',
-          'androidSdkVersion': 32,
-          'hl': 'en',
-          'gl': 'US',
-        },
-      ),
-      queryClient(
-        ua: iosUa,
-        clientPayload: const {
-          'clientName': 'IOS',
-          'clientVersion': '19.45.4',
-          'deviceMake': 'Apple',
-          'deviceModel': 'iPhone16,2',
-          'osName': 'iPhone',
-          'osVersion': '18.1.0',
-          'hl': 'en',
-          'gl': 'US',
-        },
-      ),
-    ], timeout: const Duration(seconds: 5));
+    return queryClient(
+      ua: vrUa,
+      clientPayload: const {
+        'clientName': 'ANDROID_VR',
+        'clientVersion': '1.56.21',
+        'androidSdkVersion': 32,
+        'hl': 'en',
+        'gl': 'US',
+      },
+    ).timeout(const Duration(seconds: 4), onTimeout: () => null);
   }
 
   Future<String?> _firstNonNull(
@@ -1242,16 +1227,18 @@ class YoutubeMusicService {
   Future<String?> _raceFastAudioExtractors(
     String videoId, {
     bool preferLightAudio = false,
-  }) {
-    return _firstNonNull([
+  }) async {
+    final fast = await _firstNonNull([
       _resolveViaDirectInnerTubePlayer(
         videoId,
         preferLightAudio: preferLightAudio,
       ),
-      _tryRenderExtractorAudio(videoId),
       _tryInvidiousAudioStreams(videoId),
       _tryPipedAudioStreams(videoId),
     ], timeout: const Duration(seconds: 4));
+    if (fast != null && fast.isNotEmpty) return fast;
+    // Only hit Render extractor as fallback so un-cookied 502s don't stall normal plays.
+    return _tryRenderExtractorAudio(videoId);
   }
 
   DateTime? _lastRenderWarmUpAt;
