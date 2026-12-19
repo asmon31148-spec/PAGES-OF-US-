@@ -683,36 +683,61 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                       ),
                       const SizedBox(width: 10),
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              _isWriting
-                                  ? (_editingLetterId != null ? 'EDITING CHAPTER' : 'NEW LETTER')
-                                  : 'OUR STORYBOOK',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 1.1,
-                                color: palette.accentColor,
+                        child: _isWriting
+                            ? Column(
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    _editingLetterId != null ? 'Edit letter' : 'New letter',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontFamily: 'Georgia',
+                                      fontStyle: FontStyle.italic,
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w600,
+                                      color: isPaperDark ? Colors.white : const Color(0xFF4B3832),
+                                    ),
+                                  ),
+                                  Text(
+                                    'saved as you write · ${_bodyCtrl.text.trim().isEmpty ? 0 : _bodyCtrl.text.trim().split(RegExp(r'\s+')).length} words',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontFamily: 'Georgia',
+                                      fontStyle: FontStyle.italic,
+                                      fontSize: 11,
+                                      color: subtextColor.withValues(alpha: 0.78),
+                                    ),
+                                  ),
+                                ],
+                              )
+                            : Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'OUR STORYBOOK',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 1.1,
+                                      color: palette.accentColor,
+                                    ),
+                                  ),
+                                  Text(
+                                    letters.isEmpty ? 'Empty volume' : 'Chapter ${safeIdx + 1} of ${letters.length}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: subtextColor,
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ),
-                            Text(
-                              _isWriting
-                                  ? 'Auto-saving draft'
-                                  : (letters.isEmpty ? 'Empty volume' : 'Chapter ${safeIdx + 1} of ${letters.length}'),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w600,
-                                color: subtextColor,
-                              ),
-                            ),
-                          ],
-                        ),
                       ),
                       if (!_isWriting) ...[
                         IconButton(
@@ -750,23 +775,36 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
                           icon: Icon(Icons.post_add_rounded, size: 20, color: palette.accentColor),
                         ),
                       ] else ...[
-                        ElevatedButton.icon(
-                          onPressed: _isSaving ? null : _saveLetter,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: palette.accentColor,
-                            foregroundColor: palette.onAccentText,
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-                            elevation: 0,
+                        GestureDetector(
+                          onTap: _isSaving ? null : _saveLetter,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+                            decoration: BoxDecoration(
+                              color: isPaperDark
+                                  ? palette.accentColor.withValues(alpha: 0.85)
+                                  : const Color(0xFFF3CDD6),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: _isSaving
+                                ? SizedBox(
+                                    width: 14,
+                                    height: 14,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: isPaperDark ? palette.onAccentText : const Color(0xFF7B3E52),
+                                    ),
+                                  )
+                                : Text(
+                                    _editingLetterId != null ? 'Save' : 'Seal',
+                                    style: TextStyle(
+                                      fontFamily: 'Georgia',
+                                      fontStyle: FontStyle.italic,
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w600,
+                                      color: isPaperDark ? palette.onAccentText : const Color(0xFFFFFFFF),
+                                    ),
+                                  ),
                           ),
-                          icon: _isSaving
-                              ? SizedBox(
-                                  width: 14,
-                                  height: 14,
-                                  child: CircularProgressIndicator(strokeWidth: 2, color: palette.onAccentText),
-                                )
-                              : const Icon(Icons.check_rounded, size: 16),
-                          label: Text(_editingLetterId != null ? 'Save' : 'Seal', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
                         ),
                       ],
                     ],
@@ -929,352 +967,386 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
     );
   }
 
+  String _formattedLetterDate() {
+    const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    const months = [
+      'January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December',
+    ];
+    final now = DateTime.now();
+    return '${weekdays[now.weekday - 1]}, ${now.day} ${months[now.month - 1]} ${now.year}';
+  }
+
   Widget _buildOnScreenEditor({
     required Color paperBg,
     required Color textColor,
     required Color subtextColor,
     required bool isPaperDark,
   }) {
-    final words = _bodyCtrl.text.trim().isEmpty
-        ? 0
-        : _bodyCtrl.text.trim().split(RegExp(r'\s+')).length;
+    final blush = isPaperDark ? const Color(0xFFE99BB0) : const Color(0xFFDF8EA5);
+    final blushSoft = isPaperDark ? const Color(0xFF3E2930) : const Color(0xFFF6D9E1);
+    final outerBg = isPaperDark ? const Color(0xFF1A1516) : const Color(0xFFFBF3E4);
+    final sheetBg = isPaperDark ? const Color(0xFF231D1E) : const Color(0xFFFFFCF3);
+    final ruleColor = isPaperDark
+        ? Colors.white.withValues(alpha: 0.08)
+        : const Color(0xFFE8DAC7).withValues(alpha: 0.72);
+    final marginColor = isPaperDark
+        ? blush.withValues(alpha: 0.25)
+        : const Color(0xFFF0C6D0).withValues(alpha: 0.75);
+    final inkColor = isPaperDark ? const Color(0xFFF7EFEA) : const Color(0xFF5C433B);
+    final lineHeightPx = _fontSize * 1.75;
 
     return Container(
       width: double.infinity,
-      color: paperBg,
+      color: outerBg,
       child: Column(
         children: [
+          // Main stationery paper sheet
           Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
+              child: Stack(
+                clipBehavior: Clip.none,
+                alignment: Alignment.topCenter,
                 children: [
-                    // Live WYSIWYG Formatting & Insert Image Toolbar
-                    AnimatedBuilder(
-                      animation: _bodyCtrl,
-                      builder: (context, _) {
-                        final accent = Theme.of(context).colorScheme.primary;
-                        final isHeading = _bodyCtrl.isBitActive(RichTextFormatBit.heading);
-                        final isBold = _bodyCtrl.isBitActive(RichTextFormatBit.bold);
-                        final isItalic = _bodyCtrl.isBitActive(RichTextFormatBit.italic);
-                        final isUnderline = _bodyCtrl.isBitActive(RichTextFormatBit.underline);
-
-                        return Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                          decoration: BoxDecoration(
-                            color: subtextColor.withValues(alpha: 0.08),
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: subtextColor.withValues(alpha: 0.14)),
-                          ),
-                          child: SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: Row(
-                              children: [
-                                // Font style selector
-                                PopupMenuButton<String>(
-                                  tooltip: 'Font Style',
-                                  onSelected: (f) {
-                                    setState(() => _fontFamily = f);
-                                    _saveDraftQuietly();
-                                  },
-                                  itemBuilder: (_) => _fontOptions
-                                      .map((opt) => PopupMenuItem<String>(
-                                            value: opt['family'],
-                                            child: Text(
-                                              opt['label']!,
-                                              style: TextStyle(fontFamily: opt['family']),
-                                            ),
-                                          ))
-                                      .toList(),
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-                                    decoration: BoxDecoration(
-                                      color: subtextColor.withValues(alpha: 0.10),
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(Icons.font_download_outlined, size: 15, color: textColor),
-                                        const SizedBox(width: 4),
-                                        Text(
-                                          _fontOptions.firstWhere(
-                                            (e) => e['family'] == _fontFamily,
-                                            orElse: () => _fontOptions.first,
-                                          )['label']!,
-                                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: textColor),
+                  Container(
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      color: sheetBg,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: isPaperDark
+                            ? Colors.white.withValues(alpha: 0.10)
+                            : const Color(0xFFEADFCC),
+                        width: 1.1,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: isPaperDark ? 0.35 : 0.06),
+                          blurRadius: 16,
+                          offset: const Offset(0, 6),
+                        ),
+                      ],
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(19),
+                      child: CustomPaint(
+                        painter: _StationeryPaperPainter(
+                          ruleColor: ruleColor,
+                          marginColor: marginColor,
+                          blushColor: blush,
+                          lineHeight: lineHeightPx,
+                          topRuleOffset: 132,
+                        ),
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.fromLTRB(34, 24, 18, 56),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              // Top row: Date + Cute Postage Stamp
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    child: Padding(
+                                      padding: const EdgeInsets.only(top: 6),
+                                      child: Text(
+                                        _formattedLetterDate(),
+                                        style: TextStyle(
+                                          fontFamily: 'Georgia',
+                                          fontStyle: FontStyle.italic,
+                                          fontSize: 12.5,
+                                          color: isPaperDark
+                                              ? const Color(0xFFBFA8A2)
+                                              : const Color(0xFF9C8472),
                                         ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 4),
-                                IconButton(
-                                  visualDensity: VisualDensity.compact,
-                                  tooltip: 'Decrease Size',
-                                  icon: Text('A-', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: textColor)),
-                                  onPressed: () {
-                                    setState(() => _fontSize = (_fontSize - 1).clamp(13.0, 24.0));
-                                    _saveDraftQuietly();
-                                  },
-                                ),
-                                IconButton(
-                                  visualDensity: VisualDensity.compact,
-                                  tooltip: 'Increase Size',
-                                  icon: Text('A+', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: textColor)),
-                                  onPressed: () {
-                                    setState(() => _fontSize = (_fontSize + 1).clamp(13.0, 24.0));
-                                    _saveDraftQuietly();
-                                  },
-                                ),
-                                _buildToolbarFormatButton(
-                                  tooltip: 'Heading',
-                                  active: isHeading,
-                                  accent: accent,
-                                  textColor: textColor,
-                                  onTap: () {
-                                    _bodyCtrl.toggleBit(RichTextFormatBit.heading);
-                                    _saveDraftQuietly();
-                                  },
-                                  child: Text(
-                                    'H',
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w800,
-                                      color: isHeading ? accent : textColor,
-                                    ),
-                                  ),
-                                ),
-                                _buildToolbarFormatButton(
-                                  tooltip: 'Bold',
-                                  active: isBold,
-                                  accent: accent,
-                                  textColor: textColor,
-                                  onTap: () {
-                                    _bodyCtrl.toggleBit(RichTextFormatBit.bold);
-                                    _saveDraftQuietly();
-                                  },
-                                  child: Icon(
-                                    Icons.format_bold_rounded,
-                                    size: 18,
-                                    color: isBold ? accent : textColor,
-                                  ),
-                                ),
-                                _buildToolbarFormatButton(
-                                  tooltip: 'Italic',
-                                  active: isItalic,
-                                  accent: accent,
-                                  textColor: textColor,
-                                  onTap: () {
-                                    _bodyCtrl.toggleBit(RichTextFormatBit.italic);
-                                    _saveDraftQuietly();
-                                  },
-                                  child: Icon(
-                                    Icons.format_italic_rounded,
-                                    size: 18,
-                                    color: isItalic ? accent : textColor,
-                                  ),
-                                ),
-                                _buildToolbarFormatButton(
-                                  tooltip: 'Underline',
-                                  active: isUnderline,
-                                  accent: accent,
-                                  textColor: textColor,
-                                  onTap: () {
-                                    _bodyCtrl.toggleBit(RichTextFormatBit.underline);
-                                    _saveDraftQuietly();
-                                  },
-                                  child: Icon(
-                                    Icons.format_underline_rounded,
-                                    size: 18,
-                                    color: isUnderline ? accent : textColor,
-                                  ),
-                                ),
-                                _buildToolbarFormatButton(
-                                  tooltip: 'Text Alignment',
-                                  active: _textAlign != TextAlign.left,
-                                  accent: accent,
-                                  textColor: textColor,
-                                  onTap: () {
-                                    setState(() {
-                                      _textAlign = _textAlign == TextAlign.left
-                                          ? TextAlign.center
-                                          : _textAlign == TextAlign.center
-                                              ? TextAlign.right
-                                              : TextAlign.left;
-                                    });
-                                    _saveDraftQuietly();
-                                  },
-                                  child: Icon(
-                                    _textAlign == TextAlign.center
-                                        ? Icons.format_align_center_rounded
-                                        : _textAlign == TextAlign.right
-                                            ? Icons.format_align_right_rounded
-                                            : Icons.format_align_left_rounded,
-                                    size: 18,
-                                    color: _textAlign != TextAlign.left ? accent : textColor,
-                                  ),
-                                ),
-                                IconButton(
-                                  visualDensity: VisualDensity.compact,
-                                  tooltip: 'Bullet List',
-                                  icon: Icon(Icons.format_list_bulleted_rounded, size: 18, color: textColor),
-                                  onPressed: _bodyCtrl.insertBulletLine,
-                                ),
-                                IconButton(
-                                  visualDensity: VisualDensity.compact,
-                                  tooltip: 'Numbered List',
-                                  icon: Icon(Icons.format_list_numbered_rounded, size: 18, color: textColor),
-                                  onPressed: _bodyCtrl.insertNumberedLine,
-                                ),
-                                const SizedBox(width: 2),
-                                // Image box style selector
-                                PopupMenuButton<String>(
-                                  tooltip: 'Image Box Style',
-                                  onSelected: (s) => setState(() => _imageBoxStyle = s),
-                                  itemBuilder: (_) => const [
-                                    PopupMenuItem(value: 'rounded', child: Text('Rounded Card')),
-                                    PopupMenuItem(value: 'polaroid', child: Text('Polaroid Frame')),
-                                    PopupMenuItem(value: 'full', child: Text('Full Width')),
-                                  ],
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-                                    decoration: BoxDecoration(
-                                      color: accent.withValues(alpha: 0.14),
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    child: Text(
-                                      _imageBoxStyle == 'polaroid'
-                                          ? 'Polaroid'
-                                          : _imageBoxStyle == 'full'
-                                              ? 'Full'
-                                              : 'Rounded',
-                                      style: TextStyle(
-                                        fontSize: 10.5,
-                                        fontWeight: FontWeight.bold,
-                                        color: accent,
                                       ),
                                     ),
                                   ),
+                                  _CutePostageStamp(blush: blush, isDark: isPaperDark),
+                                ],
+                              ),
+                              // Title field with cute wavy underline & heart
+                              TextField(
+                                controller: _titleCtrl,
+                                onChanged: (_) => _saveDraftQuietly(),
+                                style: TextStyle(
+                                  fontFamily: 'Georgia',
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w500,
+                                  color: inkColor,
                                 ),
-                                IconButton(
-                                  visualDensity: VisualDensity.compact,
-                                  tooltip: 'Attach Photo',
-                                  icon: _isUploadingImage
-                                      ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                                      : Icon(Icons.add_photo_alternate_outlined, size: 19, color: accent),
-                                  onPressed: _insertLetterImage,
+                                decoration: InputDecoration(
+                                  isDense: true,
+                                  contentPadding: const EdgeInsets.symmetric(vertical: 4),
+                                  hintText: 'Chapter title...',
+                                  hintStyle: TextStyle(
+                                    fontFamily: 'Georgia',
+                                    color: isPaperDark
+                                        ? Colors.white.withValues(alpha: 0.35)
+                                        : const Color(0xFFB09884),
+                                  ),
+                                  border: InputBorder.none,
                                 ),
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.only(top: 2, bottom: 8),
+                                child: CustomPaint(
+                                  size: const Size(120, 12),
+                                  painter: _WavyHeartUnderlinePainter(color: blush),
+                                ),
+                              ),
+                              // Salutation + Body ruled writing area
+                              TextField(
+                                controller: _bodyCtrl,
+                                maxLines: null,
+                                minLines: 14,
+                                textAlign: _textAlign,
+                                onChanged: (_) => setState(() {}),
+                                style: TextStyle(
+                                  fontFamily: _fontFamily,
+                                  fontSize: _fontSize,
+                                  height: 1.75,
+                                  color: inkColor,
+                                ),
+                                decoration: InputDecoration(
+                                  isDense: true,
+                                  contentPadding: EdgeInsets.zero,
+                                  hintText: 'Dear you,\nWrite from the heart...',
+                                  hintStyle: TextStyle(
+                                    fontFamily: 'Georgia',
+                                    fontStyle: FontStyle.italic,
+                                    color: blush.withValues(alpha: 0.85),
+                                    height: 1.75,
+                                  ),
+                                  border: InputBorder.none,
+                                ),
+                              ),
+                              if (_letterImages.isNotEmpty) ...[
+                                const SizedBox(height: 12),
+                                ...List.generate(_letterImages.length, (idx) {
+                                  final img = _letterImages[idx];
+                                  return _buildRichImageCard(
+                                    img,
+                                    isPaperDark: isPaperDark,
+                                    onCycleStyle: () {
+                                      const order = ['rounded', 'polaroid', 'full'];
+                                      final nextStyle = order[(order.indexOf(img.style) + 1) % order.length];
+                                      setState(() {
+                                        _letterImages[idx] = RichLetterImage(url: img.url, style: nextStyle);
+                                      });
+                                      _saveDraftQuietly();
+                                    },
+                                    onRemove: () {
+                                      setState(() => _letterImages.removeAt(idx));
+                                      _saveDraftQuietly();
+                                    },
+                                  );
+                                }),
                               ],
-                            ),
+                            ],
                           ),
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 14),
-                    TextField(
-                      controller: _titleCtrl,
-                      style: TextStyle(
-                        fontFamily: _fontFamily,
-                        fontSize: 23,
-                        fontWeight: FontWeight.bold,
-                        color: textColor,
-                      ),
-                      decoration: InputDecoration(
-                        hintText: 'Chapter title...',
-                        hintStyle: TextStyle(color: subtextColor.withValues(alpha: 0.55), fontFamily: _fontFamily),
-                        border: InputBorder.none,
+                        ),
                       ),
                     ),
-                    Divider(color: subtextColor.withValues(alpha: 0.18)),
-                    TextField(
-                      controller: _bodyCtrl,
-                      maxLines: null,
-                      minLines: 10,
-                      textAlign: _textAlign,
-                      onChanged: (_) => setState(() {}),
-                      style: TextStyle(
-                        fontFamily: _fontFamily,
-                        fontSize: _fontSize,
-                        height: 1.75,
-                        color: textColor,
-                      ),
-                      decoration: InputDecoration(
-                        hintText: 'Write from the heart...',
-                        hintStyle: TextStyle(color: subtextColor.withValues(alpha: 0.5), fontFamily: _fontFamily),
-                        border: InputBorder.none,
-                      ),
-                    ),
-                    if (_letterImages.isNotEmpty) ...[
-                      const SizedBox(height: 12),
-                      ...List.generate(_letterImages.length, (idx) {
-                        final img = _letterImages[idx];
-                        return _buildRichImageCard(
-                          img,
-                          isPaperDark: isPaperDark,
-                          onCycleStyle: () {
-                            const order = ['rounded', 'polaroid', 'full'];
-                            final nextStyle = order[(order.indexOf(img.style) + 1) % order.length];
-                            setState(() {
-                              _letterImages[idx] = RichLetterImage(url: img.url, style: nextStyle);
-                            });
-                            _saveDraftQuietly();
-                          },
-                          onRemove: () {
-                            setState(() => _letterImages.removeAt(idx));
-                            _saveDraftQuietly();
-                          },
-                        );
-                      }),
-                    ],
-                  ],
+                  ),
+                  // Pink dashed washi tape pinned across the top edge
+                  Positioned(
+                    top: -9,
+                    child: _WashiTapeStrip(color: blush, isDark: isPaperDark),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          // Optional time-lock indicator pill (only shown when scheduled)
+          if (_sealedUntilDate != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: GestureDetector(
+                onTap: () => setState(() => _sealedUntilDate = null),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: blushSoft,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    '🔒 Sealed until ${_sealedUntilDate!.toIso8601String().split('T').first}  ×',
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: inkColor),
+                  ),
                 ),
               ),
             ),
-          Container(
-            padding: const EdgeInsets.fromLTRB(20, 10, 20, 14),
-            decoration: BoxDecoration(
-              color: paperBg,
-              border: Border(
-                top: BorderSide(color: subtextColor.withValues(alpha: 0.16), width: 1),
-              ),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  '$words words',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: subtextColor),
-                ),
-                GestureDetector(
-                  onTap: () async {
-                    final picked = await showDatePicker(
-                      context: context,
-                      initialDate: _sealedUntilDate ?? DateTime.now().add(const Duration(days: 1)),
-                      firstDate: DateTime.now().add(const Duration(days: 1)),
-                      lastDate: DateTime.now().add(const Duration(days: 3650)),
-                    );
-                    if (picked != null && mounted) {
-                      setState(() => _sealedUntilDate = picked);
-                    }
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: subtextColor.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Text(
-                      _sealedUntilDate == null
-                          ? '🔓 Open immediately'
-                          : '🔒 Sealed until ${_sealedUntilDate!.toIso8601String().split('T').first}',
-                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: textColor),
+
+          // Minimal bottom stationery formatting toolbar (matches reference image)
+          AnimatedBuilder(
+            animation: _bodyCtrl,
+            builder: (context, _) {
+              final isHeading = _bodyCtrl.isBitActive(RichTextFormatBit.heading);
+              final isBold = _bodyCtrl.isBitActive(RichTextFormatBit.bold);
+              final isItalic = _bodyCtrl.isBitActive(RichTextFormatBit.italic);
+              final isUnderline = _bodyCtrl.isBitActive(RichTextFormatBit.underline);
+
+              return Container(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                decoration: BoxDecoration(
+                  color: outerBg,
+                  border: Border(
+                    top: BorderSide(
+                      color: isPaperDark
+                          ? Colors.white.withValues(alpha: 0.08)
+                          : const Color(0xFFEBDCCB),
                     ),
                   ),
                 ),
-              ],
-            ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    // Round blush '+' menu (Photo, Bullet, Numbered, Time-lock)
+                    PopupMenuButton<String>(
+                      tooltip: 'Insert',
+                      onSelected: (choice) async {
+                        if (choice == 'photo') {
+                          _insertLetterImage();
+                        } else if (choice == 'bullet') {
+                          _bodyCtrl.insertBulletLine();
+                        } else if (choice == 'number') {
+                          _bodyCtrl.insertNumberedLine();
+                        } else if (choice == 'seal') {
+                          final picked = await showDatePicker(
+                            context: context,
+                            initialDate: _sealedUntilDate ?? DateTime.now().add(const Duration(days: 1)),
+                            firstDate: DateTime.now().add(const Duration(days: 1)),
+                            lastDate: DateTime.now().add(const Duration(days: 3650)),
+                          );
+                          if (picked != null && mounted) {
+                            setState(() => _sealedUntilDate = picked);
+                          }
+                        }
+                      },
+                      itemBuilder: (_) => const [
+                        PopupMenuItem(value: 'photo', child: Text('Attach Photo')),
+                        PopupMenuItem(value: 'bullet', child: Text('Bullet List')),
+                        PopupMenuItem(value: 'number', child: Text('Numbered List')),
+                        PopupMenuItem(value: 'seal', child: Text('Time-lock Seal Date')),
+                      ],
+                      child: Container(
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: blushSoft,
+                        ),
+                        child: _isUploadingImage
+                            ? Padding(
+                                padding: const EdgeInsets.all(8),
+                                child: CircularProgressIndicator(strokeWidth: 2, color: blush),
+                              )
+                            : Icon(Icons.add_rounded, size: 20, color: blush),
+                      ),
+                    ),
+                    // 'Aa' font picker pill
+                    PopupMenuButton<String>(
+                      tooltip: 'Font Style',
+                      onSelected: (f) {
+                        setState(() => _fontFamily = f);
+                        _saveDraftQuietly();
+                      },
+                      itemBuilder: (_) => _fontOptions
+                          .map((opt) => PopupMenuItem<String>(
+                                value: opt['family'],
+                                child: Text(opt['label']!, style: TextStyle(fontFamily: opt['family'])),
+                              ))
+                          .toList(),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: blushSoft,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Text(
+                          'Aa',
+                          style: TextStyle(
+                            fontFamily: 'Georgia',
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                            color: isPaperDark ? blush : const Color(0xFF8C4A5E),
+                          ),
+                        ),
+                      ),
+                    ),
+                    // A- / A+
+                    GestureDetector(
+                      onTap: () {
+                        setState(() => _fontSize = (_fontSize - 1).clamp(13.0, 24.0));
+                        _saveDraftQuietly();
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                        child: Text('A-', style: TextStyle(fontFamily: 'Georgia', fontSize: 13, fontWeight: FontWeight.w600, color: inkColor)),
+                      ),
+                    ),
+                    GestureDetector(
+                      onTap: () {
+                        setState(() => _fontSize = (_fontSize + 1).clamp(13.0, 24.0));
+                        _saveDraftQuietly();
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                        child: Text('A+', style: TextStyle(fontFamily: 'Georgia', fontSize: 14, fontWeight: FontWeight.w600, color: inkColor)),
+                      ),
+                    ),
+                    // H B I U
+                    _buildToolbarFormatButton(
+                      tooltip: 'Heading',
+                      active: isHeading,
+                      accent: blush,
+                      textColor: inkColor,
+                      onTap: () {
+                        _bodyCtrl.toggleBit(RichTextFormatBit.heading);
+                        _saveDraftQuietly();
+                      },
+                      child: Text('H', style: TextStyle(fontFamily: 'Georgia', fontSize: 14, fontWeight: FontWeight.w700, color: isHeading ? blush : inkColor)),
+                    ),
+                    _buildToolbarFormatButton(
+                      tooltip: 'Bold',
+                      active: isBold,
+                      accent: blush,
+                      textColor: inkColor,
+                      onTap: () {
+                        _bodyCtrl.toggleBit(RichTextFormatBit.bold);
+                        _saveDraftQuietly();
+                      },
+                      child: Text('B', style: TextStyle(fontFamily: 'Georgia', fontSize: 14.5, fontWeight: FontWeight.w900, color: isBold ? blush : inkColor)),
+                    ),
+                    _buildToolbarFormatButton(
+                      tooltip: 'Italic',
+                      active: isItalic,
+                      accent: blush,
+                      textColor: inkColor,
+                      onTap: () {
+                        _bodyCtrl.toggleBit(RichTextFormatBit.italic);
+                        _saveDraftQuietly();
+                      },
+                      child: Text('I', style: TextStyle(fontFamily: 'Georgia', fontStyle: FontStyle.italic, fontSize: 15, fontWeight: FontWeight.w600, color: isItalic ? blush : inkColor)),
+                    ),
+                    _buildToolbarFormatButton(
+                      tooltip: 'Underline',
+                      active: isUnderline,
+                      accent: blush,
+                      textColor: inkColor,
+                      onTap: () {
+                        _bodyCtrl.toggleBit(RichTextFormatBit.underline);
+                        _saveDraftQuietly();
+                      },
+                      child: Text('U', style: TextStyle(fontFamily: 'Georgia', fontSize: 14, decoration: TextDecoration.underline, color: isUnderline ? blush : inkColor)),
+                    ),
+                  ],
+                ),
+              );
+            },
           ),
         ],
       ),
@@ -1680,4 +1752,222 @@ class _LetterBookScreenState extends State<LetterBookScreen> {
       ),
     );
   }
+}
+
+class _WashiTapeStrip extends StatelessWidget {
+  final Color color;
+  final bool isDark;
+  const _WashiTapeStrip({required this.color, required this.isDark});
+
+  @override
+  Widget build(BuildContext context) {
+    return Transform.rotate(
+      angle: -0.02,
+      child: Container(
+        width: 96,
+        height: 20,
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: isDark ? 0.55 : 0.72),
+          borderRadius: BorderRadius.circular(3),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.06),
+              blurRadius: 4,
+              offset: const Offset(0, 1),
+            ),
+          ],
+        ),
+        child: Center(
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: List.generate(
+              7,
+              (_) => Container(
+                width: 4,
+                height: 4,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white.withValues(alpha: isDark ? 0.45 : 0.75),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CutePostageStamp extends StatelessWidget {
+  final Color blush;
+  final bool isDark;
+  const _CutePostageStamp({required this.blush, required this.isDark});
+
+  @override
+  Widget build(BuildContext context) {
+    return Transform.rotate(
+      angle: 0.06,
+      child: Container(
+        width: 56,
+        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
+        decoration: BoxDecoration(
+          color: isDark ? const Color(0xFF2D2226) : const Color(0xFFFFF5F8),
+          borderRadius: BorderRadius.circular(5),
+          border: Border.all(
+            color: blush.withValues(alpha: 0.65),
+            width: 1.2,
+          ),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 38,
+              height: 30,
+              decoration: BoxDecoration(
+                color: blush.withValues(alpha: isDark ? 0.22 : 0.18),
+                borderRadius: BorderRadius.circular(3),
+              ),
+              child: Icon(Icons.local_florist_rounded, size: 18, color: blush),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              'with love',
+              style: TextStyle(
+                fontFamily: 'Georgia',
+                fontStyle: FontStyle.italic,
+                fontSize: 8.5,
+                color: blush,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _WavyHeartUnderlinePainter extends CustomPainter {
+  final Color color;
+  const _WavyHeartUnderlinePainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color.withValues(alpha: 0.85)
+      ..strokeWidth = 1.6
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+
+    final path = Path()..moveTo(0, size.height * 0.55);
+    path.quadraticBezierTo(
+      size.width * 0.22,
+      size.height * 0.05,
+      size.width * 0.44,
+      size.height * 0.55,
+    );
+    path.quadraticBezierTo(
+      size.width * 0.64,
+      size.height * 0.95,
+      size.width * 0.82,
+      size.height * 0.50,
+    );
+    canvas.drawPath(path, paint);
+
+    // Tiny heart at the right end
+    final hx = size.width * 0.92;
+    final hy = size.height * 0.52;
+    final heartPaint = Paint()
+      ..color = color
+      ..style = PaintingStyle.fill;
+    final heart = Path()
+      ..moveTo(hx, hy + 3.5)
+      ..cubicTo(hx - 5.5, hy, hx - 5.5, hy - 4.5, hx, hy - 1.5)
+      ..cubicTo(hx + 5.5, hy - 4.5, hx + 5.5, hy, hx, hy + 3.5)
+      ..close();
+    canvas.drawPath(heart, heartPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _WavyHeartUnderlinePainter oldDelegate) =>
+      oldDelegate.color != color;
+}
+
+class _StationeryPaperPainter extends CustomPainter {
+  final Color ruleColor;
+  final Color marginColor;
+  final Color blushColor;
+  final double lineHeight;
+  final double topRuleOffset;
+
+  const _StationeryPaperPainter({
+    required this.ruleColor,
+    required this.marginColor,
+    required this.blushColor,
+    required this.lineHeight,
+    required this.topRuleOffset,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // Faint vertical margin line on the left
+    final marginPaint = Paint()
+      ..color = marginColor
+      ..strokeWidth = 1.0;
+    canvas.drawLine(
+      const Offset(24, 0),
+      Offset(24, size.height),
+      marginPaint,
+    );
+
+    // Continuous ruled notebook lines
+    final rulePaint = Paint()
+      ..color = ruleColor
+      ..strokeWidth = 0.9;
+    final step = lineHeight.clamp(22.0, 42.0);
+    for (double y = topRuleOffset; y < size.height - 28; y += step) {
+      canvas.drawLine(Offset(14, y), Offset(size.width - 14, y), rulePaint);
+    }
+
+    // Delicate floral sprig tucked in bottom-left corner
+    final stemPaint = Paint()
+      ..color = const Color(0xFF93AD84).withValues(alpha: 0.65)
+      ..strokeWidth = 1.5
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+    final stem = Path()
+      ..moveTo(14, size.height - 14)
+      ..quadraticBezierTo(34, size.height - 24, 52, size.height - 46);
+    canvas.drawPath(stem, stemPaint);
+
+    final leafPaint = Paint()
+      ..color = const Color(0xFFA7C198).withValues(alpha: 0.65)
+      ..style = PaintingStyle.fill;
+    canvas.drawOval(Rect.fromCenter(center: const Offset(28, 0).translate(0, size.height - 26), width: 12, height: 6), leafPaint);
+    canvas.drawOval(Rect.fromCenter(center: const Offset(44, 0).translate(0, size.height - 32), width: 11, height: 5.5), leafPaint);
+
+    void drawFlower(Offset c, double r) {
+      final petalPaint = Paint()
+        ..color = blushColor.withValues(alpha: 0.72)
+        ..style = PaintingStyle.fill;
+      for (int i = 0; i < 5; i++) {
+        final angle = (i * 72) * 3.14159265 / 180;
+        final dx = r * 0.85 * (angle == 0 ? 1 : (i == 1 ? 0.31 : i == 2 ? -0.81 : i == 3 ? -0.81 : 0.31));
+        final dy = r * 0.85 * (angle == 0 ? 0 : (i == 1 ? 0.95 : i == 2 ? 0.59 : i == 3 ? -0.59 : -0.95));
+        canvas.drawCircle(Offset(c.dx + dx, c.dy + dy), r * 0.52, petalPaint);
+      }
+      canvas.drawCircle(c, r * 0.36, Paint()..color = const Color(0xFFF4D37C));
+    }
+
+    drawFlower(Offset(26, size.height - 20), 6.2);
+    drawFlower(Offset(42, size.height - 22), 4.6);
+    drawFlower(Offset(50, size.height - 42), 3.8);
+  }
+
+  @override
+  bool shouldRepaint(covariant _StationeryPaperPainter oldDelegate) =>
+      oldDelegate.ruleColor != ruleColor ||
+      oldDelegate.marginColor != marginColor ||
+      oldDelegate.blushColor != blushColor ||
+      oldDelegate.lineHeight != lineHeight;
 }
