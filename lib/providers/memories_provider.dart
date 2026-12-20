@@ -276,12 +276,6 @@ class MemoriesProvider extends ChangeNotifier {
     return (_discoveredMyLegacyUids.length + _discoveredPartnerLegacyUids.length) > beforeCount;
   }
 
-  bool _isSharedSpace({required String spaceId, String? partnerId}) {
-    if (spaceId.isEmpty || spaceId == 'default_space') return false;
-    return (partnerId != null && partnerId.isNotEmpty) ||
-        !spaceId.startsWith('solo_');
-  }
-
   Future<void> initMemoriesSync({
     required String spaceId,
     required String currentUserId,

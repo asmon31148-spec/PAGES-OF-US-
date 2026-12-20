@@ -241,8 +241,6 @@ class AudioProvider extends ChangeNotifier {
     }
   }
 
-  static final List<SongItem> _defaultTemplateSongs = [];
-
   List<SongItem> _songs = [];
   final Set<String> _deletedSongIds = {};
   final Set<String> _favoriteSongIds = {};

@@ -245,17 +245,6 @@ class NotificationService {
     return list[dayIndex % list.length];
   }
 
-  static _NotifCopy _getNightCopy(String user, String partner, int dayIndex) {
-    final list = [
-      _NotifCopy('Don\'t sleep just yet 🥺', 'Leave $partner a little goodnight whisper so it\'s the first thing they wake up to tomorrow 🛌🌙'),
-      _NotifCopy('Goodnight favorite human 🧸', 'Cuddle in through the screen. Send your last warm hug of the night to $partner 💫🕯️'),
-      _NotifCopy('Midnight rule 🤫', 'No sleeping without saying goodnight! Drop a sweet bedtime kiss on $partner\'s sanctuary 🍯💋'),
-      _NotifCopy('Counting stars with you 🌌', 'Another day loved by $partner. Close your eyes knowing you\'re their safe place 💤❤️'),
-      _NotifCopy('Sweet dreams cutie 🌙', 'Tuck into bed softly. A quiet goodnight whisper for $partner is waiting to be sent ✨🤍'),
-    ];
-    return list[dayIndex % list.length];
-  }
-
   static Future<void> init() async {
     if (_isInitialized) return;
     _isInitialized = true;
