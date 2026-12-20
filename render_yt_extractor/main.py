@@ -48,7 +48,7 @@ async def _extract_info(video_id: str) -> Dict[str, Any]:
         "--no-playlist",
         "--skip-download",
         "--extractor-args",
-        "youtube:player_client=ios,android_vr,web",
+        "youtube:player_client=android_vr,web",
     ]
     if os.path.exists(_COOKIES_PATH) and os.path.getsize(_COOKIES_PATH) > 0:
         cmd.extend(["--cookies", _COOKIES_PATH])
